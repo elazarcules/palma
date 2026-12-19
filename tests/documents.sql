@@ -14,6 +14,9 @@ begin
  insert into auth.sessions(id,user_id,created_at,updated_at) values(s,auth.uid(),now(),now());
  perform set_config('request.jwt.claims',jsonb_build_object('sub',auth.uid(),'session_id',s)::text,true);
  p:=public.palma_issue_share_proof(auth.uid(),s,gen_random_uuid(),w,r,e,a,d);
+ insert into palma_private.credentials(id,user_id,public_key,counter)
+ values('fixture-'||auth.uid()::text,auth.uid(),decode('01','hex'),0) on conflict(id) do nothing;
+ update palma_private.share_proofs set credential_id='fixture-'||auth.uid()::text where id=p;
  return query select * from public.palma_invite_object_verified(w,r,e,a,d,p);
 end $fixture$;
 revoke all on function public.palma_test_invite(uuid,uuid,text,text,integer) from public,anon,authenticated;
