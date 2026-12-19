@@ -72,9 +72,15 @@ do $$ declare n integer; begin
  update storage.objects set metadata='{}' where bucket_id='palma-documents';
  get diagnostics n=row_count;
  if n<>0 then raise exception 'immutable object overwritten'; end if;
- delete from storage.objects where bucket_id='palma-documents';
- get diagnostics n=row_count;
- if n<>0 then raise exception 'immutable object deleted'; end if;
+ -- Storage versions may reject direct SQL DELETE before RLS evaluates rows.
+ begin
+  delete from storage.objects where bucket_id='palma-documents';
+  get diagnostics n=row_count;
+  if n<>0 then raise exception 'immutable object deleted'; end if;
+ exception when others then
+  if sqlerrm <> 'Direct deletion from storage tables is not allowed. Use the Storage API instead.' then raise; end if;
+ end;
+ if (select count(*) from storage.objects where bucket_id='palma-documents')<>1 then raise exception 'object lost after delete attempt'; end if;
 end $$;
 reset role;
 insert into palma_private.resource_denials values((select v::uuid from dfixture where k='workspace'),(select v::uuid from dfixture where k='document'),'20000000-0000-0000-0000-000000000001');
