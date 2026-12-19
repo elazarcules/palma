@@ -44,6 +44,7 @@ select public.palma_accept_invite((select v from dfixture where k='token'));
 do $$ begin
  if (select count(*) from public.resources)<>1 then raise exception 'guest metadata grant missing'; end if;
  if exists(select 1 from public.document_versions) then raise exception 'guest version metadata leak'; end if;
+ if exists(select 1 from public.document_version_digests) then raise exception 'guest digest leak'; end if;
  begin
   perform public.palma_reserve_version((select v::uuid from dfixture where k='workspace'),(select v::uuid from dfixture where k='document'),'application/pdf',100);
   raise exception 'guest reserved version';
@@ -56,19 +57,32 @@ set local role service_role;
 reset role;
 select set_config('palma.test_version',(select v from dfixture where k='version'),true);
 set local role service_role;
-select public.palma_record_scan(current_setting('palma.test_version')::uuid,true,repeat('a',64),100,'application/pdf');
+do $ begin
+ begin
+ perform public.palma_record_scan(current_setting('palma.test_version')::uuid,true,repeat('a',64),100,'application/pdf');
+ raise exception 'legacy scan RPC callable';
+ exception when insufficient_privilege then null; end;
+ begin
+ perform public.palma_record_scan_v2(current_setting('palma.test_version')::uuid,true,repeat('a',64),null,repeat('c',128),100,'application/pdf');
+ raise exception 'missing digest accepted';
+ exception when invalid_parameter_value then null; end;
+end $;
+select public.palma_record_scan_v2(current_setting('palma.test_version')::uuid,true,repeat('a',64),repeat('b',128),repeat('c',128),100,'application/pdf');
 reset role;
 do $$ begin
+ if (select count(*) from public.document_version_digests where policy_version='palma.integrity.v1')<>3 then raise exception 'incomplete integrity manifest'; end if;
  if (select count(*) from palma_private.document_jobs where kind='scan' and state='completed')<>1 then raise exception 'scan job missing'; end if;
  if (select count(*) from palma_private.document_jobs where kind='extract' and state='queued')<>1 then raise exception 'extract job missing'; end if;
 end $$;
 set local role authenticated;
 do $$ begin
  if exists(select 1 from storage.objects where bucket_id='palma-documents') then raise exception 'guest bytes leak'; end if;
+ if exists(select 1 from public.document_version_digests) then raise exception 'guest digest leak after scan'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
 do $$ declare n integer; begin
  if (select count(*) from storage.objects where bucket_id='palma-documents')<>1 then raise exception 'ready object not visible to owner'; end if;
+ if (select count(*) from public.document_version_digests)<>3 then raise exception 'owner digests unavailable'; end if;
  update storage.objects set metadata='{}' where bucket_id='palma-documents';
  get diagnostics n=row_count;
  if n<>0 then raise exception 'immutable object overwritten'; end if;
@@ -86,7 +100,7 @@ reset role;
 insert into palma_private.resource_denials values((select v::uuid from dfixture where k='workspace'),(select v::uuid from dfixture where k='document'),'20000000-0000-0000-0000-000000000001');
 set local role authenticated;
 do $$ begin
- if exists(select 1 from storage.objects where bucket_id='palma-documents') or exists(select 1 from public.document_versions) then raise exception 'revoked access to version'; end if;
+ if exists(select 1 from storage.objects where bucket_id='palma-documents') or exists(select 1 from public.document_versions) or exists(select 1 from public.document_version_digests) then raise exception 'revoked access to version'; end if;
 end $$;
 reset role;
 rollback;

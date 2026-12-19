@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local, offline extraction reference. Requires isolated execution for untrusted inputs."""
 import argparse
-import hashlib
+from integrity import manifest
 import json
 import os
 from pathlib import Path
@@ -175,7 +175,9 @@ def extract(source):
             blocks = docx_blocks(path)
         if sum(len(b["text"].encode("utf-8")) for b in blocks) > MAX_OUTPUT:
             raise Rejected("Extracted text exceeds limit")
-        return {"schema": "palma.extraction.v1", "source_sha256": hashlib.sha256(data).hexdigest(),
+        integrity = manifest(data)
+        return {"schema": "palma.extraction.v2", "integrity": integrity,
+                "source_sha256": integrity["digests"]["sha-256"],
                 "source_bytes": len(data), "mime": mime, "languages": ["he", "en"],
                 "requires_review": True, "blocks": blocks}
 
