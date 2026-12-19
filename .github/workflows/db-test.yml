@@ -1,0 +1,25 @@
+name: Palma database security tests
+on:
+  pull_request:
+  push:
+    branches: [main, 'foundation/**']
+permissions:
+  contents: read
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start disposable local stack
+        run: supabase start
+      - name: Reapply migrations
+        run: supabase db reset --local --no-seed
+      - name: Run SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/rls.sql
+      - name: Stop local stack
+        if: always()
+        run: supabase stop --no-backup
