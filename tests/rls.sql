@@ -6,6 +6,20 @@ insert into auth.users(id,email,email_confirmed_at,role,aud) values
  ('10000000-0000-0000-0000-000000000002','bob@example.invalid',now(),'authenticated','authenticated'),
  ('10000000-0000-0000-0000-000000000003','guest@example.invalid',now(),'authenticated','authenticated'),
  ('10000000-0000-0000-0000-000000000004','unconfirmed@example.invalid',null,'authenticated','authenticated');
+-- Test-only trusted verifier stand-in; created and rolled back with synthetic fixtures.
+-- Never deploy this function. Real WebAuthn verification is tested separately.
+create function public.palma_test_invite(w uuid,r uuid,e text,a text,d integer default 7)
+returns table(grant_id uuid,invitation_token text)
+language plpgsql security definer set search_path='' as $fixture$
+declare s uuid:=gen_random_uuid(); p uuid;
+begin
+ insert into auth.sessions(id,user_id,created_at,updated_at) values(s,auth.uid(),now(),now());
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',auth.uid(),'session_id',s)::text,true);
+ p:=public.palma_issue_share_proof(auth.uid(),s,gen_random_uuid(),w,r,e,a,d);
+ return query select * from public.palma_invite_object_verified(w,r,e,a,d,p);
+end $fixture$;
+revoke all on function public.palma_test_invite(uuid,uuid,text,text,integer) from public,anon,authenticated;
+grant execute on function public.palma_test_invite(uuid,uuid,text,text,integer) to authenticated;
 create temp table fixture(k text primary key,v text not null);
 grant select,insert on fixture to authenticated;
 set local role authenticated;
@@ -20,11 +34,11 @@ insert into fixture values('doc',public.palma_create_resource((select v::uuid fr
 insert into fixture values('sibling',public.palma_create_resource((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='matter'),'document','Private sibling')::text);
 insert into fixture values('task',public.palma_create_resource((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='matter'),'task','Synthetic review','10000000-0000-0000-0000-000000000001')::text);
 insert into fixture
- select 'docgrant',grant_id::text from public.palma_invite_object((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='doc'),'guest@example.invalid','read') ;
+ select 'docgrant',grant_id::text from public.palma_test_invite((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='doc'),'guest@example.invalid','read') ;
 -- Retrieve a second invitation's token and ID atomically through one RPC call.
-with g as materialized (select * from public.palma_invite_object((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='task'),'guest@example.invalid','complete'))
+with g as materialized (select * from public.palma_test_invite((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='task'),'guest@example.invalid','complete'))
 insert into fixture select 'taskgrant',grant_id::text from g union all select 'tasktoken',invitation_token from g;
-with g as materialized (select * from public.palma_invite_object((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='doc'),'guest@example.invalid','read'))
+with g as materialized (select * from public.palma_test_invite((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='doc'),'guest@example.invalid','read'))
 insert into fixture select 'readgrant',grant_id::text from g union all select 'readtoken',invitation_token from g;
 
 -- Alice can see her own matter and three resources. No direct writes.
@@ -69,7 +83,7 @@ do $$ begin
   raise exception 'token reused';
  exception when insufficient_privilege then null; end;
  begin
-  perform public.palma_invite_object((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='doc'),'bob@example.invalid','read');
+  perform public.palma_test_invite((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='doc'),'bob@example.invalid','read');
   raise exception 'guest reshare allowed';
  exception when insufficient_privilege then null; end;
  perform public.palma_accept_invite((select v from fixture where k='tasktoken'));
