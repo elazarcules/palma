@@ -18,8 +18,10 @@ jobs:
         run: supabase start
       - name: Reapply migrations
         run: supabase db reset --local --no-seed
-      - name: Run SQL assertions (fail closed)
+      - name: Run core SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/rls.sql
+      - name: Run document SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/documents.sql
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
