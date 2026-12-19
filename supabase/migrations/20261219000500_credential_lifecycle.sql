@@ -1,6 +1,6 @@
 -- Durable passkey state and trusted verification bridge. No browser enrollment API.
 create table palma_private.credentials (
- id text primary key check(id ~ '^[A-Za-z0-9_-]{1,1024}$'),
+ id text primary key check(length(id) between 1 and 1024 and id ~ '^[A-Za-z0-9_-]+$'),
  user_id uuid not null references auth.users(id),
  public_key bytea not null check(octet_length(public_key) between 1 and 4096),
  counter bigint not null check(counter between 0 and 4294967295),
@@ -14,7 +14,7 @@ create table palma_private.enrollment_approvals (
  session_id uuid not null,
  review_reference text not null check(length(review_reference) between 1 and 200),
  expires_at timestamptz not null,
- challenge text check(challenge ~ '^[A-Za-z0-9_-]{32,256}$'),
+ challenge text check(length(challenge) between 32 and 256 and challenge ~ '^[A-Za-z0-9_-]+$'),
  taken_at timestamptz,
  completed_at timestamptz
 );
@@ -36,7 +36,7 @@ create table palma_private.share_challenges (
  recipient_email text not null,
  action text not null check(action in ('read','complete')),
  duration_days integer not null check(duration_days between 1 and 30),
- challenge text not null check(challenge ~ '^[A-Za-z0-9_-]{32,256}$'),
+ challenge text not null check(length(challenge) between 32 and 256 and challenge ~ '^[A-Za-z0-9_-]+$'),
  credential_ids text[] not null check(cardinality(credential_ids) between 1 and 64),
  expires_at timestamptz not null,
  taken_at timestamptz,
@@ -103,7 +103,7 @@ begin
  or a.expires_at<=clock_timestamp() or a.taken_at is null or a.completed_at is not null
  or not palma_private.live_identity_session(p_actor,p_session)
  then raise exception 'Enrollment unavailable' using errcode='42501'; end if;
- if p_key_hex is null or p_key_hex !~ '^[0-9a-f]{2,8192}$' or length(p_key_hex)%2<>0
+ if p_key_hex is null or length(p_key_hex) not between 2 and 8192 or p_key_hex !~ '^[0-9a-f]+$' or length(p_key_hex)%2<>0
  then raise exception 'Invalid key' using errcode='22023'; end if;
  -- Serialize per identity to enforce a bounded active authenticator list.
  perform pg_advisory_xact_lock(hashtextextended(p_actor::text,1));
