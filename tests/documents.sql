@@ -57,7 +57,7 @@ set local role service_role;
 reset role;
 select set_config('palma.test_version',(select v from dfixture where k='version'),true);
 set local role service_role;
-do $ begin
+do $$ begin
  begin
  perform public.palma_record_scan(current_setting('palma.test_version')::uuid,true,repeat('a',64),100,'application/pdf');
  raise exception 'legacy scan RPC callable';
@@ -66,7 +66,7 @@ do $ begin
  perform public.palma_record_scan_v2(current_setting('palma.test_version')::uuid,true,repeat('a',64),null,repeat('c',128),100,'application/pdf');
  raise exception 'missing digest accepted';
  exception when invalid_parameter_value then null; end;
-end $;
+end $$;
 select public.palma_record_scan_v2(current_setting('palma.test_version')::uuid,true,repeat('a',64),repeat('b',128),repeat('c',128),100,'application/pdf');
 reset role;
 do $$ begin
