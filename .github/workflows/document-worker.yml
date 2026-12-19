@@ -1,0 +1,20 @@
+name: Palma Hebrew extraction tests
+on:
+  pull_request:
+  push:
+    branches: [main, 'foundation/**']
+permissions:
+  contents: read
+jobs:
+  synthetic-extraction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install local extraction engines
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-heb tesseract-ocr-eng poppler-utils fonts-dejavu-core python3-pil
+      - name: Run synthetic worker tests
+        working-directory: workers/documents
+        run: /usr/bin/python3 -m unittest -v test_extract
