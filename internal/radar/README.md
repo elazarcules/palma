@@ -21,4 +21,4 @@ Status: experimental schema only. Not a production migration. Do not apply to Pa
 7. Measure account coverage, data quality and incremental conversion; calibrate scoring.
 
 ## Test
-Run schema.sql against a disposable dedicated PostgreSQL database, then tests.sql. Tests are SQL assertions with rollback. No real records are used. CI integration and live infrastructure are not included.
+Run schema.sql against a disposable dedicated PostgreSQL database, then tests.sql. Tests are SQL assertions with rollback. CI now runs on a dedicated disposable PostgreSQL 16 service, not the customer Supabase stack. access-tests.sql checks default privilege denial and RLS even after fixture read/execute grants. No real records are used. This does not provision application roles, authorize sending or deploy live infrastructure.

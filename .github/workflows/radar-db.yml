@@ -1,0 +1,44 @@
+name: Palma Radar isolated database checks
+on:
+  pull_request:
+    paths:
+      - 'internal/radar/**'
+      - '.github/workflows/radar-db.yml'
+  push:
+    branches: [main, 'feature/radar-foundation']
+    paths:
+      - 'internal/radar/**'
+      - '.github/workflows/radar-db.yml'
+permissions:
+  contents: read
+jobs:
+  radar-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: radar_test
+          POSTGRES_PASSWORD: synthetic_ci_only
+          POSTGRES_DB: radar_fixture
+        ports:
+          - 54339:5432
+        options: >-
+          --health-cmd "pg_isready -U radar_test -d radar_fixture"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Isolated schema and rollback assertions
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '54339'
+          PGUSER: radar_test
+          PGPASSWORD: synthetic_ci_only
+          PGDATABASE: radar_fixture
+        run: |
+          psql -v ON_ERROR_STOP=1 -f internal/radar/schema.sql
+          psql -v ON_ERROR_STOP=1 -f internal/radar/tests.sql
+          psql -v ON_ERROR_STOP=1 -f internal/radar/access-tests.sql
