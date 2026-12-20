@@ -7,6 +7,19 @@ insert into auth.users(id,email,email_confirmed_at,role,aud) values
 insert into auth.sessions(id,user_id,created_at,updated_at) values
  ('31000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',now(),now()),
  ('31000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000001',now(),now());
+-- Rolled-back fixture ONLY; no credential cryptography in these SQL assertions.
+create function public.palma_test_issue_share_proof(a uuid,s uuid,c uuid,w uuid,r uuid,e text,act text,d integer)
+returns uuid language plpgsql security definer set search_path='' as $fixture$
+declare p uuid;
+begin
+ p:=public.palma_issue_share_proof(a,s,c,w,r,e,act,d);
+ insert into palma_private.credentials(id,user_id,public_key,counter)
+ values('fixture-'||a::text,a,decode('01','hex'),0) on conflict(id) do nothing;
+ update palma_private.share_proofs set credential_id='fixture-'||a::text where id=p;
+ return p;
+end $fixture$;
+revoke all on function public.palma_test_issue_share_proof(uuid,uuid,uuid,uuid,uuid,text,text,integer) from public,anon,authenticated;
+grant execute on function public.palma_test_issue_share_proof(uuid,uuid,uuid,uuid,uuid,text,text,integer) to service_role;
 create temp table sfixture(k text primary key,v uuid not null);
 grant select,insert on sfixture to authenticated,service_role;
 set local role authenticated;
@@ -31,10 +44,10 @@ do $$ begin
 end $$;
 reset role;
 set local role service_role;
-insert into sfixture values('proof',public.palma_issue_share_proof('30000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001','32000000-0000-0000-0000-000000000001',(select v from sfixture where k='w'),(select v from sfixture where k='r'),'guest@example.invalid','read',7));
+insert into sfixture values('proof',public.palma_test_issue_share_proof('30000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001','32000000-0000-0000-0000-000000000001',(select v from sfixture where k='w'),(select v from sfixture where k='r'),'guest@example.invalid','read',7));
 do $$ begin
  begin
- perform public.palma_issue_share_proof('30000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001','32000000-0000-0000-0000-000000000001',(select v from sfixture where k='w'),(select v from sfixture where k='r'),'guest@example.invalid','read',7);
+ perform public.palma_test_issue_share_proof('30000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001','32000000-0000-0000-0000-000000000001',(select v from sfixture where k='w'),(select v from sfixture where k='r'),'guest@example.invalid','read',7);
  raise exception 'duplicate challenge accepted';
  exception when unique_violation then null; end;
 end $$;
@@ -67,9 +80,9 @@ do $$ begin
  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
-insert into sfixture values('expired',public.palma_issue_share_proof('30000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001',gen_random_uuid(),(select v from sfixture where k='w'),(select v from sfixture where k='r'),'guest@example.invalid','read',7));
+insert into sfixture values('expired',public.palma_test_issue_share_proof('30000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001',gen_random_uuid(),(select v from sfixture where k='w'),(select v from sfixture where k='r'),'guest@example.invalid','read',7));
 update palma_private.share_proofs set expires_at=clock_timestamp()-interval '1 second' where id=(select v from sfixture where k='expired');
-insert into sfixture values('revoked',public.palma_issue_share_proof('30000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001',gen_random_uuid(),(select v from sfixture where k='w'),(select v from sfixture where k='r'),'guest@example.invalid','read',7));
+insert into sfixture values('revoked',public.palma_test_issue_share_proof('30000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001',gen_random_uuid(),(select v from sfixture where k='w'),(select v from sfixture where k='r'),'guest@example.invalid','read',7));
 set local role authenticated;
 do $$ begin
  begin
