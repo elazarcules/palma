@@ -2,7 +2,7 @@
 export function skeleton(root,{label="טוען מידע",delay=120}={}){
  const doc=root.ownerDocument;root.setAttribute("aria-busy","true");let active=true,node;
  const timer=setTimeout(()=>{if(!active)return;node=doc.createElement("div");node.className="palma-skeleton";node.setAttribute("aria-hidden","true");for(let i=0;i<4;i++)node.append(doc.createElement("span"));root.append(node);},delay);
- return ()=>{active=false;clearTimeout(timer);node?.remove();root.removeAttribute("aria-busy");};
+ return ()=>{if(!active)return;active=false;clearTimeout(timer);node?.remove();root.removeAttribute("aria-busy");};
 }
 const reduced=()=>globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches??true;
 export function glide(nav,{animate=true}={}){

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'apps/demo/**'
+      - 'apps/connected/**'
       - 'packages/omnisurface/**'
       - 'packages/design-system/**'
       - 'scripts/build-demo.mjs'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'apps/demo/**'
+      - 'apps/connected/**'
       - 'packages/omnisurface/**'
       - 'packages/design-system/**'
       - 'scripts/build-demo.mjs'
@@ -43,3 +45,4 @@ jobs:
             sleep 1
           done
           node apps/demo/browser.test.mjs
+          node apps/connected/cascade.browser.test.mjs

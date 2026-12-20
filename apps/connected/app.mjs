@@ -1,23 +1,42 @@
 import {skeleton} from "/packages/design-system/flow.mjs";
+import {createReadScope,startCascade} from "/packages/design-system/cascade.mjs";
 import {discover,propose,executeReviewed} from "/packages/omnisurface/engine.mjs";
 import {createContext} from "/packages/omnisurface/context.mjs";
 const $=id=>document.getElementById(id);
-let ctx=null,active=null,data=null,generation=0,busy=false,loadAbort=null,stopSkeleton=null;
+let ctx=null,active=null,data=null,generation=0,busy=false,readScope=null,stopSkeletons=[],searchAbort=null;
 const route={palma_complete_task:"/api/complete-task",palma_request_comparison_in_workspace:"/api/compare"};
 function el(tag,text){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
 function button(t,fn){let b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;}
 function status(t){$("status").textContent=t;}
-async function api(path,p={},signal){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error",signal});if(signal?.aborted)throw new DOMException("Aborted","AbortError");if(!r.ok){if(r.status===401&&path!=="/api/login")clear();throw Error("הבקשה לא אושרה");}return r.json();}
-function clear(){loadAbort?.abort();stopSkeleton?.();stopSkeleton=null;generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email"])$(id).value="";}
-async function workspaces(preferred){const t=generation;let list=await api("/api/workspaces");if(t!==generation||!ctx)return;const select=$("workspace");select.replaceChildren();for(const w of list){let o=el("option",w.name);o.value=w.id;select.append(o);}if(preferred&&list.some(x=>x.id===preferred))select.value=preferred;if(!select.value)throw Error("אין מרחב זמין");await load(select.value);}
+async function api(path,p={},signal){const requestGeneration=generation;const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error",signal});if(signal?.aborted)throw new DOMException("Aborted","AbortError");if(!r.ok){if(r.status===401&&path!=="/api/login"&&generation===requestGeneration)clear();throw Error("הבקשה לא אושרה");}return r.json();}
+function stopReads(){readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
+function clear(){stopReads();generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email"])$(id).value="";}
+async function workspaces(preferred,known){const t=generation;let list=known??await api("/api/workspaces");if(t!==generation||!ctx)return;const select=$("workspace");select.replaceChildren();for(const w of list){let o=el("option",w.name);o.value=w.id;select.append(o);}if(preferred&&list.some(x=>x.id===preferred))select.value=preferred;if(!select.value)throw Error("אין מרחב זמין");await load(select.value);}
 async function load(w){
- loadAbort?.abort();stopSkeleton?.();const controller=new AbortController();loadAbort=controller;
+ stopReads();const scope=createReadScope();readScope=scope;
  generation++;const t=generation;active=w;data=null;ctx.switchWorkspace(w);$("query").value="";$("matter").value="";$("firm").value="";
+ const current=()=>scope.active&&readScope===scope&&generation===t&&ctx!==null&&active===w;
  for(const id of ["matters","versions","suggestions","results","review"])$(id).replaceChildren();
- const done=skeleton($("matters"));stopSkeleton=done;status("טוען מרחב עבודה");
- try{const next=await api("/api/workspace",{workspace:w},controller.signal);if(t!==generation||!ctx)return;done();data=next;render();status("מרחב העבודה נטען");}
- catch(e){if(t!==generation||controller.signal.aborted)return;done();$("matters").append(el("p","הטעינה נכשלה"),button("נסה שוב",()=>load(w).catch(()=>status("מרחב אינו זמין"))));throw e;}
- finally{if(t===generation){done();stopSkeleton=null;loadAbort=null;}}
+ const stopPrimary=skeleton($("matters")),stopSecondary=skeleton($("versions"));stopSkeletons=[stopPrimary,stopSecondary];status("טוען מרחב עבודה");
+ const fetchVersions=signal=>api("/api/workspace-versions",{workspace:w},signal);
+ const cycle=startCascade(scope,signal=>api("/api/workspace-core",{workspace:w},signal),fetchVersions);
+ function secondaryError(){
+  $("versions").replaceChildren(el("h2","גרסאות מאושרות להשוואה"),el("p","טעינת הגרסאות לא הושלמה. אפשר להמשיך לעבוד בתיקים."));
+  const retry=button("טען גרסאות מחדש",async()=>{if(!current()||retry.disabled)return;retry.disabled=true;const done=skeleton($("versions"));stopSkeletons.push(done);
+   try{const result=await scope.read("secondary",fetchVersions);if(current()){done();acceptVersions(result);}}
+   catch{if(current()){done();secondaryError();}}
+   finally{done();}
+  });$("versions").append(retry);
+ }
+ function acceptVersions(result){if(!current()||!data)return;if(result?.workspace!==w||!Array.isArray(result.versions))throw Error("Unexpected version response");data.versions=result.versions;renderVersions();status("גרסאות נטענו");}
+ const primary=await cycle.primary;if(!current())return false;
+ stopPrimary();
+ if(!primary.ok||primary.value?.workspace?.id!==w||!Array.isArray(primary.value?.matters)||!Array.isArray(primary.value?.resources)){
+  stopSecondary();scope.close();$("matters").append(el("p","הטעינה נכשלה"),button("נסה שוב",()=>load(w)));$("versions").replaceChildren();status("מרחב אינו זמין");return false;
+ }
+ data={...primary.value,versions:[]};renderMatters();suggestions();status("תיקים ומשימות זמינים");
+ void cycle.secondary.then(result=>{if(!current())return;stopSecondary();if(!result.ok){secondaryError();return;}try{acceptVersions(result.value);}catch{secondaryError();}});
+ return true;
 }
 function choose(id){
  if(!ctx||!data||busy)return;let s=ctx.snapshot(),p=propose(id,s),out=$("review");out.replaceChildren();
@@ -35,14 +54,14 @@ function choose(id){
    });
    if(g!==generation||!ctx||!ctx.accepts(ticket))return;
    if(result.status!=="accepted")throw Error("הפעולה נחסמה");
-   if(id==="task.complete"){await load(active);status("המשימה עודכנה בשרת");}
+   if(id==="task.complete"){const w=active;const refreshed=await load(w);if(refreshed&&active===w&&ctx)status(result.value===true?"המשימה עודכנה בשרת":"המשימה כבר הושלמה");}
    else{out.replaceChildren(el("p","בקשת השוואה נוצרה. אין עדיין עיבוד אוטומטי בממשק."),button("בדוק סטטוס",async()=>{try{const j=await api("/api/comparison",{workspace:active,job:result.value});if(g===generation)status("מצב השוואה: "+j.state);}catch{status("לא ניתן לקבל סטטוס");}}));}
   }catch{if(g===generation)status("הפעולה לא הושלמה");}finally{busy=false;}
  }));
 }
 function suggestions(){if(!ctx)return;let out=$("suggestions");out.replaceChildren();for(const x of discover(ctx.snapshot().query,ctx.snapshot()))out.append(button(x.label,()=>choose(x.id)));}
 function select(kind,id){if(ctx.setSelection([{kind,id,workspace:active}])){for(const cb of $("versions").querySelectorAll("input[type=checkbox]"))cb.checked=false;suggestions();$("review").replaceChildren();}}
-function render(){
+function renderMatters(){
  $("matters").replaceChildren(el("h2","תיקים ומשימות"));
  for(const m of data.matters){
   let panel=el("section");panel.className="panel";panel.append(el("h3",m.title));
@@ -51,14 +70,15 @@ function render(){
   const create=kind=>async()=>{if(!input.value.trim()||busy)return;busy=true;const g=generation;try{await api("/api/create-"+kind,{workspace:active,matter:m.id,title:input.value});if(g===generation)await load(active);}catch{status("יצירת הפריט נכשלה");}finally{busy=false;}};
   panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));$("matters").append(panel);
  }
+}
+function renderVersions(){
  const versions=$("versions");versions.replaceChildren(el("h2","גרסאות מאושרות להשוואה"));
  if(!data.versions.length)versions.append(el("p","אין גרסאות מוכנות. העלאה וסריקה עדיין אינן מחוברות בממשק."));
  for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.append(cb,document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));versions.append(label,el("p"));}
- suggestions();
 }
-$("login-form").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;try{let a=await api("/api/login",{email:$("email").value,password:$("password").value});$("password").value="";let list=await api("/api/workspaces");if(!list.length)throw Error();ctx=createContext({actor:a.actor,session:crypto.randomUUID(),workspace:list[0].id});$("login").hidden=true;$("app").hidden=false;await workspaces();status("התחברת לסביבה המקומית");}catch{clear();status("ההתחברות נכשלה");}finally{busy=false;}});
+$("login-form").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;try{let a=await api("/api/login",{email:$("email").value,password:$("password").value});$("password").value="";let list=await api("/api/workspaces");if(!list.length)throw Error();ctx=createContext({actor:a.actor,session:crypto.randomUUID(),workspace:list[0].id});$("login").hidden=true;$("app").hidden=false;await workspaces(undefined,list);}catch{clear();status("ההתחברות נכשלה");}finally{busy=false;}});
 $("logout").addEventListener("click",async()=>{clear();try{let x=await api("/api/logout");status(x.upstream?"נותקת":"החיבור המקומי נותק; יציאת Auth לא אומתה");}catch{status("התנתקות מקומית בלבד");}});
-$("workspace").addEventListener("change",()=>{if(ctx)load($("workspace").value).catch(()=>status("מרחב אינו זמין"));});
+$("workspace").addEventListener("change",()=>{if(ctx)void load($("workspace").value);});
 for(const [form,path,input] of [["firm-form","/api/create-workspace","firm"],["matter-form","/api/create-matter","matter"]])$(form).addEventListener("submit",async e=>{e.preventDefault();if(busy||!ctx)return;busy=true;let g=generation;try{const v=await api(path,{workspace:active,name:$(input).value,title:$(input).value});$(input).value="";if(g===generation){if(input==="firm")await workspaces(v);else await load(active);}}catch{status("היצירה נכשלה");}finally{busy=false;}});
-$("query").addEventListener("input",()=>{if(ctx){ctx.setQuery($("query").value);$("review").replaceChildren();$("results").replaceChildren();suggestions();}});
-$("search").addEventListener("click",async()=>{if(!ctx||!data)return;let ticket=ctx.ticket(),g=generation;try{let rows=await api("/api/search",{workspace:active,query:$("query").value});if(g!==generation||!ctx?.accepts(ticket))return;$("results").replaceChildren(...rows.map(x=>el("p",x.label+" · "+x.kind)));}catch{if(g===generation)status("החיפוש נכשל");}});
+$("query").addEventListener("input",()=>{searchAbort?.abort();searchAbort=null;if(ctx){ctx.setQuery($("query").value);$("review").replaceChildren();$("results").replaceChildren();suggestions();}});
+$("search").addEventListener("click",async()=>{if(!ctx||!data)return;searchAbort?.abort();const controller=new AbortController();searchAbort=controller;let ticket=ctx.ticket(),g=generation;try{let rows=await api("/api/search",{workspace:active,query:$("query").value},controller.signal);if(controller.signal.aborted||g!==generation||!ctx?.accepts(ticket))return;$("results").replaceChildren(...rows.map(x=>el("p",x.label+" · "+x.kind)));}catch{if(!controller.signal.aborted&&g===generation&&ctx?.accepts(ticket))status("החיפוש נכשל");}finally{if(searchAbort===controller)searchAbort=null;}});
