@@ -1,0 +1,17 @@
+# Palma 3.2d — durable extraction and comparison bridge
+
+Development only; stacked on 3.2c. No real legal data. The existing upload and scan gate is unchanged.
+
+New RPC boundaries:
+- Service-only palma_publish_extraction: ready version + full stored digest manifest + matching MIME/size + bounded v2 payload + trusted publisher canonical artifact SHA-256. First publish closes extraction job; identical retries are no-op; changed payload rejected.
+- Authenticated palma_get_extraction: ready source and current active participant access required; metadata-only guests cannot read extraction.
+- Authenticated palma_request_comparison: both ready extractions, same workspace, distinct versions, current source access; requester + ordered source pair unique.
+- Service-only palma_claim_comparison: five-minute lease, SKIP LOCKED, at most three attempts. Rechecks requester access to both versions. Only trusted local worker receives both artifacts.
+- Service-only palma_finish_comparison: current lease, both source permissions, matching source manifest and artifact hash, bounded result. Completed result immutable by this API.
+- Authenticated palma_get_comparison: requester only, both current source permissions required, including for job status. Do not cache confidential responses. Existing copies cannot be recalled.
+
+The local Python adapter validates both canonical artifact hashes and runs the existing comparison, then commits using the lease. Its HTTP destination is fixed to local Supabase. Tests mock RPC transport. Use PALMA_LOCAL_SERVICE_ROLE_KEY only in an isolated trusted process; never expose it in browser, repository or logs. No production worker identity or end-to-end Storage HTTP is provided. The extraction publisher is a callable bridge, not an automated extraction queue consumer; never invoke it on unverified original bytes or mocked scan results. Database validates provenance metadata, not authenticity of original bytes or correctness of arbitrary privileged payloads. Worker must verify original bytes and actual scan before publishing.
+
+Limits and open gates: SQL tests synthetic; no full scanner/OCR-to-Storage integration, no actual HTTP worker run in CI, no RLS checks on already exported data, no cross-workspace comparison, no external document-byte grants, no result sharing, no AI/search integration. Lease prevents simultaneous live claims, not all duplicate computation. Expired last attempts are marked failed on next claim; denied queued jobs remain pending until lifecycle cleanup; no manual retry/cancel or job quotas yet. Source access checks use current database snapshot; concurrency/revocation linearization and in-flight response tests remain open. The explicit-user predicate matches current participant/deny policy; future policy changes must update and test it. Privileged worker mutations are trusted and outbox events are not tamper-proof. Review storage retention, audit identity, dedicated least-privilege worker credentials, sandbox, quota, cleanup, backup/restore, full Auth and independent review before production.
+
+Local development: run the existing Supabase stack and migrations. With synthetic verified extraction artifacts published by a trusted test harness, set the local service key in environment and run python3 workers/documents/pipeline.py once per eligible comparison. Do not connect production. The worker does not log content or source IDs.
