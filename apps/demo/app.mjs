@@ -37,12 +37,12 @@ function setProtection(action){
  if(action==="lock"){if(state.locked)ctx.unlockDemo();else ctx.lock();}
  else if(action==="privacy"&&!state.locked)ctx.setMode(state.mode==="normal"?"public":"normal");
  else return;
- openPage("today");feedback();
+ openPage("today");feedback();if(!safe())reveal($("content"));
 }
 function settings(root){
  heading(root,"הגדרות חוויה","העדפות מקומיות במכשיר; ללא מידע משפטי.");
  const panel=section(root,"קול, מגע ותצוגה");panel.classList.add("palma-settings");
- function selectPref(label,values,value,change){const l=el("label",label),select=el("select");for(const [v,t] of values){const o=el("option",t);o.value=v;select.append(o);}select.value=String(value);select.addEventListener("change",()=>{change(select.value);configure();});l.append(select);panel.append(l);}
+ function selectPref(label,values,value,change){const l=el("label",label),select=el("select");select.setAttribute("aria-label",label);for(const [v,t] of values){const o=el("option",t);o.value=v;select.append(o);}select.value=String(value);select.addEventListener("change",()=>{change(select.value);configure();});l.append(select);panel.append(l);}
  function check(label,name){const l=el("label"),c=el("input");c.type="checkbox";c.checked=prefs[name];c.addEventListener("change",()=>{prefs[name]=c.checked;configure();if(name==="sound"&&c.checked)tone.prime();});l.append(c,el("span",label));panel.append(l);}
  selectPref("תצוגה",[["system","לפי המכשיר"],["light","יום"],["dark","לילה"]],themeChoice,v=>{themeChoice=v;applyTheme();});
  const protection=section(root,"פרטיות ואבטחה");protection.classList.add("palma-settings");
@@ -178,7 +178,7 @@ $("reset").addEventListener("click",()=>{if(safe()){cancelPending();rewind.clear
 $("query").addEventListener("input",e=>{if(grace.active())cancelPending();ctx.setQuery(e.target.value);$("review").replaceChildren();renderSuggestions();});
 window.addEventListener("resize",()=>{for(const id of ["desktop-nav","mobile-nav"])glide($(id),{animate:false});});
 document.addEventListener("pointerdown",()=>{if(prefs.sound)tone.prime();},{capture:true});
-document.addEventListener("keydown",()=>{if(prefs.sound&&safe())tone.prime();},{capture:true});
+document.addEventListener("keydown",()=>{if(prefs.sound)tone.prime();},{capture:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelPending();sense.stop();cancelMotion($("content"));clearTimeout(brandTimer);$("brand-name").hidden=true;cancelMotion($("brand-name"));}});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&omniOpen&&$("omni").contains(document.activeElement)){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
 render();
