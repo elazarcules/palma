@@ -16,3 +16,6 @@ Direct manipulation with keyboard alternative, reduced motion, safe feedback on 
 
 ## Compact shell refinement
 [Compact Shell and Contextual Identity](COMPACT_SHELL_4_3.md) records the user-approved 4.3 design refinement (CX-01–04): compact mobile header, recognizable workspace identity, separate lock/privacy semantics with shared settings, live system appearance, transient nonblocking brand reveal and safe protected-mode feedback. Synthetic demo first; connected authentication and hardware checks remain separate.
+
+## Celestial optical detail — approved
+Lunar icons add fixed, stylized crater rings exclusively within the illuminated outline. No fill, shadow, texture or crater animation. Nav 20–24px: at most one ring; under 20px none. Display 24–47px: up to two rings; 48px+: up to three, always limited by geometric clearance. New moon has no craters. Shared rhythm.mjs defines the same topography and filters by illuminated region; the home heading uses a 32px display icon and both navs use simplified icons. Crater placement is decorative, not an accurate map of named lunar features. Unit checks verify all phases and sampled containment; physical optical legibility and browser CI remain required.
