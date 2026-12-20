@@ -4,6 +4,23 @@ begin;
 insert into auth.users(id,email,email_confirmed_at,role,aud) values
  ('20000000-0000-0000-0000-000000000001','docowner@example.invalid',now(),'authenticated','authenticated'),
  ('20000000-0000-0000-0000-000000000002','docguest@example.invalid',now(),'authenticated','authenticated');
+-- Test-only trusted verifier stand-in; created and rolled back with synthetic fixtures.
+-- Never deploy this function. Real WebAuthn verification is tested separately.
+create function public.palma_test_invite(w uuid,r uuid,e text,a text,d integer default 7)
+returns table(grant_id uuid,invitation_token text)
+language plpgsql security definer set search_path='' as $fixture$
+declare s uuid:=gen_random_uuid(); p uuid;
+begin
+ insert into auth.sessions(id,user_id,created_at,updated_at) values(s,auth.uid(),now(),now());
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',auth.uid(),'session_id',s)::text,true);
+ p:=public.palma_issue_share_proof(auth.uid(),s,gen_random_uuid(),w,r,e,a,d);
+ insert into palma_private.credentials(id,user_id,public_key,counter)
+ values('fixture-'||auth.uid()::text,auth.uid(),decode('01','hex'),0) on conflict(id) do nothing;
+ update palma_private.share_proofs set credential_id='fixture-'||auth.uid()::text where id=p;
+ return query select * from public.palma_invite_object_verified(w,r,e,a,d,p);
+end $fixture$;
+revoke all on function public.palma_test_invite(uuid,uuid,text,text,integer) from public,anon,authenticated;
+grant execute on function public.palma_test_invite(uuid,uuid,text,text,integer) to authenticated;
 create temp table dfixture(k text primary key,v text not null);
 grant select,insert on dfixture to authenticated;
 set local role authenticated;
@@ -13,7 +30,7 @@ insert into dfixture values('matter',public.palma_create_matter((select v::uuid 
 insert into dfixture values('document',public.palma_create_resource((select v::uuid from dfixture where k='workspace'),(select v::uuid from dfixture where k='matter'),'document','Synthetic PDF')::text);
 with v as materialized(select * from public.palma_reserve_version((select v::uuid from dfixture where k='workspace'),(select v::uuid from dfixture where k='document'),'application/pdf',100))
 insert into dfixture select 'version',version_id::text from v union all select 'path',object_path from v;
-with g as materialized(select * from public.palma_invite_object((select v::uuid from dfixture where k='workspace'),(select v::uuid from dfixture where k='document'),'docguest@example.invalid','read'))
+with g as materialized(select * from public.palma_test_invite((select v::uuid from dfixture where k='workspace'),(select v::uuid from dfixture where k='document'),'docguest@example.invalid','read'))
 insert into dfixture select 'token',invitation_token from g;
 do $$ begin
  if (select count(*) from public.document_versions)<>1 then raise exception 'owner version metadata unavailable'; end if;
