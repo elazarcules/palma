@@ -1,0 +1,43 @@
+name: Palma browser smoke tests
+on:
+  pull_request:
+    paths:
+      - 'apps/demo/**'
+      - 'packages/omnisurface/**'
+      - 'scripts/build-demo.mjs'
+      - '.github/workflows/demo-browser.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/demo/**'
+      - 'packages/omnisurface/**'
+      - 'scripts/build-demo.mjs'
+      - '.github/workflows/demo-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/build-demo.mjs
+      - name: Install pinned test-only browser runner
+        run: |
+          npm install --prefix /tmp/palma-browser --no-save --no-audit --no-fund --ignore-scripts playwright@1.51.1
+          /tmp/palma-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Run browser smoke tests
+        env:
+          PALMA_PLAYWRIGHT_MODULE: /tmp/palma-browser/node_modules/playwright/index.mjs
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist >/tmp/palma-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in 1 2 3 4 5; do
+            curl --fail --silent http://127.0.0.1:4173/ >/dev/null && break
+            sleep 1
+          done
+          node apps/demo/browser.test.mjs

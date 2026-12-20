@@ -7,6 +7,12 @@ on:
       - 'packages/omnisurface/**'
       - 'scripts/build-demo.mjs'
       - '.github/workflows/demo-pages.yml'
+  pull_request:
+    paths:
+      - 'apps/demo/**'
+      - 'packages/omnisurface/**'
+      - 'scripts/build-demo.mjs'
+      - '.github/workflows/demo-pages.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test packages/omnisurface/engine.test.mjs packages/omnisurface/context.test.mjs
+      - run: node --test packages/omnisurface/engine.test.mjs packages/omnisurface/context.test.mjs apps/demo/model.test.mjs
       - run: node --check apps/demo/app.mjs
       - run: node scripts/build-demo.mjs
       - uses: actions/upload-artifact@v4
@@ -31,6 +37,7 @@ jobs:
           path: dist/
           include-hidden-files: true
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist/
   deploy:
