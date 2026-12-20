@@ -87,6 +87,10 @@ try{
  assert.equal(await desktop.getByRole("button",{name:"תיקים",exact:true}).isDisabled(),true);
  assert.equal(await page.locator("#workspace").isVisible(),false);
  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});
+ await page.locator("#settings-toggle").click();
+ await page.getByRole("heading",{name:"הגדרות חוויה"}).waitFor();
+ assert.equal(await page.locator("#privacy").isDisabled(),true);
+ await page.locator("#settings-toggle").click();
  await page.locator("#resume").click();
  await page.locator("#workspace").selectOption("firm");
  assert.equal(await page.locator("#workspace-control").getAttribute("data-kind"),"firm");
@@ -111,7 +115,9 @@ try{
  await page.locator("#resume").click();
  await page.locator("#settings-toggle").click();
  await page.locator("#privacy").click();
+ await page.getByRole("heading",{name:"מצב פרטיות",exact:true}).waitFor();
  assert.equal(await page.locator("#omni").isVisible(),false);
+ assert.equal(await page.locator("#workspace").isVisible(),false);
  await page.locator("#resume").click();
  await page.locator("#settings-toggle").click();
  await page.getByLabel("תצוגה",{exact:true}).selectOption("dark");
