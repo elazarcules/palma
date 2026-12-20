@@ -77,3 +77,7 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
  .workspace-layout:has(.omni-panel:not([hidden])) .omni-panel{position:static;max-height:none;overflow:visible}
  .workspace-layout{padding-block-end:20px}
 }
+
+#rhythm-heading{display:flex;align-items:center;gap:12px}
+.rhythm-display{width:32px;height:32px;flex:none;stroke:var(--muted);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav-button svg [data-crater],.rhythm-display [data-crater]{fill:none;stroke-width:1.05}
