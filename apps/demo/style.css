@@ -55,3 +55,26 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 .palma-settings .privacy-actions{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:700px){.shell>.rail{display:none}.compact-header{padding:4px 8px;min-height:57px;gap:4px}.compact-header .header-workspace{flex:1 1 auto;gap:4px}.compact-header .header-workspace select{font-size:13px;padding-inline:4px}.workspace-symbol{width:24px;height:24px}.workspace-symbol svg{width:17px;height:17px}.compact-header .header-actions{gap:0}.workspace-layout{padding-top:14px}.demo-note{margin-bottom:12px}}
 @media(forced-colors:active){.workspace-symbol{border-color:CanvasText}.brand-name{border-color:CanvasText}}
+
+/* OmniDock: one persistent, labeled trigger; no AI-only glyph. */
+.compact-header .omni-dock{display:flex;align-items:center;gap:9px;min-height:48px;padding:8px 12px;min-width:0;color:var(--muted);background:var(--paper);border:1px solid var(--field);font-size:14px}
+.omni-dock svg{flex:none;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.omni-dock kbd{font:11px system-ui;color:var(--muted);margin-inline-start:8px;white-space:nowrap}
+.omni-dock[aria-expanded=true]{color:var(--accent)}
+.compact-header .header-workspace{flex:1 1 220px}
+.compact-header .header-workspace select{text-overflow:clip}
+@media(max-width:700px){
+ .compact-header .omni-dock{position:fixed;inset-inline:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:4;border-radius:16px;justify-content:flex-start;background:var(--elevated)}
+ .omni-dock kbd{display:none}
+ .workspace-layout{padding-block-end:160px}
+ html{scroll-padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+ .palma-recovery{bottom:calc(132px + env(safe-area-inset-bottom))}
+ .workspace-layout:has(.omni-panel:not([hidden])) .omni-panel{position:fixed;inset-inline:10px;bottom:calc(124px + env(safe-area-inset-bottom));max-height:min(60dvh,520px);overflow:auto;z-index:4;overscroll-behavior:contain}
+ html:has(.palma-recovery:not([hidden])) .workspace-layout{padding-block-end:250px}
+}
+@media(max-width:700px) and (max-height:500px){
+ .compact-header .omni-dock{position:static;min-width:48px;padding:0 8px}
+ .compact-header .omni-dock span{display:none}
+ .workspace-layout:has(.omni-panel:not([hidden])) .omni-panel{position:static;max-height:none;overflow:visible}
+ .workspace-layout{padding-block-end:20px}
+}
