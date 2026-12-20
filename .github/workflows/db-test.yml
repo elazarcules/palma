@@ -26,6 +26,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/stepup.sql
       - name: Run credential lifecycle SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/credential_lifecycle.sql
+      - name: Run recovery and session SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/recovery.sql
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
