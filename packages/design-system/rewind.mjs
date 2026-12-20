@@ -10,5 +10,5 @@ export function createGrace({now=()=>Date.now(),schedule=(f,t)=>setTimeout(f,t),
  const clear=()=>{if(timer!==null)unschedule(timer);timer=null;const old=pending;pending=null;return old};
  const cancel=()=>{if(!pending)return false;clear();onChange(null);return true};
  function execute(){if(!pending)return false;const p=clear();onChange(null);if(!p.guard())return false;p.run();return true;}
- return Object.freeze({start({ms,guard,run}){if(pending||![3000,5000,10000,20000,30000,60000,null].includes(ms)||!guard())return false;pending={deadline:ms===null?null:now()+ms,guard,run};if(ms!==null)timer=schedule(execute,ms);onChange(pending.deadline);return true;},cancel,execute,active:()=>pending!==null,remaining:()=>pending?.deadline==null?null:Math.max(0,pending.deadline-now())});
+ return Object.freeze({start({ms,guard,run}){if(pending||![3000,5000,10000,20000,30000,60000,null].includes(ms)||!guard())return false;pending={deadline:ms===null?null:now()+ms,guard,run};if(ms!==null){const token=pending;timer=schedule(()=>{if(pending===token)execute();},ms);}onChange(pending.deadline);return true;},cancel,execute,active:()=>pending!==null,remaining:()=>pending?.deadline==null?null:Math.max(0,pending.deadline-now())});
 }
