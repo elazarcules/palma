@@ -1,0 +1,13 @@
+# Palma 4.0b.1 — upload gateway (local development)
+
+No design changes. This is an API-only increment for the connected local preview, not a public upload page. No user data.
+
+Authenticated same-origin POST sequence using the existing opaque local session:
+1. /api/reserve-version JSON {workspace,document,mime,bytes}. Returns version, number, expires. Requires document share authority. Do not create multiple reservations on network uncertainty.
+2. /api/upload-version raw file bytes; exact Content-Type, Content-Length, X-Palma-Workspace, X-Palma-Version. Browser sets Content-Length automatically for a File/Blob; do not set it manually in browser JS. Only reservation owner, matching size/MIME, existing unexpired reservation, generated UUID path; user JWT and existing storage INSERT RLS; upsert false. One concurrent upload per local process. 25 MiB hard limit; local memory buffering. The success state uploaded_unfinalized means only byte upload acknowledged.
+3. /api/finalize-version JSON {workspace,version}. Existing RPC checks storage metadata and creates scan job; returns quarantined (not safe, not extracted). Repeating while quarantined is idempotent.
+4. /api/version-status JSON {workspace,version}. Returns scoped version metadata; no bytes or extracted text.
+
+If upload fails or its response is unknown, do not blindly reserve another version or overwrite. Attempt finalize on the same reservation if still valid; if metadata is missing or mismatched, inspect local operator state. There is no user-facing recovery/expiry cleanup yet. No automatic upload retries, no signed URLs, no service-role credential in app, no original-file rendering. The user gateway cannot attest clean files. A user who loses permission cannot upload/finalize through underlying RLS/RPC; in-flight operations cannot be recalled.
+
+CI adds real Storage HTTP to the existing disposable Auth integration test. Synthetic PDF-like bytes intentionally stay quarantined; fixture-only admin reads bytes back for equality. It tests cross-user denial, Origin, size/MIME, overwrite, finalize without upload, repeat finalize, visibility and quarantine. No real scanner or OCR execution in this increment. Need dedicated storage reader/worker, scanner freshness and limits, sandbox, retry/recovery and retention before pilot. Public Pages bundle and parallel design integration remain unchanged. The local gateway is not a production service.

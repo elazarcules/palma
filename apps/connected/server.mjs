@@ -39,6 +39,46 @@ async function upstream(path,{token,method="GET",payload}={}){
 }
 const rpc=(s,name,payload)=>upstream("/rest/v1/rpc/"+name,{token:s.token,method:"POST",payload});
 const query=(s,table,params)=>upstream("/rest/v1/"+table+"?"+new URLSearchParams(params),{token:s.token});
+
+// Raw upload is scoped to an existing reservation, not a caller-supplied storage path.
+// Local-only bounded buffering, one concurrent upload per gateway.
+const MAX_UPLOAD=25*1024*1024;
+const uploadMimes=new Set(["application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","image/jpeg","image/png"]);
+let uploadBusy=false;
+async function reservation(s,w,v){
+ const rows=await query(s,"document_versions",{select:"id,workspace_id,document_id,uploader_id,object_path,mime_type,expected_bytes,state,upload_expires_at",id:"eq."+v,workspace_id:"eq."+w,limit:"1"});
+ if(!Array.isArray(rows)||rows.length!==1)fail(403);
+ const r=rows[0];
+ if(r.object_path!==w+"/"+uuid(r.document_id)+"/"+v)fail(502);
+ return r;
+}
+async function upload(req,res){
+ prune();const sid=cookie(req),s=sessions.get(sid);if(!s)fail(401);
+ const u=await upstream("/auth/v1/user",{token:s.token});if(u.id!==s.actor)fail(401);
+ const w=uuid(req.headers["x-palma-workspace"]),v=uuid(req.headers["x-palma-version"]);
+ const r=await reservation(s,w,v);
+ if(r.uploader_id!==s.actor||r.state!=="reserved"||Date.parse(r.upload_expires_at)<=Date.now())fail(403);
+ const mime=req.headers["content-type"],n=Number(req.headers["content-length"]);
+ if(!uploadMimes.has(mime)||mime!==r.mime_type||!Number.isSafeInteger(n)||n<1||n>MAX_UPLOAD||n!==Number(r.expected_bytes))fail(400);
+ if(uploadBusy)fail(429);uploadBusy=true;
+ try{
+  let chunks=[],total=0;
+  for await(const c of req){total+=c.length;if(total>n||total>MAX_UPLOAD)fail(413);chunks.push(c);}
+  if(total!==n)fail(400);
+  if(sessions.get(sid)!==s||s.expires<=Date.now())fail(401);
+  // RLS checks current user, expiry and share authority again at object insertion.
+  let response;
+  try{response=await fetch(BASE+"/storage/v1/object/palma-documents/"+r.object_path,{
+   method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+s.token,"Content-Type":mime,"x-upsert":"false"},
+   body:Buffer.concat(chunks,total),redirect:"error",signal:AbortSignal.timeout(20000)
+  });}catch{fail(502);}
+  if(!response.ok){await response.body?.cancel();if([401,403,409,429].includes(response.status))fail(response.status);if(response.status===400)fail(400);fail(502);}
+  await response.body?.cancel();
+  // Not a scan result; finalize is a separate explicit RPC, retry by same version ID.
+  return {version:v,state:"uploaded_unfinalized"};
+ }finally{uploadBusy=false;}
+}
+
 async function dispatch(req,res,p,d){
  prune();const sid=cookie(req);
  if(p==="/api/login"){
@@ -77,6 +117,23 @@ async function dispatch(req,res,p,d){
  if(p==="/api/create-matter")return rpc(s,"palma_create_matter",{p_workspace:w,p_title:text(d.title,240)});
  if(p==="/api/create-task")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"task",p_title:text(d.title,240),p_assignee:s.actor});
  if(p==="/api/create-document")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"document",p_title:text(d.title,240),p_assignee:null});
+ if(p==="/api/reserve-version"){
+  if(!uploadMimes.has(d.mime)||!Number.isSafeInteger(d.bytes)||d.bytes<1||d.bytes>MAX_UPLOAD)fail(400);
+  const rows=await rpc(s,"palma_reserve_version",{p_workspace:w,p_document:uuid(d.document),p_mime:d.mime,p_bytes:d.bytes});
+  if(!Array.isArray(rows)||rows.length!==1)fail(502);
+  return {version:uuid(rows[0].version_id),number:rows[0].version_no,expires:rows[0].expires_at};
+ }
+ if(p==="/api/version-status"){
+  const r=await reservation(s,w,uuid(d.version));
+  return {version:r.id,state:r.state,mime:r.mime_type,bytes:r.expected_bytes};
+ }
+ if(p==="/api/finalize-version"){
+  const v=uuid(d.version),r=await reservation(s,w,v);
+  if(r.uploader_id!==s.actor)fail(403);
+  const accepted=await rpc(s,"palma_finalize_version",{p_version:v});
+  if(typeof accepted!=="boolean")fail(502);
+  return {version:v,state:"quarantined"};
+ }
  if(p==="/api/search")return rpc(s,"palma_search_workspace",{p_workspace:w,p_query:text(d.query,120)});
  if(p==="/api/complete-task")return rpc(s,"palma_complete_task",{p_workspace:w,p_resource:uuid(d.task)});
  if(p==="/api/compare")return rpc(s,"palma_request_comparison_in_workspace",{p_workspace:w,p_old:uuid(d.old),p_new:uuid(d.new)});
@@ -99,7 +156,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==="GET"&&files.has(p)){const [file,mime]=files.get(p);res.writeHead(200,{"Content-Type":mime});res.end(await readFile(new URL(file,import.meta.url)));return;}
   if(req.method!=="POST"||typeof p!=="string"||!p.startsWith("/api/"))fail(404);
   if(req.headers.origin!==ORIGIN||req.headers["sec-fetch-site"]==="cross-site")fail(403);
-  const result=await dispatch(req,res,p,await body(req));reply(res,200,result);
+  const result=p==="/api/upload-version"?await upload(req,res):await dispatch(req,res,p,await body(req));reply(res,200,result);
  }catch(e){if(!res.headersSent)reply(res,e instanceof HttpError?e.status:500,{error:"request_failed"});else res.end();}
 });
 server.requestTimeout=20000;server.headersTimeout=10000;server.maxHeadersCount=64;
