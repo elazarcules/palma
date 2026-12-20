@@ -49,6 +49,17 @@ try{
  await page.getByRole("button",{name:"ביטול פעולה אחרונה",exact:true}).click();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
  await page.locator(".row-item").filter({hasText:"הגדרות חוויה"}).getByRole("button",{name:"פתיחה"}).click();
+ const touch=page.getByRole("checkbox",{name:"משוב הפטי",exact:true});
+ const sound=page.getByRole("checkbox",{name:"צלילי ממשק",exact:true});
+ assert.equal(await touch.isChecked(),true);
+ assert.equal(await sound.isChecked(),false);
+ assert.equal(await page.getByText("מצב בית משפט / פגישה",{exact:true}).count(),0);
+ await touch.uncheck();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-experience-v1")).haptics),false);
+ await sound.check();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-experience-v1")).sound),true);
+ await sound.uncheck();
+ await touch.check();
  const grace=page.getByRole("checkbox",{name:/השהיית השלמת משימה/});
  assert.equal(await grace.isChecked(),false);
  await grace.check();
