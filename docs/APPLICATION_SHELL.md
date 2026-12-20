@@ -8,3 +8,6 @@ Run the static demo build and serve dist over HTTP. Eight model tests use the ex
 
 ## Approved 4.2 experience extension
 See [Experience 4.2–4.5](EXPERIENCE_4_2.md), FLOW-01/02, SENSE-01, REW-02, GRACE-01. Persistent navigation, shared optical motion, settings under Tools, scoped task Undo/Redo and optional local Grace. Grace off by default; navigation, lock, privacy, workspace switch and hidden document cancel pending demo operations. Synthetic history is not a server audit. All business data remains in memory; only nonsensitive experience preferences persist locally. Real server compensation, durable queue and PWA are later release gates.
+
+### Feedback settings correction
+Touch on/off (default on), sound on/off (default off), no court-specific mode or technical intensity profiles. No simulated silent-mode or intensity control on the Web. Native integration follows OS policy and honors reliable silent-state information. See SENSE-01/02 in [Experience](EXPERIENCE_4_2.md).
