@@ -1,0 +1,21 @@
+name: Palma WebAuthn verification reference
+on:
+  pull_request:
+  push:
+    branches: [main, 'foundation/**']
+permissions:
+  contents: read
+jobs:
+  passkey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/identity
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm test
