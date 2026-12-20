@@ -4,6 +4,7 @@ on:
     paths:
       - 'apps/demo/**'
       - 'packages/omnisurface/**'
+      - 'packages/design-system/**'
       - 'scripts/build-demo.mjs'
       - '.github/workflows/demo-browser.yml'
   push:
@@ -11,6 +12,7 @@ on:
     paths:
       - 'apps/demo/**'
       - 'packages/omnisurface/**'
+      - 'packages/design-system/**'
       - 'scripts/build-demo.mjs'
       - '.github/workflows/demo-browser.yml'
 permissions:
