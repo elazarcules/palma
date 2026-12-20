@@ -23,8 +23,8 @@ async function load(w){
  function secondaryError(){
   $("versions").replaceChildren(el("h2","גרסאות מאושרות להשוואה"),el("p","טעינת הגרסאות לא הושלמה. אפשר להמשיך לעבוד בתיקים."));
   const retry=button("טען גרסאות מחדש",async()=>{if(!current()||retry.disabled)return;retry.disabled=true;const done=skeleton($("versions"));stopSkeletons.push(done);
-   try{const result=await scope.read("secondary",fetchVersions);if(current())acceptVersions(result);}
-   catch{if(current())secondaryError();}
+   try{const result=await scope.read("secondary",fetchVersions);if(current()){done();acceptVersions(result);}}
+   catch{if(current()){done();secondaryError();}}
    finally{done();}
   });$("versions").append(retry);
  }
@@ -75,7 +75,6 @@ function renderVersions(){
  const versions=$("versions");versions.replaceChildren(el("h2","גרסאות מאושרות להשוואה"));
  if(!data.versions.length)versions.append(el("p","אין גרסאות מוכנות. העלאה וסריקה עדיין אינן מחוברות בממשק."));
  for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.append(cb,document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));versions.append(label,el("p"));}
- suggestions();
 }
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;try{let a=await api("/api/login",{email:$("email").value,password:$("password").value});$("password").value="";let list=await api("/api/workspaces");if(!list.length)throw Error();ctx=createContext({actor:a.actor,session:crypto.randomUUID(),workspace:list[0].id});$("login").hidden=true;$("app").hidden=false;await workspaces(undefined,list);}catch{clear();status("ההתחברות נכשלה");}finally{busy=false;}});
 $("logout").addEventListener("click",async()=>{clear();try{let x=await api("/api/logout");status(x.upstream?"נותקת":"החיבור המקומי נותק; יציאת Auth לא אומתה");}catch{status("התנתקות מקומית בלבד");}});
