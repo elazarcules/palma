@@ -10,7 +10,7 @@ const files=new Map([
  ["/",["index.html","text/html; charset=utf-8"]],
  ["/app.mjs",["app.mjs","text/javascript; charset=utf-8"]],
  ["/style.css",["../demo/style.css","text/css; charset=utf-8"]],
- ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
+ ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","cascade.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
  ["/packages/omnisurface/engine.mjs",["../../packages/omnisurface/engine.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/registry.mjs",["../../packages/omnisurface/registry.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/context.mjs",["../../packages/omnisurface/context.mjs","text/javascript; charset=utf-8"]]
@@ -106,6 +106,19 @@ async function dispatch(req,res,p,d){
  if(p==="/api/workspaces")return query(s,"workspaces",{select:"id,name,kind",order:"created_at.asc",limit:"50"});
  if(p==="/api/create-workspace")return rpc(s,"palma_create_workspace",{p_name:text(d.name,160),p_kind:"firm"});
  const w=uuid(d.workspace);
+ // Partial reads use the same authenticated actor, RLS and explicit workspace check.
+ if(p==="/api/workspace-core"||p==="/api/workspace-versions"){
+  const ws=await query(s,"workspaces",{select:"id,name,kind",id:"eq."+w,limit:"1"});
+  if(!Array.isArray(ws)||ws.length!==1)fail(403);
+  if(p==="/api/workspace-versions"){
+   const versions=await query(s,"document_versions",{select:"id,document_id,version_no,state",workspace_id:"eq."+w,state:"eq.ready",limit:"100"});
+   return {workspace:ws[0].id,versions,limited:true};
+  }
+  const [matters,resources]=await Promise.all([
+   query(s,"matters",{select:"id,title",workspace_id:"eq."+w,order:"created_at.desc",limit:"50"}),
+   query(s,"resources",{select:"id,matter_id,kind,title,status",workspace_id:"eq."+w,order:"created_at.desc",limit:"100"})]);
+  return {workspace:ws[0],matters,resources,limited:true};
+ }
  if(p==="/api/workspace"){
   const [ws,matters,resources,versions]=await Promise.all([
    query(s,"workspaces",{select:"id,name,kind",id:"eq."+w,limit:"1"}),
