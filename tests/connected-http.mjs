@@ -30,6 +30,15 @@ try{
  const task=await call("/api/create-task",{workspace:w,matter:matter.data,title:"סקירת חוזה"},a.cookie);assert.equal(task.status,200);
  const view=await call("/api/workspace",{workspace:w},a.cookie);assert.equal(view.status,200);assert.equal(view.data.matters.length,1);assert.equal(view.data.resources.length,1);
  assert.equal((await call("/api/workspace",{workspace:w},b.cookie)).status,403);
+ const [core,versions]=await Promise.all([call("/api/workspace-core",{workspace:w},a.cookie),call("/api/workspace-versions",{workspace:w},a.cookie)]);
+ assert.equal(core.status,200);assert.equal(versions.status,200);
+ assert.equal(core.data.workspace.id,w);assert.deepEqual(core.data.matters,view.data.matters);assert.deepEqual(core.data.resources,view.data.resources);
+ assert.equal("versions" in core.data,false);assert.equal(versions.data.workspace,w);assert.deepEqual(versions.data.versions,view.data.versions);
+ for(const path of ["/api/workspace-core","/api/workspace-versions"]){
+  assert.equal((await call(path,{workspace:w},b.cookie)).status,403);
+  assert.equal((await call(path,{workspace:w})).status,401);
+  assert.equal((await call(path,{workspace:"not-a-uuid"},a.cookie)).status,400);
+ }
  assert.equal((await call("/api/complete-task",{workspace:w,task:task.data},b.cookie)).status,403);
  assert.equal((await call("/api/search",{workspace:w,query:"חוזה"},b.cookie)).data.length,0);
  assert.equal((await call("/api/search",{workspace:w,query:"חוזה"},a.cookie)).data.length,2);
