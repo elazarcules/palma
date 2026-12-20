@@ -3,6 +3,8 @@ const root=new URL("../",import.meta.url);
 const dist=new URL("dist/",root);
 await rm(dist,{recursive:true,force:true});
 await mkdir(new URL("packages/omnisurface/",dist),{recursive:true});
+await mkdir(new URL("packages/design-system/",dist),{recursive:true});
+for(const p of ["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg"])await copyFile(new URL("packages/design-system/"+p,root),new URL("packages/design-system/"+p,dist));
 for(const p of ["index.html","style.css","app.mjs","model.mjs"])await copyFile(new URL("apps/demo/"+p,root),new URL(p,dist));
 for(const p of ["context.mjs","engine.mjs","registry.mjs"])await copyFile(new URL("packages/omnisurface/"+p,root),new URL("packages/omnisurface/"+p,dist));
 await writeFile(new URL(".nojekyll",dist),"");
