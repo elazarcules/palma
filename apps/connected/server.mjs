@@ -10,6 +10,7 @@ const files=new Map([
  ["/",["index.html","text/html; charset=utf-8"]],
  ["/app.mjs",["app.mjs","text/javascript; charset=utf-8"]],
  ["/style.css",["../demo/style.css","text/css; charset=utf-8"]],
+ ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":"image/svg+xml"]]),
  ["/packages/omnisurface/engine.mjs",["../../packages/omnisurface/engine.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/registry.mjs",["../../packages/omnisurface/registry.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/context.mjs",["../../packages/omnisurface/context.mjs","text/javascript; charset=utf-8"]]

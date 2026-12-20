@@ -5,11 +5,24 @@ const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE)
 const browser=await chromium.launch({headless:true});
 let errors=[];
 try{
- const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const page=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"light"});
  page.on("pageerror",e=>errors.push(e.message));
  await page.goto("http://127.0.0.1:4173/");
  await page.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  const desktop=page.locator("#desktop-nav");
+ assert.equal(await page.locator("#omni").isVisible(),false);
+ assert.equal(await page.locator(".brand").innerText(),"");
+ assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),32);
+ assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes("mark-32.svg"));
+ for(const f of ["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg"]){assert.ok((await page.request.get("http://127.0.0.1:4173/packages/design-system/"+f)).ok(),f);}
+ assert.equal(await page.locator(".metric").count(),0);
+ await page.locator("#omni-toggle").click();
+ assert.equal(await page.locator("#omni").isVisible(),true);
+ await page.keyboard.press("Escape");
+ assert.equal(await page.locator("#omni").isVisible(),false);
+ await page.keyboard.press("Control+k");
+ assert.equal(await page.locator("#omni").isVisible(),true);
+ await page.keyboard.press("Escape");
  await desktop.getByRole("button",{name:"מסמכים",exact:true}).click();
  await page.getByRole("checkbox",{name:"הסכם — גרסה 3"}).check();
  await page.getByRole("checkbox",{name:"הסכם — גרסה 4"}).check();
@@ -32,8 +45,10 @@ try{
  await page.getByRole("button",{name:"תיק חדש",exact:true}).click();
  await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
  await page.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
+ await page.locator("#omni-toggle").click();
  await page.locator("#lock").click();
  await page.getByRole("heading",{name:"סביבת העבודה נעולה"}).waitFor();
+ assert.equal(await page.locator("#omni-toggle").isDisabled(),true);
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.ok(!(await page.locator("#content").innerText()).includes("תיק חדש להדגמה"));
  await page.locator("#lock").click();
@@ -42,9 +57,12 @@ try{
  await page.locator("#privacy").click();
  await page.locator("#theme").click();
  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),"rgb(0, 0, 0)");
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()),"#151515");
  for(const width of [320,390,768]){
   await page.setViewportSize({width,height:800});
   const nav=page.locator(width<=700?"#mobile-nav":"#desktop-nav");
+  assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),width<=700?24:32);
+  assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes(width<=700?"mark-24.svg":"mark-32.svg"));
   await nav.getByRole("button",{name:"כלים",exact:true}).click();
   await page.getByRole("heading",{name:"כלים",exact:true}).waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow at "+width);
@@ -52,6 +70,11 @@ try{
   await page.getByRole("heading",{name:"תיקים",exact:true}).waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"matter overflow at "+width);
  }
+ const darkPage=await browser.newPage({colorScheme:"dark",viewport:{width:390,height:844}});
+ await darkPage.goto("http://127.0.0.1:4173/");
+ await darkPage.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
+ assert.equal(await darkPage.evaluate(()=>getComputedStyle(document.body).backgroundColor),"rgb(0, 0, 0)");
+ await darkPage.close();
  assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}
