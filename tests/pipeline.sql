@@ -4,10 +4,14 @@ begin;
 insert into auth.users(id,email,email_confirmed_at,role,aud) values
  ('30000000-0000-0000-0000-000000000001','pipeline-owner@example.invalid',now(),'authenticated','authenticated'),
  ('30000000-0000-0000-0000-000000000002','pipeline-outsider@example.invalid',now(),'authenticated','authenticated');
+insert into auth.sessions(id,user_id,created_at,updated_at) values
+ ('90000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001',now(),now()),
+ ('90000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000002',now(),now());
 create temp table pf(k text primary key,v text not null);
 grant select,insert on pf to authenticated,service_role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-0000-0000-000000000001","session_id":"90000000-0000-0000-0000-000000000001"}',true);
 insert into pf values('w',public.palma_bootstrap_personal()::text);
 insert into pf values('m',public.palma_create_matter((select v::uuid from pf where k='w'),'Synthetic matter')::text);
 insert into pf values('d1',public.palma_create_resource((select v::uuid from pf where k='w'),(select v::uuid from pf where k='m'),'document','Old synthetic document')::text);
@@ -58,6 +62,7 @@ do $$ begin
  exception when insufficient_privilege then null; end;
 end $$;
 select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-0000-0000-000000000002","session_id":"90000000-0000-0000-0000-000000000002"}',true);
 do $$ begin
  begin
   perform public.palma_get_extraction((select v::uuid from pf where k='v1'));
@@ -106,6 +111,7 @@ select public.palma_finish_comparison((select v::uuid from pf where k='job'),(se
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-0000-0000-000000000001","session_id":"90000000-0000-0000-0000-000000000001"}',true);
 do $$ begin
  if public.palma_get_comparison((select v::uuid from pf where k='job'))->>'state' is distinct from 'completed' then raise exception 'completed comparison unavailable'; end if;
 end $$;
@@ -124,5 +130,19 @@ do $$ begin
  if public.palma_get_extraction((select v::uuid from pf where k='v1')) is null then raise exception 'unrelated extraction denied'; end if;
 end $$;
 reset role;
+reset role;
+select palma_private.block_identity_session('30000000-0000-0000-0000-000000000001','90000000-0000-0000-0000-000000000001','pipeline-integration');
+set local role authenticated;
+do $$ begin
+ begin
+  perform public.palma_get_extraction((select v::uuid from pf where k='v1'));
+  raise exception 'blocked session read extracted artifact';
+ exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select palma_private.start_recovery('30000000-0000-0000-0000-000000000001','pipeline-integration');
+do $$ begin
+ if palma_private.pipeline_can_read('30000000-0000-0000-0000-000000000001',(select v::uuid from pf where k='v1')) then raise exception 'quarantined requester has worker source access'; end if;
+end $$;
 rollback;
 \echo 'Palma derived artifact assertions passed'

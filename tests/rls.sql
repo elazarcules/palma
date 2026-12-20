@@ -6,6 +6,11 @@ insert into auth.users(id,email,email_confirmed_at,role,aud) values
  ('10000000-0000-0000-0000-000000000002','bob@example.invalid',now(),'authenticated','authenticated'),
  ('10000000-0000-0000-0000-000000000003','guest@example.invalid',now(),'authenticated','authenticated'),
  ('10000000-0000-0000-0000-000000000004','unconfirmed@example.invalid',null,'authenticated','authenticated');
+insert into auth.sessions(id,user_id,created_at,updated_at) values
+ ('90000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',now(),now()),
+ ('90000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002',now(),now()),
+ ('90000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000003',now(),now()),
+ ('90000000-0000-0000-0000-000000000004','10000000-0000-0000-0000-000000000004',now(),now());
 -- Test-only trusted verifier stand-in; created and rolled back with synthetic fixtures.
 -- Never deploy this function. Real WebAuthn verification is tested separately.
 create function public.palma_test_invite(w uuid,r uuid,e text,a text,d integer default 7)
@@ -27,6 +32,7 @@ create temp table fixture(k text primary key,v text not null);
 grant select,insert on fixture to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000001","session_id":"90000000-0000-0000-0000-000000000001"}',true);
 insert into fixture values('personal',public.palma_bootstrap_personal()::text);
 do $$ begin
  if public.palma_bootstrap_personal()::text<>(select v from fixture where k='personal') then raise exception 'bootstrap not idempotent'; end if;
@@ -59,6 +65,7 @@ reset role;
 insert into public.memberships(workspace_id,user_id,role) values((select v::uuid from fixture where k='firm'),'10000000-0000-0000-0000-000000000002','admin');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000002","session_id":"90000000-0000-0000-0000-000000000002"}',true);
 do $$ begin
  if (select count(*) from public.matters)<>0 or (select count(*) from public.resources)<>0 then raise exception 'admin bypass'; end if;
  begin
@@ -76,6 +83,7 @@ do $$ begin
 end $$;
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000003","session_id":"90000000-0000-0000-0000-000000000003"}',true);
 do $$ begin
  if exists(select 1 from public.resources) then raise exception 'pending grant leaked'; end if;
  perform public.palma_accept_invite((select v from fixture where k='readtoken'));
@@ -105,8 +113,10 @@ reset role;
 delete from palma_private.resource_denials;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000001","session_id":"90000000-0000-0000-0000-000000000001"}',true);
 select public.palma_revoke_grant((select v::uuid from fixture where k='readgrant'));
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000003","session_id":"90000000-0000-0000-0000-000000000003"}',true);
 do $$ begin
  if exists(select 1 from public.resources where id=(select v::uuid from fixture where k='doc')) then raise exception 'revoked grant leaked'; end if;
 end $$;
@@ -117,6 +127,7 @@ do $$ begin
  if exists(select 1 from public.resources) then raise exception 'expired grant leaked'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000004',true);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000004","session_id":"90000000-0000-0000-0000-000000000004"}',true);
 do $$ begin
  begin
   perform public.palma_bootstrap_personal();
