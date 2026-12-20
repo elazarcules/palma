@@ -14,3 +14,6 @@ Use an authenticated Supabase session with confirmed email. Read public tables t
 | palma_complete_task | p_workspace, p_resource | boolean (changed) |
 
 All input IDs are untrusted. No client-supplied actor. Workspace IDs scope every object operation. Errors with SQLSTATE 42501 indicate authorization denial; do not expose internal errors verbatim to end users. Mutation confirmation, retry and rate limiting are still application-layer work.
+
+## 4.3.1 local connected partial reads
+POST /api/workspace-core {workspace}: authorized workspace metadata, matters, resources. POST /api/workspace-versions {workspace}: authorized ready version metadata. Each independently authenticates and checks workspace visibility using the same user-token RLS, bounded responses and no-store. Neither mutates data. The original combined /api/workspace remains available. Parallel responses are not a transactional snapshot; version selection and any execution still require existing server checks. No persistent cache or production rollout.
