@@ -36,6 +36,43 @@ try{
  assert.equal((await call("/api/complete-task",{workspace:w,task:task.data},a.cookie)).data,true);
  assert.equal((await call("/api/complete-task",{workspace:w,task:task.data},a.cookie)).data,false);
  assert.equal((await call("/api/compare",{workspace:w,old:task.data,new:matter.data},a.cookie)).status,403);
+ 
+ // Real Storage HTTP round trip, deliberately WITHOUT scan attestation.
+ const doc=await call("/api/create-document",{workspace:w,matter:matter.data,title:"Synthetic file"},a.cookie);
+ assert.equal(doc.status,200);
+ const file=Buffer.from("%PDF-1.4\n% synthetic quarantine fixture\n");
+ const spec={workspace:w,document:doc.data,mime:"application/pdf",bytes:file.length};
+ assert.equal((await call("/api/reserve-version",spec,b.cookie)).status,403);
+ const reservation=await call("/api/reserve-version",spec,a.cookie);
+ assert.equal(reservation.status,200);
+ const v=reservation.data.version;
+ const args={workspace:w,version:v};
+ const raw=async(cookie,bytes,mime="application/pdf",o=origin)=>{
+  const r=await fetch(origin+"/api/upload-version",{method:"POST",headers:{Cookie:cookie,Origin:o,"Content-Type":mime,"x-palma-workspace":w,"x-palma-version":v},body:bytes});
+  return {status:r.status,data:await r.json()};
+ };
+ assert.equal((await raw(b.cookie,file)).status,403);
+ assert.equal((await raw(a.cookie,file,"application/pdf","http://evil.invalid")).status,403);
+ assert.equal((await raw(a.cookie,file,"image/png")).status,400);
+ assert.equal((await raw(a.cookie,Buffer.from("short"))).status,400);
+ assert.equal((await call("/api/finalize-version",args,a.cookie)).status,400);
+ const uploaded=await raw(a.cookie,file);
+ assert.equal(uploaded.status,200);
+ assert.equal(uploaded.data.state,"uploaded_unfinalized");
+ // A reserved object cannot be overwritten, even by the uploader.
+ assert.notEqual((await raw(a.cookie,file)).status,200);
+ assert.equal((await call("/api/finalize-version",args,b.cookie)).status,403);
+ assert.equal((await call("/api/finalize-version",args,a.cookie)).data.state,"quarantined");
+ assert.equal((await call("/api/finalize-version",args,a.cookie)).data.state,"quarantined");
+ assert.equal((await call("/api/version-status",args,a.cookie)).data.state,"quarantined");
+ assert.equal((await call("/api/version-status",args,b.cookie)).status,403);
+ assert.equal((await raw(a.cookie,file)).status,403);
+ assert.equal((await call("/api/workspace",{workspace:w},a.cookie)).data.versions.length,0);
+ // Service role used only by the fixture to prove the exact bytes exist.
+ const storage=await fetch("http://127.0.0.1:54321/storage/v1/object/authenticated/palma-documents/"+w+"/"+doc.data+"/"+v,{headers:{apikey:admin,Authorization:"Bearer "+admin}});
+ assert.equal(storage.ok,true);
+ assert.deepEqual(Buffer.from(await storage.arrayBuffer()),file);
+ console.log("Storage HTTP quarantine smoke passed; no clean attestation made.");
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/workspaces",{},a.cookie)).status,401);
  assert.equal((await call("/api/workspaces",{},b.cookie)).status,200);
