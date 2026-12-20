@@ -1,3 +1,6 @@
+import {glide,reveal,cancelMotion} from "./packages/design-system/flow.mjs";
+import {createSense,patterns} from "./packages/design-system/sense.mjs";
+import {createRewind,createGrace,ACTIONS} from "./packages/design-system/rewind.mjs";
 import {createContext} from "./packages/omnisurface/context.mjs";
 import {discover,propose,executeReviewed} from "./packages/omnisurface/engine.mjs";
 import {createModel,WORKSPACES} from "./model.mjs";
@@ -11,15 +14,52 @@ function el(t,text,cls){const e=document.createElement(t);if(text!==undefined)e.
 function btn(text,fn,cls){const e=el("button",text,cls);e.type="button";e.addEventListener("click",fn);return e;}
 function icon(name){let s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");let p=document.createElementNS(s.namespaceURI,"path");p.setAttribute("d",paths[name]??paths.tools);s.append(p);return s;}
 function say(t){$("status").textContent=t;}
+const prefs={profile:"essential",court:false,grace:false,seconds:5,manual:false};
+try{const v=JSON.parse(localStorage.getItem("palma-experience-v1")??"null");if(v){prefs.profile=["off","essential","tactile"].includes(v.profile)?v.profile:"essential";prefs.court=v.court===true;prefs.grace=v.grace===true;prefs.seconds=[3,5,10,20,30,60].includes(v.seconds)?v.seconds:5;prefs.manual=v.manual===true;}}catch{}
+const sense=createSense(),rewind=createRewind({apply:(scope,id,done)=>model.setTaskDone(scope,id,done)});
+function configure(){sense.configure(prefs.profile,prefs.court);try{localStorage.setItem("palma-experience-v1",JSON.stringify(prefs));}catch{}}
+configure();
+let toastTimer=null,countdown=null;
+const grace=createGrace({onChange:()=>{if(!grace.active())clearRecovery();}});
+function clearRecovery(){clearTimeout(toastTimer);clearInterval(countdown);const root=$("recovery"),focused=root.contains(document.activeElement);root.hidden=true;root.replaceChildren();if(focused)$("main").focus();}
+function cancelPending({announce=false}={}){if(grace.cancel()&&announce){say("הפעולה הממתינה בוטלה בדמו");sense.emit("cancel",{userInitiated:true,confirmed:true});}clearRecovery();}
+function showRecovery(text,actions,{pending=false}={}){
+ clearRecovery();const root=$("recovery");if(!safe())return;
+ root.append(el("p",text));for(const [label,fn] of actions)root.append(btn(label,fn,"quiet"));root.hidden=false;
+ if(!pending){const hide=()=>{if(root.contains(document.activeElement)||root.matches(":hover"))toastTimer=setTimeout(hide,1000);else clearRecovery();};toastTimer=setTimeout(hide,8000);}
+}
+function recover(direction){if(!safe()||busy||grace.active())return;if(!rewind.change(key,direction)){say("אין פעולה זמינה או שהמצב השתנה");return;}const msg=direction==="undo"?"השלמת המשימה בוטלה בדמו":"המשימה הושלמה מחדש בדמו";render();say(msg);sense.emit(direction==="undo"?"rewind":"replay",{userInitiated:true,confirmed:true});showRecovery(msg,[[direction==="undo"?"ביצוע מחדש":"ביטול",()=>recover(direction==="undo"?"redo":"undo")],["היסטוריה",()=>openPage("history")]]);}
+function showPending(){showRecovery("המשימה ממתינה לביצוע בדמו",[["ביטול",()=>cancelPending({announce:true})],["בצע עכשיו",()=>grace.execute()]],{pending:true});const root=$("recovery"),time=el("p","");time.setAttribute("aria-live","off");root.append(time);const update=()=>{const remaining=grace.remaining();time.textContent=remaining===null?"ממתינה לאישור מפורש": "ביצוע בעוד "+Math.ceil(remaining/1000)+" שניות";};update();countdown=setInterval(update,250);say("פעולה ממתינה. אפשר לבטל או לבצע עכשיו.");}
+function settings(root){
+ heading(root,"הגדרות חוויה","העדפות מקומיות במכשיר; ללא מידע משפטי.");
+ const panel=section(root,"מגע ובטיחות");panel.classList.add("palma-settings");
+ function selectPref(label,values,value,change){const l=el("label",label),select=el("select");for(const [v,t] of values){const o=el("option",t);o.value=v;select.append(o);}select.value=String(value);select.addEventListener("change",()=>{change(select.value);configure();});l.append(select);panel.append(l);}
+ function check(label,name){const l=el("label"),c=el("input");c.type="checkbox";c.checked=prefs[name];c.addEventListener("change",()=>{prefs[name]=c.checked;configure();});l.append(c,el("span",label));panel.append(l);}
+ selectPref("משוב הפטי",[["off","כבוי"],["essential","חיוני"],["tactile","מוחשי"]],prefs.profile,v=>prefs.profile=v);
+ check("מצב בית משפט / פגישה","court");
+ const note=el("p",typeof navigator.vibrate==="function"?"רטט ניסיוני, לפי תמיכת המכשיר.":"אין תמיכה מזוהה ברטט בדפדפן זה.","muted");panel.append(note);
+ const samples=el("div",undefined,"row-item");for(const ev of ["selection","snap","success","rewind","error"])samples.append(btn(ev,()=>{sense.emit(ev,{userInitiated:true,confirmed:true});say("נשלחה בקשת משוב לדוגמה, אם נתמך");}));panel.append(samples);
+ check("השהיית השלמת משימה בדמו (כבויה כברירת מחדל)","grace");
+ selectPref("חלון ביטול",[3,5,10,20,30,60].map(n=>[String(n),n+" שניות"]),prefs.seconds,v=>prefs.seconds=Number(v));
+ check("המתנה לאישור מפורש, ללא ספירה לאחור","manual");
+ panel.append(el("p","השהיה זו מקומית בלבד. מעבר מסך, מרחב, נעילה או הסתרת הדף מבטלים פעולה ממתינה. Undo רגיל נשאר זמין בהיסטוריה.","muted"));
+}
+function history(root){
+ heading(root,"היסטוריית פעולות","פעולות דמה במרחב הנוכחי; לא יומן ביקורת של שרת.");
+ const state=rewind.state(key),p=section(root,"ביטול וביצוע מחדש");
+ const u=btn("ביטול פעולה אחרונה",()=>recover("undo")),d=btn("ביצוע מחדש",()=>recover("redo"));u.disabled=!state.undo;d.disabled=!state.redo;p.append(u,d);
+ const log=section(root,"פעילות");for(const t of model.read(key).events.slice(0,30))log.append(el("p",t));
+}
+
 function setOmni(open){omniOpen=Boolean(open)&&safe();$("omni").hidden=!omniOpen;$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));}
-function openPage(p,m=null,c=null){page=p;matterId=m;comparisonId=c;ctx.invalidate();omniOpen=false;render();$("main").focus();}
+function openPage(p,m=null,c=null){cancelPending();cancelMotion($("content"));const changed=p!==page;page=p;matterId=m;comparisonId=c;ctx.invalidate();omniOpen=false;render();if(changed&&safe())reveal($("content"));$("main").focus();}
 function section(root,title,action){let h=el("div",undefined,"section-title");h.append(el("h2",title));if(action)h.append(action);root.append(h);let panel=el("section",undefined,"panel");root.append(panel);return panel;}
 function row(parent,title,sub,action,avatar){let r=el("div",undefined,"row-item"),body=el("div",undefined,"row-main");if(avatar)r.append(el("div",avatar,"avatar"));body.append(el("h3",title));if(sub)body.append(el("p",sub,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
 const safe=()=>{let s=ctx.snapshot();return !s.locked&&s.mode==="normal";};
 function heading(root,title,subtitle){root.append(el("h1",title));if(subtitle)root.append(el("p",subtitle,"muted"));}
 function selectOne(kind,id){let s=ctx.snapshot();if(!ctx.setSelection([{id,kind,workspace:s.workspace}]))return false;return true;}
 function choose(id){
- if(!safe()||busy)return;setOmni(true);let s=ctx.snapshot(),r=propose(id,s),out=$("review");out.replaceChildren();
+ if(!safe()||busy||grace.active())return;setOmni(true);let s=ctx.snapshot(),r=propose(id,s),out=$("review");out.replaceChildren();
  if(r.type==="blocked"){out.append(el("p","הפעולה אינה זמינה."));return;}
  if(r.type==="select"){
   if(id==="document.compare"||id==="document.extraction"){if(page!=="docs")openPage("docs");setOmni(true);$("review").append(el("p",id==="document.compare"?"בחר שני מסמכים להשוואה.":"בחר גרסת מסמך אחת."));}
@@ -33,16 +73,19 @@ function choose(id){
   const data=model.read(key),labels=s.selection.map(x=>[...data.documents,...data.tasks].find(d=>d.id===x.id)?.title??"פריט דמה");
   out.append(el("h3",id==="document.compare"?"סקירת השוואה":"אישור השלמת משימה"));
   labels.forEach((t,i)=>out.append(el("p",(id==="document.compare"?(i===0?"מקור: ":"גרסה חדשה: "):"")+t)));
-  const ticket=ctx.ticket(),workspaceKey=key,confirm=btn("אישור וביצוע בדמו",async()=>{
+  const ticket=ctx.ticket(),workspaceKey=key,taskId=r.params.p_resource;const perform=async()=>{
    if(busy||!ctx.accepts(ticket)||!ctx.snapshot().review)return;
    busy=true;confirm.disabled=true;
    try{let result=await executeReviewed({id,context:ctx.snapshot(),review:ctx.snapshot().review,confirmed:true},(n,p)=>model.rpc(workspaceKey,n,p));
     if(!ctx.accepts(ticket))return;
     if(result.status!=="accepted")throw Error("not accepted");
-    say("פעולת דמה בוצעה");openPage(id==="document.compare"?"comparison":"tasks",null,id==="document.compare"?result.value:null);
+    if(id==="task.complete"&&result.value!==true){say("המשימה כבר הושלמה");return;}
+    if(id==="task.complete")rewind.record(workspaceKey,taskId);
+    openPage(id==="document.compare"?"comparison":"tasks",null,id==="document.compare"?result.value:null);say("פעולת דמה בוצעה");sense.emit("success",{userInitiated:true,confirmed:true});
+    if(id==="task.complete")showRecovery("המשימה הושלמה בדמו",[["ביטול",()=>recover("undo")],["היסטוריה",()=>openPage("history")]]);
    }catch{if(ctx.accepts(ticket))out.append(el("p","הפעולה לא הושלמה."));}
    finally{busy=false;confirm.disabled=false;}
-  },"primary");
+  };const confirm=btn("אישור וביצוע בדמו",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&key===workspaceKey&&ctx.accepts(ticket),run:perform})){sense.emit("commit",{userInitiated:true});showPending();}return;}perform();},"primary");
   out.append(confirm);confirm.focus();return;
  }
  if(r.type==="step-up-route"){out.append(el("h3","שיתוף מאומת"),el("p","שיתוף חיצוני מצריך אימות מוגבר בצד השרת. לא מתבצע בדמו."));return;}
@@ -58,7 +101,7 @@ function renderSuggestions(){
  for(const c of hits){let b=btn(c.label,()=>choose(c.id));b.append(el("small",c.selectionReady?"זמין בהקשר הנוכחי":"פעולה"));root.append(b);}
  if(!hits.length)root.append(el("p","לא נמצאה פעולה. נסה ״השווה״ או ״סרוק״.","muted"));say(hits.length+" פעולות מתאימות");
 }
-function selectionChanged(id,input){
+function selectionChanged(id,input){if(grace.active())cancelPending();
  let s=ctx.snapshot(),sel=s.selection.filter(x=>x.kind==="version"&&x.id!==id);if(input.checked)sel.push({kind:"version",id,workspace:s.workspace});
  if(!ctx.setSelection(sel)){input.checked=false;say("ניתן לבחור עד שני מסמכים");return;}
  $("review").replaceChildren();renderSuggestions();
@@ -77,6 +120,8 @@ function matterList(root,items){const p=section(root,"תיקים פעילים",b
 function renderContent(){
  const root=$("content");$("main").dataset.page=page;root.replaceChildren();if(!safe()){heading(root,ctx.snapshot().locked?"סביבת העבודה נעולה":"מצב פרטיות","המידע מוסתר מהתצוגה. זוהי הדמיה בלבד, לא אימות או אבטחה אמיתיים.");return;}
  const data=model.read(key);
+ if(page==="settings"){settings(root);return;}
+ if(page==="history"){history(root);return;}
  if(page==="today"){
   heading(root,"היום שלך","מקום אחד לפעולות החשובות הבאות.");
   const pending=data.tasks.filter(t=>!t.done),incoming=data.inbox.filter(i=>!i.read);
@@ -100,19 +145,21 @@ function renderContent(){
  if(page==="people"){heading(root,"אנשים","לקוחות וקולגות בסביבה הנוכחית.");let p=section(root,"אנשי קשר");for(const a of data.people)row(p,a.name,a.role,a.matter?btn("תיק קשור",()=>openPage("matter",a.matter)):null,a.initial);return;}
  if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן");for(const [a,b] of [["יומן וזמינות","פגישות, זמינות ופגרות"],["מועדים משפטיים","מועדים לפי דין והחלטות"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם"],["מועדי רשויות","מסים, מכס והגשות"]])row(p,a,b);return;}
  if(page==="help"){heading(root,"עזרה","נסה לקלוט טיוטה, לפתוח תיק, להשוות שתי גרסאות ולהשלים משימה. כל הנתונים מתאפסים ברענון.");root.append(btn("חזרה להיום",()=>openPage("today"),"primary"));return;}
- heading(root,"כלים","פעולות מהירות וסביבות עבודה");let p=section(root,"כלים זמינים בדמו");for(const [a,b] of [["docs","מסמכים והשוואה"],["tasks","משימות"],["time","זמן ומועדים"],["inbox","קליטת מסמכים"],["help","הדרכה"]])row(p,b,"",btn("פתיחה",()=>openPage(a)));p.append(btn("איפוס נתוני דמה במרחב",()=>{model.reset(key);openPage("today");},"quiet"));
+ heading(root,"כלים","פעולות מהירות וסביבות עבודה");let p=section(root,"כלים זמינים בדמו");for(const [a,b] of [["docs","מסמכים והשוואה"],["tasks","משימות"],["time","זמן ומועדים"],["inbox","קליטת מסמכים"],["help","הדרכה"],["settings","הגדרות חוויה"],["history","היסטוריית פעולות"]])row(p,b,"",btn("פתיחה",()=>openPage(a)));p.append(btn("איפוס נתוני דמה במרחב",()=>{cancelPending();rewind.clear(key);model.reset(key);openPage("today");},"quiet"));
 }
-function renderNav(id,filter){let n=$(id);n.replaceChildren();for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){let b=btn("",()=>openPage(p),"nav-button");b.append(icon(p),el("span",l));if(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs"))b.setAttribute("aria-current","page");n.append(b);}}
+function renderNav(id,filter){let n=$(id);if(!n.classList.contains("palma-glide-nav")){n.classList.add("palma-glide-nav");for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){const b=btn("",()=>{if(safe()&&p!==page)sense.emit("selection",{userInitiated:true});openPage(p);},"nav-button");b.dataset.page=p;b.append(icon(p),el("span",l));n.append(b);}}for(const b of n.querySelectorAll("button[data-page]")){const p=b.dataset.page;if(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs"))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}glide(n,{animate:safe()});}
 function render(){let s=ctx.snapshot();$("privacy").setAttribute("aria-pressed",String(s.mode!=="normal"));$("lock").textContent=s.locked?"פתיחה בהדגמה":"נעילה";setOmni(omniOpen);$("query").value=s.query;$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
-$("workspace").addEventListener("change",()=>{key=$("workspace").value;ctx.switchWorkspace(WORKSPACES[key]);openPage("today");});
-$("privacy").addEventListener("click",()=>{ctx.setMode(ctx.snapshot().mode==="normal"?"public":"normal");openPage("today");});
-$("lock").addEventListener("click",()=>{if(ctx.snapshot().locked)ctx.unlockDemo();else ctx.lock();openPage("today");});
+$("workspace").addEventListener("change",()=>{cancelPending();sense.stop();key=$("workspace").value;ctx.switchWorkspace(WORKSPACES[key]);openPage("today");});
+$("privacy").addEventListener("click",()=>{cancelPending();sense.stop();ctx.setMode(ctx.snapshot().mode==="normal"?"public":"normal");openPage("today");});
+$("lock").addEventListener("click",()=>{cancelPending();sense.stop();if(ctx.snapshot().locked)ctx.unlockDemo();else ctx.lock();openPage("today");});
 function applyTheme(){document.documentElement.dataset.theme=dark?"dark":"light";$("theme").setAttribute("aria-pressed",String(dark));$("theme").textContent=dark?"בהיר":"לילה";$("theme").title=dark?"מעבר למצב בהיר":"מעבר למצב לילה";}
 applyTheme();
 $("theme").addEventListener("click",()=>{themeOverride=true;dark=!dark;applyTheme();});
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",e=>{if(!themeOverride){dark=e.matches;applyTheme();}});
 $("omni-toggle").addEventListener("click",()=>{setOmni(!omniOpen);if(omniOpen)$("query").focus();});
-$("reset").addEventListener("click",()=>{if(safe()){model.reset(key);openPage("today");}});
-$("query").addEventListener("input",e=>{ctx.setQuery(e.target.value);$("review").replaceChildren();renderSuggestions();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&omniOpen&&$("omni").contains(document.activeElement)){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
+$("reset").addEventListener("click",()=>{if(safe()){cancelPending();rewind.clear(key);model.reset(key);openPage("today");}});
+$("query").addEventListener("input",e=>{if(grace.active())cancelPending();ctx.setQuery(e.target.value);$("review").replaceChildren();renderSuggestions();});
+window.addEventListener("resize",()=>{for(const id of ["desktop-nav","mobile-nav"])glide($(id),{animate:false});});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelPending();sense.stop();cancelMotion($("content"));}});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable=true]")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&omniOpen&&$("omni").contains(document.activeElement)){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
 render();
