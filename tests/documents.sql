@@ -4,6 +4,9 @@ begin;
 insert into auth.users(id,email,email_confirmed_at,role,aud) values
  ('20000000-0000-0000-0000-000000000001','docowner@example.invalid',now(),'authenticated','authenticated'),
  ('20000000-0000-0000-0000-000000000002','docguest@example.invalid',now(),'authenticated','authenticated');
+insert into auth.sessions(id,user_id,created_at,updated_at) values
+ ('90000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001',now(),now()),
+ ('90000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002',now(),now());
 -- Test-only trusted verifier stand-in; created and rolled back with synthetic fixtures.
 -- Never deploy this function. Real WebAuthn verification is tested separately.
 create function public.palma_test_invite(w uuid,r uuid,e text,a text,d integer default 7)
@@ -25,6 +28,7 @@ create temp table dfixture(k text primary key,v text not null);
 grant select,insert on dfixture to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-0000-0000-000000000001","session_id":"90000000-0000-0000-0000-000000000001"}',true);
 insert into dfixture values('workspace',public.palma_bootstrap_personal()::text);
 insert into dfixture values('matter',public.palma_create_matter((select v::uuid from dfixture where k='workspace'),'Synthetic matter')::text);
 insert into dfixture values('document',public.palma_create_resource((select v::uuid from dfixture where k='workspace'),(select v::uuid from dfixture where k='matter'),'document','Synthetic PDF')::text);
@@ -57,6 +61,7 @@ do $$ begin
  exception when insufficient_privilege then null; end;
 end $$;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-0000-0000-000000000002","session_id":"90000000-0000-0000-0000-000000000002"}',true);
 select public.palma_accept_invite((select v from dfixture where k='token'));
 do $$ begin
  if (select count(*) from public.resources)<>1 then raise exception 'guest metadata grant missing'; end if;
@@ -97,6 +102,7 @@ do $$ begin
  if exists(select 1 from public.document_version_digests) then raise exception 'guest digest leak after scan'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-0000-0000-000000000001","session_id":"90000000-0000-0000-0000-000000000001"}',true);
 do $$ declare n integer; begin
  if (select count(*) from storage.objects where bucket_id='palma-documents')<>1 then raise exception 'ready object not visible to owner'; end if;
  if (select count(*) from public.document_version_digests)<>3 then raise exception 'owner digests unavailable'; end if;
