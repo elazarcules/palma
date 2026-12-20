@@ -32,11 +32,15 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/omnisurface.sql
       - name: Run recovery and session SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/recovery.sql
+      - name: Run matter intake SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/matter-intake.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Run connected HTTP smoke (local Auth and business RPCs)
         run: node tests/connected-http.mjs
+      - name: Run client intake HTTP smoke
+        run: node tests/intake-http.mjs
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
