@@ -8,7 +8,7 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"light"});
  page.on("pageerror",e=>errors.push(e.message));
  await page.goto("http://127.0.0.1:4173/");
- await page.evaluate(()=>localStorage.removeItem("palma-experience-v1"));
+ await page.evaluate(()=>{localStorage.removeItem("palma-experience-v1");localStorage.removeItem("palma-theme");});
  await page.reload();
  await page.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  const desktop=page.locator("#desktop-nav");
@@ -16,6 +16,9 @@ try{
  assert.equal(await desktop.locator(".palma-glide-marker").count(),1);
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.equal(await page.locator(".brand").innerText(),"");
+ await page.locator("#brand-name").waitFor({state:"hidden"});
+ await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});
+ await page.locator("#brand-name").waitFor({state:"hidden"});
  assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),32);
  assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes("mark-32.svg"));
  for(const f of ["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg"]){assert.ok((await page.request.get("http://127.0.0.1:4173/packages/design-system/"+f)).ok(),f);}
@@ -78,13 +81,16 @@ try{
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
  await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
  await recovery.getByText("ממתינה לאישור מפורש",{exact:true}).waitFor();
+ await page.locator("#settings-toggle").click();
  await page.locator("#lock").click();
  assert.equal(await recovery.isVisible(),false);
  await page.locator("#lock").click();
  await page.locator("#workspace").selectOption("firm");
+ assert.equal(await page.locator("#workspace-control").getAttribute("data-kind"),"firm");
  await desktop.getByRole("button",{name:"משימות",exact:true}).click();
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),0);
  await page.locator("#workspace").selectOption("personal");
+ assert.equal(await page.locator("#workspace-control").getAttribute("data-kind"),"personal");
  await desktop.getByRole("button",{name:"נכנס",exact:true}).click();
  await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).click();
  await page.getByText("טיוטה שנקלטה מהתיבה (דמה)",{exact:true}).waitFor();
@@ -101,12 +107,14 @@ try{
  await page.locator("#lock").click();
  await page.locator("#privacy").click();
  assert.equal(await page.locator("#omni").isVisible(),false);
- await page.locator("#privacy").click();
- await page.locator("#theme").click();
+ await page.locator("#resume").click();
+ await page.locator("#settings-toggle").click();
+ await page.getByLabel("תצוגה",{exact:true}).selectOption("dark");
  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),"rgb(0, 0, 0)");
  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()),"#151515");
  for(const width of [320,390,768]){
   await page.setViewportSize({width,height:800});
+  assert.ok(await page.locator(".compact-header").evaluate(e=>e.getBoundingClientRect().height<=65),"compact header");
   const nav=page.locator(width<=700?"#mobile-nav":"#desktop-nav");
   assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),width<=700?24:32);
   assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes(width<=700?"mark-24.svg":"mark-32.svg"));
@@ -121,6 +129,8 @@ try{
  await darkPage.goto("http://127.0.0.1:4173/");
  await darkPage.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  assert.equal(await darkPage.evaluate(()=>getComputedStyle(document.body).backgroundColor),"rgb(0, 0, 0)");
+ await darkPage.emulateMedia({colorScheme:"light"});
+ await darkPage.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==="rgb(245, 246, 243)");
  await darkPage.close();
  assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
