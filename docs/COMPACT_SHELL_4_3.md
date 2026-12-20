@@ -22,3 +22,6 @@ Approved direction: labeled OmniDock, magnifier plus two horizontal action/resul
 
 ## Celestial optical detail — approved
 Lunar icons add fixed, stylized crater rings exclusively within the illuminated outline. No fill, shadow, texture or crater animation. Nav 20–24px: at most one ring; under 20px none. Display 24–47px: up to two rings; 48px+: up to three, always limited by geometric clearance. New moon has no craters. Shared rhythm.mjs defines the same topography and filters by illuminated region; the home heading uses a 32px display icon and both navs use simplified icons. Crater placement is decorative, not an accurate map of named lunar features. Unit checks verify all phases and sampled containment; physical optical legibility and browser CI remain required.
+
+## Approved Optical Materials 2.0 and Privacy Mosaic
+See [Optical Materials 2.0](OPTICAL_MATERIALS_2_0.md) for approved selective opaque recipes, optical budget, experimental gates and CX-06. Privacy replaces content with synthetic fixed geometry; lock remains separate. Never blur or capture original protected content. Synthetic preview only; real authentication and server security gates unchanged.
