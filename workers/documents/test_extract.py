@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 import extract as e
+import integrity as integrity
 
 CONTENT_TYPES = b'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'
 
@@ -32,6 +33,8 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(result["blocks"][0]["paragraph"], 1)
         self.assertEqual(result["source_sha256"], hashlib.sha256(p.read_bytes()).hexdigest())
         self.assertTrue(result["requires_review"])
+        self.assertEqual(result['schema'], 'palma.extraction.v2')
+        self.assertTrue(integrity.verify(p.read_bytes(), result['integrity']))
 
     def test_scan_failure_stops_parser(self):
         p = self.docx("<bad/>")

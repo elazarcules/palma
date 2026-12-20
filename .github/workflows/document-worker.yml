@@ -17,4 +17,4 @@ jobs:
           sudo apt-get install -y tesseract-ocr tesseract-ocr-heb tesseract-ocr-eng poppler-utils fonts-dejavu-core python3-pil
       - name: Run synthetic worker tests
         working-directory: workers/documents
-        run: /usr/bin/python3 -m unittest -v test_extract
+        run: /usr/bin/python3 -m unittest -v test_extract test_integrity test_compare test_pipeline
