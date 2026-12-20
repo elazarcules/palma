@@ -18,3 +18,6 @@ PostgreSQL RLS, document versioning, integrity digests, WebAuthn references, ste
 
 ## Project integration
 [Implementation and verification map](docs/PROJECT_INTEGRATION.md) separates the planning baseline, synthetic demo, local connected MVP and production release gates. The connected preview is 4.0a; no production readiness is implied.
+
+## Experience and recovery roadmap
+[Palma Experience 4.2–4.5](docs/EXPERIENCE_4_2.md): approved Flow, Touch/Sense, Rewind and opt-in Grace, plus phased PWA and native integration. The first slice is synthetic task Undo/Redo and local delay, persistent navigation and connected loading UI. It is not durable server scheduling or production PWA.

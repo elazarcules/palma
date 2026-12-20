@@ -13,3 +13,6 @@ The local gateway binds 127.0.0.1, checks exact Host/Origin for API POSTs, has a
 CI creates disposable confirmed accounts via local Auth admin API (fixture only), then tests the running local gateway over HTTP with user sessions. It covers real authentication, workspace creation, matter/task creation, RLS isolation, search, denied comparison, idempotent completion, Origin checks and logout. It is not a browser end-to-end test for this connected screen, a security audit or a production readiness claim. Never use this with real client data.
 ## Public domain boundary
 The planned application origin is https://hi.palma.co.il. The connected server remains loopback-only. Do not change its Host/Origin checks or expose it on the internet to activate the static demo. Production Auth, cookies, WebAuthn RP configuration and hosting must be reviewed separately; see DOMAIN_ROLLOUT.md.
+
+## 4.2 experience slice
+See [Experience 4.2–4.5](EXPERIENCE_4_2.md). Workspace load adds a delayed, structural local skeleton, abort of prior reads, generation guard and retry UI. No protected response caching or background mutation replay. Undo/Redo and Grace are synthetic-demo only until server-authorized compensation, durable queue and transaction/RLS tests pass. No production or physical-device approval.

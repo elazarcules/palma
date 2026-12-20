@@ -10,3 +10,6 @@ Development code only, not production approved.
 - Task completion is idempotent as a state transition, not a general command receipt protocol. Audit/outbox are not externally immutable or dispatched.
 - Next gates: real Auth signup/session/MFA tests, per-object storage/version policy, membership lifecycle, invite delivery/rate limiting, grant invalidation, concurrency, PostgREST tests, backup/restore, accessibility, independent security review.
 - CI must execute SQL assertions against a clean local Supabase database. Passing static checks is not sufficient. The initial authoring environment lacked PostgreSQL/Docker; no claim of a successful database test run.
+
+## Recovery and progressive web constraints (approved 4.2)
+See [Experience 4.2–4.5](EXPERIENCE_4_2.md), REW-01/02, GRACE-02, HIST-01, PWA-01/02. Undo must not restore revoked grants or overwrite colleagues' revisions. Delayed business mutations require atomic server cancellation/claim, fresh authorization, idempotency, expected revision and audit; unknown result must be reconciled. No service-worker runtime cache of legal records, credentials, AI or document previews; public static allowlist only and separate production origin. No stale frames during lock/workspace transitions. No real business operation has been enabled for undo or delay by the synthetic 4.2 demo.

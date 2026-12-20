@@ -1,15 +1,24 @@
+import {skeleton} from "/packages/design-system/flow.mjs";
 import {discover,propose,executeReviewed} from "/packages/omnisurface/engine.mjs";
 import {createContext} from "/packages/omnisurface/context.mjs";
 const $=id=>document.getElementById(id);
-let ctx=null,active=null,data=null,generation=0,busy=false;
+let ctx=null,active=null,data=null,generation=0,busy=false,loadAbort=null,stopSkeleton=null;
 const route={palma_complete_task:"/api/complete-task",palma_request_comparison_in_workspace:"/api/compare"};
 function el(tag,text){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
 function button(t,fn){let b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;}
 function status(t){$("status").textContent=t;}
-async function api(path,p={}){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error"});if(!r.ok){if(r.status===401&&path!=="/api/login")clear();throw Error("הבקשה לא אושרה");}return r.json();}
-function clear(){generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email"])$(id).value="";}
+async function api(path,p={},signal){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error",signal});if(signal?.aborted)throw new DOMException("Aborted","AbortError");if(!r.ok){if(r.status===401&&path!=="/api/login")clear();throw Error("הבקשה לא אושרה");}return r.json();}
+function clear(){loadAbort?.abort();stopSkeleton?.();stopSkeleton=null;generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email"])$(id).value="";}
 async function workspaces(preferred){const t=generation;let list=await api("/api/workspaces");if(t!==generation||!ctx)return;const select=$("workspace");select.replaceChildren();for(const w of list){let o=el("option",w.name);o.value=w.id;select.append(o);}if(preferred&&list.some(x=>x.id===preferred))select.value=preferred;if(!select.value)throw Error("אין מרחב זמין");await load(select.value);}
-async function load(w){generation++;const t=generation;active=w;data=null;ctx.switchWorkspace(w);$("query").value="";$("matter").value="";$("firm").value="";for(const id of ["matters","versions","suggestions","results","review"])$(id).replaceChildren();let next=await api("/api/workspace",{workspace:w});if(t!==generation||!ctx)return;data=next;render();}
+async function load(w){
+ loadAbort?.abort();stopSkeleton?.();const controller=new AbortController();loadAbort=controller;
+ generation++;const t=generation;active=w;data=null;ctx.switchWorkspace(w);$("query").value="";$("matter").value="";$("firm").value="";
+ for(const id of ["matters","versions","suggestions","results","review"])$(id).replaceChildren();
+ const done=skeleton($("matters"));stopSkeleton=done;status("טוען מרחב עבודה");
+ try{const next=await api("/api/workspace",{workspace:w},controller.signal);if(t!==generation||!ctx)return;done();data=next;render();status("מרחב העבודה נטען");}
+ catch(e){if(t!==generation||controller.signal.aborted)return;done();$("matters").append(el("p","הטעינה נכשלה"),button("נסה שוב",()=>load(w).catch(()=>status("מרחב אינו זמין"))));throw e;}
+ finally{if(t===generation){done();stopSkeleton=null;loadAbort=null;}}
+}
 function choose(id){
  if(!ctx||!data||busy)return;let s=ctx.snapshot(),p=propose(id,s),out=$("review");out.replaceChildren();
  if(p.type==="select"){out.append(el("p","בחר את הפריטים המתאימים ברשימה."));return;}
