@@ -7,6 +7,7 @@ let errors=[];
 try{
  const page=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"light"});
  page.on("pageerror",e=>errors.push(e.message));
+ await page.clock.setFixedTime(new Date(2026,11,20,12));
  await page.goto("http://127.0.0.1:4173/");
  await page.evaluate(()=>{localStorage.removeItem("palma-experience-v1");localStorage.removeItem("palma-theme");});
  await page.reload();
@@ -137,11 +138,19 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"matter overflow at "+width);
  }
  const darkPage=await browser.newPage({colorScheme:"dark",viewport:{width:390,height:844}});
+ await darkPage.clock.setFixedTime(new Date(2026,11,20,12));
  await darkPage.goto("http://127.0.0.1:4173/");
  await darkPage.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  assert.equal(await darkPage.evaluate(()=>getComputedStyle(document.body).backgroundColor),"rgb(0, 0, 0)");
  await darkPage.emulateMedia({colorScheme:"light"});
- await darkPage.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==="rgb(245, 246, 243)");
+ await darkPage.locator("html[data-theme=light]").waitFor();
+ assert.equal(await darkPage.evaluate(()=>getComputedStyle(document.body).backgroundColor),"rgb(245, 246, 243)");
+ await darkPage.clock.setFixedTime(new Date(2026,11,20,23));
+ await darkPage.reload();
+ await darkPage.getByRole("heading",{name:"הלילה שלך",exact:true}).waitFor();
+ assert.equal(await darkPage.locator("#mobile-nav").getByRole("button",{name:"הלילה",exact:true}).count(),1);
+ assert.equal(await darkPage.locator("#mobile-nav [data-page=today] svg").evaluate(e=>getComputedStyle(e).fill),"none");
+ assert.equal(await darkPage.locator("#omni-toggle").isVisible(),true);
  await darkPage.close();
  assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
