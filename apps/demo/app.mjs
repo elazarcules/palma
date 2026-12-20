@@ -1,4 +1,4 @@
-import {rhythm} from "./packages/design-system/rhythm.mjs";
+import {rhythm,drawCelestial} from "./packages/design-system/rhythm.mjs";
 import {glide,reveal,cancelMotion} from "./packages/design-system/flow.mjs";
 import {createSense,createWebTone,experiencePreferences} from "./packages/design-system/sense.mjs";
 import {createRewind,createGrace,ACTIONS} from "./packages/design-system/rewind.mjs";
@@ -139,7 +139,7 @@ function renderContent(){
  const data=model.read(key);
  if(page==="history"){history(root);return;}
  if(page==="today"){
-  heading(root,currentRhythm.title,"מקום אחד לפעולות החשובות הבאות.");root.querySelector("h1").id="rhythm-heading";
+  heading(root,currentRhythm.title,"מקום אחד לפעולות החשובות הבאות.");root.querySelector("h1").id="rhythm-heading";renderRhythmHeading();
   const pending=data.tasks.filter(t=>!t.done),incoming=data.inbox.filter(i=>!i.read);
   if(pending.length){const first=pending[0],p=el("section",undefined,"panel");p.append(el("p","הפעולה הבאה","muted"),el("h2",first.title),btn("סקירה והשלמה",()=>{if(selectOne("task",first.id)){renderSuggestions();choose("task.complete");}},"primary"));root.append(p);}
   else {const p=el("section",undefined,"panel");p.append(el("h2","אין משימות פתוחות"),btn("לכל המשימות",()=>openPage("tasks"),"quiet"));root.append(p);}
@@ -163,7 +163,7 @@ function renderContent(){
  if(page==="help"){heading(root,"עזרה","נסה לקלוט טיוטה, לפתוח תיק, להשוות שתי גרסאות ולהשלים משימה. כל הנתונים מתאפסים ברענון.");root.append(btn("חזרה להיום",()=>openPage("today"),"primary"));return;}
  heading(root,"כלים","פעולות מהירות וסביבות עבודה");let p=section(root,"כלים זמינים בדמו");for(const [a,b] of [["docs","מסמכים והשוואה"],["tasks","משימות"],["time","זמן ומועדים"],["inbox","קליטת מסמכים"],["help","הדרכה"],["settings","הגדרות חוויה"],["history","היסטוריית פעולות"]])row(p,b,"",btn("פתיחה",()=>openPage(a)));p.append(btn("איפוס נתוני דמה במרחב",()=>{cancelPending();rewind.clear(key);model.reset(key);openPage("today");},"quiet"));
 }
-function renderNav(id,filter){let n=$(id);if(!n.classList.contains("palma-glide-nav")){n.classList.add("palma-glide-nav");for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){const b=btn("",()=>{if(!safe())return;if(p!==page)feedback();openPage(p);},"nav-button");b.dataset.page=p;b.append(icon(p),el("span",l));n.append(b);}}for(const b of n.querySelectorAll("button[data-page]")){const p=b.dataset.page;if(p==="today"){b.querySelector("span").textContent=currentRhythm.label;const path=b.querySelector("path");path.setAttribute("d",currentRhythm.path);if(currentRhythm.dashed)path.setAttribute("stroke-dasharray","2 3");else path.removeAttribute("stroke-dasharray");}b.disabled=!safe();if(safe()&&(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs")))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}glide(n,{animate:safe()});}
+function renderNav(id,filter){let n=$(id);if(!n.classList.contains("palma-glide-nav")){n.classList.add("palma-glide-nav");for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){const b=btn("",()=>{if(!safe())return;if(p!==page)feedback();openPage(p);},"nav-button");b.dataset.page=p;b.append(icon(p),el("span",l));n.append(b);}}for(const b of n.querySelectorAll("button[data-page]")){const p=b.dataset.page;if(p==="today"){b.querySelector("span").textContent=currentRhythm.label;drawCelestial(b.querySelector("svg"),currentRhythm,{size:id==="mobile-nav"?20:21,variant:"nav"});}b.disabled=!safe();if(safe()&&(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs")))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}glide(n,{animate:safe()});}
 const protectedLabel=el("span","מידע מוסתר");protectedLabel.id="workspace-protected";protectedLabel.hidden=true;$("workspace-control").append(protectedLabel);
 function render(){const state=ctx.snapshot(),allowed=safe();$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").hidden=!allowed;$("workspace").disabled=!allowed;protectedLabel.hidden=allowed;setOmni(omniOpen);$("query").value=state.query;$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
 $("workspace").addEventListener("change",()=>{if(!safe())return;cancelPending();sense.stop();key=$("workspace").value;ctx.switchWorkspace(WORKSPACES[key]);openPage("today");feedback();});
@@ -185,5 +185,6 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelPend
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&omniOpen&&$("omni").contains(document.activeElement)){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
 render();
 if(!document.hidden)showBrand();
-function refreshRhythm(){if(document.hidden)return;const next=rhythm();if(next.period===currentRhythm.period&&next.phase===currentRhythm.phase)return;currentRhythm=next;for(const id of ["desktop-nav","mobile-nav"])renderNav(id,id==="mobile-nav"?mobile:undefined);const h=$("rhythm-heading");if(h)h.textContent=currentRhythm.title;}
+function renderRhythmHeading(){const h=$("rhythm-heading");if(!h)return;h.textContent=currentRhythm.title;const svg=icon("today");svg.classList.add("rhythm-display");drawCelestial(svg,currentRhythm,{size:32,variant:"display"});h.append(svg);}
+function refreshRhythm(){if(document.hidden)return;const next=rhythm();if(next.period===currentRhythm.period&&next.phase===currentRhythm.phase)return;currentRhythm=next;for(const id of ["desktop-nav","mobile-nav"])renderNav(id,id==="mobile-nav"?mobile:undefined);renderRhythmHeading();}
 setInterval(refreshRhythm,30000);document.addEventListener("visibilitychange",refreshRhythm);
