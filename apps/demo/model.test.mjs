@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createModel,WORKSPACES,diffClauses} from "./model.mjs";
+import {executeReviewed,propose} from "../../packages/omnisurface/engine.mjs";
+test("deterministic diff marks numeric changes",()=>{const m=createModel(),[a,b]=m.read("personal").documents,r=diffClauses(a,b);assert.equal(r.length,3);assert.equal(r.filter(x=>x.numeric).length,2);assert.deepEqual(diffClauses(a,a),[]);});
+test("comparison runs via existing reviewed adapter",async()=>{const m=createModel(),[a,b]=m.read("personal").documents,w=WORKSPACES.personal,c={workspace:w,locked:false,mode:"normal",selection:[a,b].map(x=>({kind:"version",id:x.id,workspace:w}))};const r=await executeReviewed({id:"document.compare",context:c,review:propose("document.compare",c),confirmed:true},(n,p)=>m.rpc("personal",n,p));assert.equal(r.status,"accepted");assert.equal(m.read("personal").comparisons[0].changes.length,3);assert.equal(m.read("firm").comparisons.length,0);});
+test("foreign workspace rejected",()=>{const m=createModel(),a=m.read("firm").documents[0],b=m.read("personal").documents[0];assert.throws(()=>m.rpc("personal","palma_request_comparison_in_workspace",{p_workspace:WORKSPACES.personal,p_old:a.id,p_new:b.id}));});
+test("task completion idempotent and isolated",()=>{const m=createModel(),t=m.read("personal").tasks[0],p={p_workspace:WORKSPACES.personal,p_resource:t.id};assert.equal(m.rpc("personal","palma_complete_task",p),true);assert.equal(m.rpc("personal","palma_complete_task",p),false);assert.equal(m.read("firm").tasks[0].done,false);});
+test("capture attaches a synthetic document once",()=>{const m=createModel(),i=m.read("personal").inbox[0];assert.equal(m.capture("personal",i.id),true);assert.equal(m.capture("personal",i.id),false);assert.equal(m.read("personal").documents.length,4);});
+test("create and reset do not modify other workspace",()=>{const m=createModel();m.createMatter("personal");assert.equal(m.read("personal").matters.length,3);assert.equal(m.read("firm").matters.length,2);m.reset("personal");assert.equal(m.read("personal").matters.length,2);});
+test("read cannot mutate data",()=>{const m=createModel(),s=m.read("personal");s.tasks[0].done=true;assert.equal(m.read("personal").tasks[0].done,false);});
+test("unknown RPC rejected",()=>{assert.throws(()=>createModel().rpc("personal","arbitrary",{p_workspace:WORKSPACES.personal}));});
