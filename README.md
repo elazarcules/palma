@@ -15,3 +15,6 @@ See [Connected MVP](docs/CONNECTED_MVP.md). Run only on a disposable local Supab
 
 ## Backend and security
 PostgreSQL RLS, document versioning, integrity digests, WebAuthn references, step-up, credential lifecycle, recovery, document pipeline and OmniSurface are under development. See [security](docs/SECURITY.md), [recovery](docs/SECURE_RECOVERY.md) and [release notes](docs/RELEASE_3_4_1.md). Passing fixture tests is not production certification. No real legal data, secrets, or service-role credentials may be published.
+
+## Project integration
+[Implementation and verification map](docs/PROJECT_INTEGRATION.md) separates the planning baseline, synthetic demo, local connected MVP and production release gates. The connected preview is 4.0a; no production readiness is implied.

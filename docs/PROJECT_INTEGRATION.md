@@ -1,0 +1,28 @@
+# Project integration and verification
+
+Baseline reviewed: 2026-12-20, `0c8307352d9c58db6a88780ae118c3baf9be8a90`. This is a documentation snapshot, not a new application release or certification.
+
+## Separate the tracks
+- Product requirements: versioned planning, with stable capability and acceptance IDs.
+- Static demo: synthetic, browser-memory-only preview; no production accounts or data.
+- Connected MVP 4.0a: disposable local Supabase and synthetic accounts only.
+- Intended entry point: hi.palma.co.il; activation is not implied by a code change.
+- Production: not approved. Never enter real legal data into the previews.
+
+## Evidence map (public repository only)
+| Area | Implementation evidence | Test evidence | Scope |
+|---|---|---|---|
+| Local workspace/matter/task flow | apps/connected/app.mjs, apps/connected/server.mjs | tests/connected-http.mjs | Local Auth/HTTP smoke |
+| Access control | supabase/migrations/20261219000100_palma_core.sql | tests/rls.sql | SQL fixtures and local HTTP; not full production coverage |
+| Document processing | workers/documents/, docs/SECURE_DOCUMENT_PIPELINE.md | tests/documents.sql, tests/pipeline.sql, workers/documents/test_compare.py | Reference and fixture-tested components; not complete connected file flow |
+| Identity and recovery | packages/identity/, docs/SECURE_RECOVERY.md | tests/stepup.sql, tests/credential_lifecycle.sql, tests/recovery.sql | Reference and SQL boundaries |
+| OmniSurface | packages/omnisurface/registry.mjs, engine.mjs, context.mjs | engine.test.mjs, context.test.mjs, tests/omnisurface.sql | 15 discovery entries, scoped execution; not all planned capabilities |
+| Static UI | apps/demo/ | apps/demo/browser.test.mjs, model.test.mjs | Synthetic browser smoke |
+| Connected UI | apps/connected/ | tests/connected-http.mjs | HTTP smoke, not browser E2E |
+
+## Status and contribution rules
+For each proposed change, record requirement IDs, code/UX scope, test paths and exact commit evidence. Distinguish planned, synthetic demo, reference component, connected local, and production-approved. A green component test does not close a cross-system acceptance criterion. Keep unknown evidence explicit. Update the private requirements register before changing the approved baseline; do not publish commercial plans, confidential data, credentials, or private security assessments to this public repository.
+
+Before production, follow the independent release gates in the security and connected MVP documentation. A change to a hostname, UI, or package version does not waive them. Keep the demo and connected environment separate.
+
+See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md), [domain rollout](DOMAIN_ROLLOUT.md), [security](SECURITY.md).
