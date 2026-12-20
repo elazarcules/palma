@@ -62,7 +62,6 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 .omni-dock kbd{font:11px system-ui;color:var(--muted);margin-inline-start:8px;white-space:nowrap}
 .omni-dock[aria-expanded=true]{color:var(--accent)}
 .compact-header .header-workspace{flex:1 1 220px}
-.compact-header .header-workspace select{text-overflow:clip}
 @media(max-width:700px){
  .compact-header .omni-dock{position:fixed;inset-inline:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:4;border-radius:16px;justify-content:flex-start;background:var(--elevated)}
  .omni-dock kbd{display:none}
