@@ -30,3 +30,28 @@
 html:has(.palma-recovery:not([hidden])) .workspace-layout{padding-block-end:200px}
 html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 .palma-recovery button:focus-visible{outline-offset:2px}
+
+/* Compact shell 4.3 — no second mobile brand/header row. */
+.compact-header{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:8px;padding:6px 16px;min-height:61px}
+.brand-anchor{position:relative;flex:none;isolation:isolate}
+.compact-header .brand{width:48px;height:48px;min-height:48px;padding:0;justify-content:center;position:relative;z-index:1}
+.brand-name{position:absolute;inset-inline-start:0;top:calc(100% + 4px);white-space:nowrap;font-size:18px;font-weight:650;line-height:1.4;color:var(--brand-ink);background:var(--chrome);border:1px solid var(--line);border-radius:10px;padding:5px 12px;z-index:8;pointer-events:none}
+.compact-header .header-workspace{display:flex;align-items:center;position:relative;flex:0 1 220px;min-width:0;gap:6px}
+.compact-header .header-workspace select{width:100%;min-width:0;min-height:48px;padding:6px 8px;font-size:14px;font-weight:600;background:var(--quiet);border-color:transparent;text-overflow:ellipsis}
+.workspace-symbol{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid var(--field);background:var(--soft);color:var(--accent);border-radius:50%}
+.workspace-symbol svg,.icon-control svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.header-workspace[data-kind=firm] .workspace-symbol{border-radius:7px;background:var(--quiet);color:var(--ink)}
+.header-workspace[data-kind=protected] .workspace-symbol{border-radius:8px;color:var(--muted);background:var(--quiet)}
+.compact-header .header-actions{margin-inline-start:auto;flex:none;flex-wrap:nowrap;gap:2px}
+.compact-header .icon-control{width:48px;height:48px;min-height:48px;display:grid;place-items:center;padding:0;color:var(--ink)}
+.compact-header .icon-control[aria-expanded=true]{color:var(--accent)}
+.compact-header .icon-control circle{fill:var(--chrome)}
+#workspace-protected{font-size:13px;color:var(--muted);white-space:nowrap}
+.demo-note{padding-bottom:8px;margin-bottom:14px}
+.protected-panel{max-width:480px;margin:24px auto;text-align:center;display:grid;justify-items:center;gap:10px;padding:28px 18px}
+.protected-panel svg{width:36px;height:36px;stroke:var(--muted);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.protected-panel p{margin:0 0 8px}
+.palma-settings select{min-width:120px}
+.palma-settings .privacy-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:700px){.shell>.rail{display:none}.compact-header{padding:4px 8px;min-height:57px;gap:4px}.compact-header .header-workspace{flex:1 1 auto;gap:4px}.compact-header .header-workspace select{font-size:13px;padding-inline:4px}.workspace-symbol{width:24px;height:24px}.workspace-symbol svg{width:17px;height:17px}.compact-header .header-actions{gap:0}.workspace-layout{padding-top:14px}.demo-note{margin-bottom:12px}}
+@media(forced-colors:active){.workspace-symbol{border-color:CanvasText}.brand-name{border-color:CanvasText}}
