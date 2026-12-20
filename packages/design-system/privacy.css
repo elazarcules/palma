@@ -1,0 +1,12 @@
+/* Not blur: every tile is opaque and independent of original data. */
+.privacy-scaffold{display:grid;gap:12px;width:100%;max-width:480px;margin:0 auto 16px}
+.privacy-redacted-row{display:grid;gap:7px;padding:13px 16px;border:1px solid var(--line);border-radius:var(--palma-radius);background:var(--paper)}
+.privacy-mosaic{display:block;width:100%;height:12px;stroke:none!important;max-width:100%;border-radius:2px;overflow:hidden}
+.privacy-redacted-row .privacy-mosaic:first-child{width:72%;height:18px}
+.privacy-redacted-row .privacy-mosaic:last-child{width:48%}
+.privacy-tile-0{fill:var(--opt-censor-base)}
+.privacy-tile-1{fill:var(--opt-censor-mid)}
+.privacy-tile-2{fill:var(--opt-censor-high)}
+@media(prefers-reduced-motion:no-preference){.privacy-scaffold{animation:privacy-settle 160ms ease-out both}}
+@keyframes privacy-settle{from{transform:translateY(2px)}to{transform:translateY(0)}}
+@media(forced-colors:active){.privacy-mosaic{border:1px solid CanvasText}.privacy-tile-0,.privacy-tile-2{fill:Canvas}.privacy-tile-1{fill:CanvasText}}
