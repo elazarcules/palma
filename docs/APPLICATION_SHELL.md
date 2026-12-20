@@ -11,3 +11,6 @@ See [Experience 4.2–4.5](EXPERIENCE_4_2.md), FLOW-01/02, SENSE-01, REW-02, GRA
 
 ### Feedback settings correction
 Touch on/off (default on), sound on/off (default off), no court-specific mode or technical intensity profiles. No simulated silent-mode or intensity control on the Web. Native integration follows OS policy and honors reliable silent-state information. See SENSE-01/02 in [Experience](EXPERIENCE_4_2.md).
+
+## Compact shell refinement
+[Compact Shell and Contextual Identity](COMPACT_SHELL_4_3.md) records the user-approved 4.3 design refinement (CX-01–04): compact mobile header, recognizable workspace identity, separate lock/privacy semantics with shared settings, live system appearance, transient nonblocking brand reveal and safe protected-mode feedback. Synthetic demo first; connected authentication and hardware checks remain separate.
