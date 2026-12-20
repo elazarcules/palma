@@ -1,0 +1,12 @@
+# Security gate 3.1
+
+Development code only, not production approved.
+
+- One confirmed identity; personal workspace is created on demand. Workspace membership is not matter access. Even owners need matter participation. Explicit matter/resource denial overrides grants.
+- Object grants expose only resource metadata, not parent matter/workspace records or sibling objects. Invitation token is random, stored hashed, expires within 48 hours, bound to a confirmed email, and consumed under lock. No delivery service; no URL tokens.
+- Direct writes revoked; RPCs use schema-qualified security-definer functions with empty search_path. Do not expose palma_private through PostgREST. Audit/outbox written in the same transaction. No browser/service-role secrets.
+- Resource metadata currently includes workspace/matter UUIDs; no parent titles or content. Decide whether guest DTOs should hide these IDs before production. No file bytes or signed URLs are exposed.
+- Membership/participant/deny administration is not yet implemented as an end-user API. Test fixtures use the database owner. Active accepted grants are independent until revoked/expired or denied; define departure and grantor-offboarding policy before pilot. Concurrent revocation/operation linearization needs additional tests; no guarantee for already authorized in-flight work.
+- Task completion is idempotent as a state transition, not a general command receipt protocol. Audit/outbox are not externally immutable or dispatched.
+- Next gates: real Auth signup/session/MFA tests, per-object storage/version policy, membership lifecycle, invite delivery/rate limiting, grant invalidation, concurrency, PostgREST tests, backup/restore, accessibility, independent security review.
+- CI must execute SQL assertions against a clean local Supabase database. Passing static checks is not sufficient. The initial authoring environment lacked PostgreSQL/Docker; no claim of a successful database test run.
