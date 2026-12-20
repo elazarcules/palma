@@ -1,5 +1,5 @@
 import {glide,reveal,cancelMotion} from "./packages/design-system/flow.mjs";
-import {createSense,patterns} from "./packages/design-system/sense.mjs";
+import {createSense,createWebTone,experiencePreferences} from "./packages/design-system/sense.mjs";
 import {createRewind,createGrace,ACTIONS} from "./packages/design-system/rewind.mjs";
 import {createContext} from "./packages/omnisurface/context.mjs";
 import {discover,propose,executeReviewed} from "./packages/omnisurface/engine.mjs";
@@ -14,10 +14,10 @@ function el(t,text,cls){const e=document.createElement(t);if(text!==undefined)e.
 function btn(text,fn,cls){const e=el("button",text,cls);e.type="button";e.addEventListener("click",fn);return e;}
 function icon(name){let s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");let p=document.createElementNS(s.namespaceURI,"path");p.setAttribute("d",paths[name]??paths.tools);s.append(p);return s;}
 function say(t){$("status").textContent=t;}
-const prefs={profile:"essential",court:false,grace:false,seconds:5,manual:false};
-try{const v=JSON.parse(localStorage.getItem("palma-experience-v1")??"null");if(v){prefs.profile=["off","essential","tactile"].includes(v.profile)?v.profile:"essential";prefs.court=v.court===true;prefs.grace=v.grace===true;prefs.seconds=[3,5,10,20,30,60].includes(v.seconds)?v.seconds:5;prefs.manual=v.manual===true;}}catch{}
-const sense=createSense(),rewind=createRewind({apply:(scope,id,done)=>model.setTaskDone(scope,id,done)});
-function configure(){sense.configure(prefs.profile,prefs.court);try{localStorage.setItem("palma-experience-v1",JSON.stringify(prefs));}catch{}}
+let prefs=experiencePreferences();
+try{prefs=experiencePreferences(JSON.parse(localStorage.getItem("palma-experience-v1")??"null"));}catch{}
+const tone=createWebTone(),sense=createSense({play:tone.play,stopSound:tone.stop}),rewind=createRewind({apply:(scope,id,done)=>model.setTaskDone(scope,id,done)});
+function configure(){sense.configure(prefs);try{localStorage.setItem("palma-experience-v1",JSON.stringify(prefs));}catch{}}
 configure();
 let toastTimer=null,countdown=null;
 const grace=createGrace({onChange:()=>{if(!grace.active())clearRecovery();}});
@@ -34,11 +34,12 @@ function settings(root){
  heading(root,"הגדרות חוויה","העדפות מקומיות במכשיר; ללא מידע משפטי.");
  const panel=section(root,"מגע ובטיחות");panel.classList.add("palma-settings");
  function selectPref(label,values,value,change){const l=el("label",label),select=el("select");for(const [v,t] of values){const o=el("option",t);o.value=v;select.append(o);}select.value=String(value);select.addEventListener("change",()=>{change(select.value);configure();});l.append(select);panel.append(l);}
- function check(label,name){const l=el("label"),c=el("input");c.type="checkbox";c.checked=prefs[name];c.addEventListener("change",()=>{prefs[name]=c.checked;configure();});l.append(c,el("span",label));panel.append(l);}
- selectPref("משוב הפטי",[["off","כבוי"],["essential","חיוני"],["tactile","מוחשי"]],prefs.profile,v=>prefs.profile=v);
- check("מצב בית משפט / פגישה","court");
+ function check(label,name){const l=el("label"),c=el("input");c.type="checkbox";c.checked=prefs[name];c.addEventListener("change",()=>{prefs[name]=c.checked;configure();if(name==="sound"&&c.checked)tone.prime();});l.append(c,el("span",label));panel.append(l);}
+ check("משוב הפטי","haptics");
+ check("צלילי ממשק","sound");
+ panel.append(el("p","משוב המגע מותאם לפעולה באופן אוטומטי. בדפדפן אין זיהוי אמין של מצב שקט או שליטה בעוצמת הרטט; באפליקציה מקורית יכובדו הגדרות המכשיר כאשר נתמכות. ניתן לכבות כל ערוץ בנפרד.","muted"));
  const note=el("p",typeof navigator.vibrate==="function"?"רטט ניסיוני, לפי תמיכת המכשיר.":"אין תמיכה מזוהה ברטט בדפדפן זה.","muted");panel.append(note);
- const samples=el("div",undefined,"row-item");for(const ev of ["selection","snap","success","rewind","error"])samples.append(btn(ev,()=>{sense.emit(ev,{userInitiated:true,confirmed:true});say("נשלחה בקשת משוב לדוגמה, אם נתמך");}));panel.append(samples);
+ const samples=el("div",undefined,"row-item");for(const ev of ["selection","snap","success","rewind","error"])samples.append(btn(ev,()=>{if(prefs.sound)tone.prime();sense.emit(ev,{userInitiated:true,confirmed:true});say("נשלחה בקשת משוב לדוגמה, אם נתמך");}));panel.append(samples);
  check("השהיית השלמת משימה בדמו (כבויה כברירת מחדל)","grace");
  selectPref("חלון ביטול",[3,5,10,20,30,60].map(n=>[String(n),n+" שניות"]),prefs.seconds,v=>prefs.seconds=Number(v));
  check("המתנה לאישור מפורש, ללא ספירה לאחור","manual");
@@ -73,7 +74,7 @@ function choose(id){
   const data=model.read(key),labels=s.selection.map(x=>[...data.documents,...data.tasks].find(d=>d.id===x.id)?.title??"פריט דמה");
   out.append(el("h3",id==="document.compare"?"סקירת השוואה":"אישור השלמת משימה"));
   labels.forEach((t,i)=>out.append(el("p",(id==="document.compare"?(i===0?"מקור: ":"גרסה חדשה: "):"")+t)));
-  const ticket=ctx.ticket(),workspaceKey=key,taskId=r.params.p_resource;const perform=async()=>{
+  const ticket=ctx.ticket(),workspaceKey=key,taskId=r.params.p_resource;const perform=async(userInitiated=true)=>{
    if(busy||!ctx.accepts(ticket)||!ctx.snapshot().review)return;
    busy=true;confirm.disabled=true;
    try{let result=await executeReviewed({id,context:ctx.snapshot(),review:ctx.snapshot().review,confirmed:true},(n,p)=>model.rpc(workspaceKey,n,p));
@@ -81,11 +82,11 @@ function choose(id){
     if(result.status!=="accepted")throw Error("not accepted");
     if(id==="task.complete"&&result.value!==true){say("המשימה כבר הושלמה");return;}
     if(id==="task.complete")rewind.record(workspaceKey,taskId);
-    openPage(id==="document.compare"?"comparison":"tasks",null,id==="document.compare"?result.value:null);say("פעולת דמה בוצעה");sense.emit("success",{userInitiated:true,confirmed:true});
+    openPage(id==="document.compare"?"comparison":"tasks",null,id==="document.compare"?result.value:null);say("פעולת דמה בוצעה");sense.emit("success",{userInitiated,confirmed:true});
     if(id==="task.complete")showRecovery("המשימה הושלמה בדמו",[["ביטול",()=>recover("undo")],["היסטוריה",()=>openPage("history")]]);
    }catch{if(ctx.accepts(ticket))out.append(el("p","הפעולה לא הושלמה."));}
    finally{busy=false;confirm.disabled=false;}
-  };const confirm=btn("אישור וביצוע בדמו",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&!document.hidden&&key===workspaceKey&&ctx.accepts(ticket),run:perform})){sense.emit("commit",{userInitiated:true});showPending();}return;}perform();},"primary");
+  };const confirm=btn("אישור וביצוע בדמו",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&!document.hidden&&key===workspaceKey&&ctx.accepts(ticket),run:()=>perform(false)})){sense.emit("commit",{userInitiated:true});showPending();}return;}perform();},"primary");
   out.append(confirm);confirm.focus();return;
  }
  if(r.type==="step-up-route"){out.append(el("h3","שיתוף מאומת"),el("p","שיתוף חיצוני מצריך אימות מוגבר בצד השרת. לא מתבצע בדמו."));return;}
@@ -160,6 +161,8 @@ $("omni-toggle").addEventListener("click",()=>{setOmni(!omniOpen);if(omniOpen)$(
 $("reset").addEventListener("click",()=>{if(safe()){cancelPending();rewind.clear(key);model.reset(key);openPage("today");}});
 $("query").addEventListener("input",e=>{if(grace.active())cancelPending();ctx.setQuery(e.target.value);$("review").replaceChildren();renderSuggestions();});
 window.addEventListener("resize",()=>{for(const id of ["desktop-nav","mobile-nav"])glide($(id),{animate:false});});
+document.addEventListener("pointerdown",()=>{if(prefs.sound&&safe())tone.prime();},{capture:true});
+document.addEventListener("keydown",()=>{if(prefs.sound&&safe())tone.prime();},{capture:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelPending();sense.stop();cancelMotion($("content"));}});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&omniOpen&&$("omni").contains(document.activeElement)){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
 render();
