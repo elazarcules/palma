@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createContext} from "./context.mjs";
+const a="10000000-0000-0000-0000-000000000001",s="10000000-0000-0000-0000-000000000002",w="10000000-0000-0000-0000-000000000003",x="10000000-0000-0000-0000-000000000004";
+const make=()=>createContext({actor:a,session:s,workspace:w});
+test("switch clears query, selection, review and outstanding ticket",()=>{let c=make();c.setQuery("secret");c.setSelection([{id:x,kind:"version",workspace:w}]);c.setReview({type:"review",workspace:w});let t=c.ticket();c.switchWorkspace(x);let v=c.snapshot();assert.equal(v.query,"");assert.deepEqual(v.selection,[]);assert.equal(v.review,null);assert.equal(c.accepts(t),false);});
+test("identity switch locks and clears",()=>{let c=make();c.setQuery("private");c.switchIdentity(x,s,w);assert.equal(c.snapshot().actor,x);assert.equal(c.snapshot().locked,true);assert.equal(c.snapshot().query,"");assert.equal(c.setQuery("x"),false);});
+test("privacy and lock invalidate outstanding work",()=>{let c=make();let t=c.ticket();c.setMode("public");assert.equal(c.accepts(t),false);assert.equal(c.setSelection([{id:x,kind:"version",workspace:w}]),false);c.setMode("normal");t=c.ticket();c.lock();assert.equal(c.accepts(t),false);c.unlockDemo();assert.equal(c.accepts(t),false);});
+test("duplicate and cross workspace selection rejected",()=>{let c=make();assert.equal(c.setSelection([{id:x,kind:"version",workspace:x}]),false);assert.equal(c.setSelection([{id:x,kind:"version",workspace:w},{id:x,kind:"version",workspace:w}]),false);});
+test("new search invalidates previous search",()=>{let c=make();c.setQuery("first");let t=c.ticket();c.setQuery("second");assert.equal(c.accepts(t),false);assert.equal(c.accepts(c.ticket()),true);});
+test("snapshot cannot mutate state",()=>{let c=make();let v=c.snapshot();v.workspace=x;assert.equal(c.snapshot().workspace,w);});
+test("selection strips unrelated metadata and resets review",()=>{let c=make();c.setReview({type:"review",workspace:w});c.setSelection([{id:x,kind:"version",workspace:w,secret:"ignore"}]);assert.deepEqual(c.snapshot().selection,[{id:x,kind:"version",workspace:w}]);assert.equal(c.snapshot().review,null);});
+test("explicit invalidation clears sensitive state",()=>{let c=make();c.setQuery("private");let t=c.ticket();c.invalidate();assert.equal(c.snapshot().query,"");assert.equal(c.accepts(t),false);});
