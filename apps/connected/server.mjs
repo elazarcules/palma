@@ -66,14 +66,16 @@ async function dispatch(req,res,p,d){
  if(p==="/api/create-workspace")return rpc(s,"palma_create_workspace",{p_name:text(d.name,160),p_kind:"firm"});
  const w=uuid(d.workspace);
  if(p==="/api/workspace"){
-  const [ws,matters,resources,versions]=await Promise.all([
+  const [ws,matters,resources,versions,intakes]=await Promise.all([
    query(s,"workspaces",{select:"id,name,kind",id:"eq."+w,limit:"1"}),
    query(s,"matters",{select:"id,title",workspace_id:"eq."+w,order:"created_at.desc",limit:"50"}),
    query(s,"resources",{select:"id,matter_id,kind,title,status",workspace_id:"eq."+w,order:"created_at.desc",limit:"100"}),
-   query(s,"document_versions",{select:"id,document_id,version_no,state",workspace_id:"eq."+w,state:"eq.ready",limit:"100"})]);
+   query(s,"document_versions",{select:"id,document_id,version_no,state",workspace_id:"eq."+w,state:"eq.ready",limit:"100"}),
+   query(s,"matter_intakes",{select:"matter_id,client_name",workspace_id:"eq."+w,order:"matter_id.asc",limit:"100"})]);
   if(!Array.isArray(ws)||ws.length!==1)fail(403);
-  return {workspace:ws[0],matters,resources,versions,limited:true};
+  return {workspace:ws[0],matters,resources,versions,intakes,limited:true};
  }
+ if(p==="/api/create-client-matter")return rpc(s,"palma_create_client_matter",{p_workspace:w,p_title:text(d.title,240),p_client_name:text(d.clientName,160),p_request:uuid(d.request)});
  if(p==="/api/create-matter")return rpc(s,"palma_create_matter",{p_workspace:w,p_title:text(d.title,240)});
  if(p==="/api/create-task")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"task",p_title:text(d.title,240),p_assignee:s.actor});
  if(p==="/api/create-document")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"document",p_title:text(d.title,240),p_assignee:null});
