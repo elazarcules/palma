@@ -1,16 +1,17 @@
-# Palma — Production Core 3.1
+# Palma — Hi, Palma
 
-Development-only PostgreSQL/Supabase foundation for a collaborative legal workspace. New code, synthetic fixtures only. No legacy code or live database is connected.
+Legal workspace development project. **Intended application entry point: https://hi.palma.co.il/**. Custom-domain activation requires DNS and GitHub Pages settings; see [domain rollout](docs/DOMAIN_ROLLOUT.md).
 
-## Local setup
-Install Docker, Supabase CLI and psql. From the repository root:
+## Public preview
+[GitHub Pages synthetic demo](https://elazarcules.github.io/palma/). Static, no real accounts or legal data. Build with Node 22:
 ```sh
-supabase start
-supabase db reset --local --no-seed
-psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f tests/rls.sql
+node --test packages/omnisurface/engine.test.mjs packages/omnisurface/context.test.mjs apps/demo/model.test.mjs
+node scripts/build-demo.mjs
 ```
-These commands are for a disposable LOCAL project only. Never link this project to production.
+Serve dist locally. Only the allowlisted static build is published by the Pages workflow.
 
-The migration provides confirmed-user identity, personal/firm workspaces, matter participants, explicit denies, object grants, one-time email-bound invitations, RLS reads and server-side RPC writes. The tests simulate authenticated JWT claims at the database role boundary. They do not exercise the full Auth HTTP lifecycle.
+## Connected local preview
+See [Connected MVP](docs/CONNECTED_MVP.md). Run only on a disposable local Supabase stack with synthetic accounts. Never link the development stack to production. The local server is not the public Pages application.
 
-No UI, file upload/download, external email delivery, production session lifecycle, MFA enforcement, billing, AI integration or deployment is implemented in this branch. Review and pass CI before merging. See docs/SECURITY.md.
+## Backend and security
+PostgreSQL RLS, document versioning, integrity digests, WebAuthn references, step-up, credential lifecycle, recovery, document pipeline and OmniSurface are under development. See [security](docs/SECURITY.md), [recovery](docs/SECURE_RECOVERY.md) and [release notes](docs/RELEASE_3_4_1.md). Passing fixture tests is not production certification. No real legal data, secrets, or service-role credentials may be published.
