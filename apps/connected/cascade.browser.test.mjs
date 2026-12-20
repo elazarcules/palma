@@ -1,0 +1,43 @@
+// Browser test with synthetic HTTP fixtures, not live Supabase authorization evidence.
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {pathToFileURL} from "node:url";
+const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
+const browser=await chromium.launch({headless:true});
+const w="10000000-0000-0000-0000-000000000001",other="10000000-0000-0000-0000-000000000002",actor="10000000-0000-0000-0000-000000000003",m="20000000-0000-0000-0000-000000000001",doc="30000000-0000-0000-0000-000000000001",v="40000000-0000-0000-0000-000000000001";
+let release;const gate=new Promise(r=>release=r);let requests=0,workspaceReads=0;
+try{
+ const page=await browser.newPage({viewport:{width:1100,height:800}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
+ await page.route("**/*",async route=>{
+  const path=new URL(route.request().url()).pathname;
+  const files={"/connected-fixture":"apps/connected/index.html","/app.mjs":"apps/connected/app.mjs","/packages/design-system/cascade.mjs":"packages/design-system/cascade.mjs"};
+  if(files[path])return route.fulfill({contentType:path.endsWith(".mjs")?"text/javascript":"text/html",body:await readFile(files[path],"utf8")});
+  if(!path.startsWith("/api/"))return route.continue();
+  const p=route.request().postDataJSON();const reply=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
+  if(path==="/api/login")return reply({actor});
+  if(path==="/api/workspaces"){workspaceReads++;return reply([{id:w,name:"ראשי"},{id:other,name:"נוסף"}]);}
+  if(path==="/api/workspace-core")return reply({workspace:{id:p.workspace},matters:[{id:m,title:p.workspace===w?"תיק ראשי":"תיק נוסף"}],resources:[{id:doc,matter_id:m,kind:"document",title:"מסמך דמה",status:"open"}]});
+  if(path==="/api/workspace-versions"){
+   requests++;if(requests===1){await gate;return reply({error:"fixture"},503);}
+   return reply({workspace:p.workspace,versions:p.workspace===w?[{id:v,document_id:doc,version_no:1}]:[]});
+  }
+  return reply({},404);
+ });
+ await page.goto("http://127.0.0.1:4173/connected-fixture");
+ await page.locator("#email").fill("test@example.invalid");await page.locator("#password").fill("synthetic");await page.getByRole("button",{name:"התחברות",exact:true}).click();
+ await page.getByRole("heading",{name:"תיק ראשי",exact:true}).waitFor();
+ assert.equal(workspaceReads,1);assert.equal(await page.locator("#versions").getAttribute("aria-busy"),"true");
+ const input=page.getByRole("textbox",{name:"כותרת משימה או מסמך בתיק תיק ראשי"});
+ await input.fill("טיוטה מקומית");await input.focus();release();
+ await page.getByRole("button",{name:"טען גרסאות מחדש"}).waitFor();
+ assert.equal(await input.inputValue(),"טיוטה מקומית");assert.ok(await input.evaluate(e=>e===document.activeElement));
+ await page.getByRole("button",{name:"טען גרסאות מחדש"}).click();
+ await page.locator("#versions").getByRole("checkbox").waitFor();
+ assert.equal(await input.inputValue(),"טיוטה מקומית");assert.equal(requests,2);
+ await page.locator("#workspace").selectOption(other);
+ await page.getByRole("heading",{name:"תיק נוסף",exact:true}).waitFor();
+ await page.getByText("אין גרסאות מוכנות.",{exact:false}).waitFor();
+ assert.equal(await page.getByRole("heading",{name:"תיק ראשי",exact:true}).count(),0);
+ assert.equal(await page.locator("#versions").getByRole("checkbox").count(),0);
+ assert.deepEqual(errors,[]);console.log("Connected cascade browser fixture passed");
+}finally{release?.();await browser.close();}
