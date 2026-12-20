@@ -12,3 +12,38 @@ export function rhythm(date=new Date()){
  const isMoon=period==="evening"||period==="night";
  return {period,phase,label:period==="evening"?"הערב":period==="night"?"הלילה":"היום",title:period==="evening"?"הערב שלך":period==="night"?"הלילה שלך":"היום שלך",path:isMoon?moonPaths[phase]:period==="morning"?sunrise:sun,dashed:isMoon&&phase===0};
 }
+
+// Fixed stylized topography in the unrotated icon coordinate space, not a lunar map.
+// Conservative containment: the entire crater plus outline clearance must fit.
+const topography=Object.freeze([
+ {cx:19.1,cy:12,r:.88},{cx:4.9,cy:13,r:.88},
+ {cx:17.9,cy:8,r:.67},{cx:6.1,cy:8.5,r:.67},
+ {cx:14.8,cy:15.8,r:1.1},{cx:10.4,cy:7.2,r:1.05},
+ {cx:10.1,cy:16.5,r:.8}
+].map(Object.freeze));
+export function illuminatedAt(phase,x,y){
+ const dx=x-12,dy=y-12;if(dx*dx+dy*dy>81||phase===0)return false;
+ if(phase===4)return true;
+ const u=phase<4?dx:-dx, edge=5.5*Math.sqrt(Math.max(0,1-dy*dy/81));
+ return phase===1||phase===7?u>=edge:phase===2||phase===6?u>=0:u>=-edge;
+}
+export function moonCraters(phase,size=24,variant="nav"){
+ if(!Number.isInteger(phase)||phase<1||phase>7||!Number.isFinite(size)||size<20)return [];
+ const max=variant==="display"?(size>=48?3:size>=24?2:1):1;
+ return topography.filter(c=>{
+  // Bound by a square around the ring including both outline strokes.
+  const a=c.r+.6;return [-a,0,a].every(dx=>[-a,0,a].every(dy=>illuminatedAt(phase,c.cx+dx,c.cy+dy)));
+ }).slice(0,max);
+}
+export function drawCelestial(svg,state,{size=24,variant="nav"}={}){
+ const ns="http://www.w3.org/2000/svg",doc=svg.ownerDocument;
+ const path=doc.createElementNS(ns,"path");path.setAttribute("d",state.path);path.setAttribute("fill","none");
+ if(state.dashed)path.setAttribute("stroke-dasharray","2 3");
+ svg.replaceChildren(path);svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
+ if(state.period!=="evening"&&state.period!=="night")return;
+ for(const crater of moonCraters(state.phase,size,variant)){
+  const ring=doc.createElementNS(ns,"circle");
+  for(const [key,value] of Object.entries(crater))ring.setAttribute(key,String(value));
+  ring.setAttribute("fill","none");ring.setAttribute("stroke-width","1.05");ring.setAttribute("data-crater","");svg.append(ring);
+ }
+}
