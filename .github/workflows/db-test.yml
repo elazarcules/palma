@@ -30,6 +30,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/pipeline.sql
       - name: Run OmniSurface search assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/omnisurface.sql
+      - name: Run recovery and session SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/recovery.sql
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
