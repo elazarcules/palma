@@ -84,7 +84,10 @@ try{
  await page.locator("#settings-toggle").click();
  await page.locator("#lock").click();
  assert.equal(await recovery.isVisible(),false);
- await page.locator("#lock").click();
+ assert.equal(await desktop.getByRole("button",{name:"תיקים",exact:true}).isDisabled(),true);
+ assert.equal(await page.locator("#workspace").isVisible(),false);
+ await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});
+ await page.locator("#resume").click();
  await page.locator("#workspace").selectOption("firm");
  assert.equal(await page.locator("#workspace-control").getAttribute("data-kind"),"firm");
  await desktop.getByRole("button",{name:"משימות",exact:true}).click();
@@ -99,12 +102,14 @@ try{
  await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
  await page.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
  await page.locator("#omni-toggle").click();
+ await page.locator("#settings-toggle").click();
  await page.locator("#lock").click();
  await page.getByRole("heading",{name:"סביבת העבודה נעולה"}).waitFor();
  assert.equal(await page.locator("#omni-toggle").isDisabled(),true);
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.ok(!(await page.locator("#content").innerText()).includes("תיק חדש להדגמה"));
- await page.locator("#lock").click();
+ await page.locator("#resume").click();
+ await page.locator("#settings-toggle").click();
  await page.locator("#privacy").click();
  assert.equal(await page.locator("#omni").isVisible(),false);
  await page.locator("#resume").click();
