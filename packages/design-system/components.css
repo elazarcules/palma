@@ -15,3 +15,61 @@ button.quiet{background:transparent;border-color:transparent;color:var(--accent)
 .palma-mark{display:inline-block;flex:none;width:32px;height:32px;background:var(--brand-ink);mask:url("./mark-32.svg") center/contain no-repeat;-webkit-mask:url("./mark-32.svg") center/contain no-repeat}
 @media(max-width:700px){.palma-mark{width:24px;height:24px;mask-image:url("./mark-24.svg");-webkit-mask-image:url("./mark-24.svg")}}
 @media(forced-colors:active){.palma-mark{forced-color-adjust:none;background:CanvasText}}
+
+/* MOT-02–04: native inputs keep focus, labels, form behavior and state. */
+.palma-control{position:relative;display:inline-grid;place-items:center;inline-size:var(--palma-target);block-size:var(--palma-target);flex:none;vertical-align:middle}
+.palma-control>input.palma-control-input{position:absolute;inset:0;inline-size:100%;block-size:100%;min-height:0;margin:0;opacity:0;cursor:pointer;z-index:1}
+.palma-control-visual{pointer-events:none;position:relative;display:grid;place-items:center;background:var(--quiet);border:1px solid var(--field);color:var(--on-accent);transition:background-color var(--palma-feedback) var(--palma-motion-state),border-color var(--palma-feedback) var(--palma-motion-state),transform var(--palma-press) var(--palma-motion-ease)}
+.palma-control[data-kind=switch] .palma-control-visual{width:46px;height:28px;border-radius:20px;--palma-thumb-travel:18px}
+.palma-control[data-kind=switch]:dir(rtl) .palma-control-visual{--palma-thumb-travel:-18px}
+.palma-control[data-kind=switch] .palma-control-visual::before{content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform var(--palma-control-motion) var(--palma-motion-ease),background-color var(--palma-feedback),scale var(--palma-press) var(--palma-motion-ease)}
+.palma-control[data-kind=switch] input:checked+.palma-control-visual{background:var(--accent);border-color:var(--accent)}
+.palma-control[data-kind=switch] input:checked+.palma-control-visual::before{transform:translateX(var(--palma-thumb-travel));background:var(--on-accent)}
+.palma-control[data-kind=switch] input:active:not(:disabled)+.palma-control-visual::before{scale:1.08 .94}
+.palma-control:is([data-kind=checkbox],[data-kind=radio]) .palma-control-visual{width:22px;height:22px;border-radius:6px}
+.palma-control[data-kind=checkbox] input:is(:checked,:indeterminate)+.palma-control-visual{background:var(--accent);border-color:var(--accent)}
+.palma-control[data-kind=checkbox] svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.palma-control[data-kind=checkbox] .palma-check-stroke{stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset var(--palma-control-motion) var(--palma-motion-ease),opacity var(--palma-feedback)}
+.palma-control[data-kind=checkbox] input:checked:not(:indeterminate)+.palma-control-visual .palma-check-stroke{stroke-dashoffset:0;opacity:1}
+.palma-control[data-kind=checkbox] .palma-mixed-stroke{opacity:0;transform:scaleX(.65);transform-origin:center;transition:transform var(--palma-feedback),opacity var(--palma-feedback)}
+.palma-control[data-kind=checkbox] input:indeterminate+.palma-control-visual .palma-mixed-stroke{opacity:1;transform:none}
+.palma-control[data-kind=radio] .palma-control-visual{border-radius:50%;background:var(--paper)}
+.palma-control[data-kind=radio] .palma-control-visual::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--accent);opacity:0;transform:scale(.7);transition:opacity var(--palma-feedback),transform var(--palma-feedback) var(--palma-motion-ease)}
+.palma-control[data-kind=radio] input:checked+.palma-control-visual{border-color:var(--accent)}
+.palma-control[data-kind=radio] input:checked+.palma-control-visual::before{opacity:1;transform:none}
+.palma-control:is([data-kind=checkbox],[data-kind=radio]) input:active:not(:disabled)+.palma-control-visual{transform:scale(.92)}
+.palma-control input:focus-visible+.palma-control-visual{outline:2px solid var(--focus);outline-offset:3px}
+.palma-control input:disabled{cursor:default}
+.palma-control input:disabled+.palma-control-visual{opacity:.55}
+@media(prefers-reduced-motion:reduce){.palma-control input:active+.palma-control-visual{transform:none!important}.palma-control[data-kind=switch] input:active+.palma-control-visual::before{scale:none!important}}
+:root[data-motion=reduce] .palma-control input:active+.palma-control-visual{transform:none!important}
+:root[data-motion=reduce] .palma-control[data-kind=switch] input:active+.palma-control-visual::before{scale:none!important}
+@media(forced-colors:active){
+ .palma-control-visual{forced-color-adjust:none;background:Canvas;border-color:CanvasText;color:HighlightText}
+ .palma-control[data-kind=switch] .palma-control-visual::before{background:CanvasText}
+ .palma-control[data-kind=switch] input:checked+.palma-control-visual,.palma-control[data-kind=checkbox] input:is(:checked,:indeterminate)+.palma-control-visual{background:Highlight;border-color:Highlight}
+ .palma-control[data-kind=switch] input:checked+.palma-control-visual::before{background:HighlightText}
+ .palma-control[data-kind=radio] .palma-control-visual{background:Canvas}
+ .palma-control[data-kind=radio] .palma-control-visual::before{background:Highlight}
+ .palma-control[data-kind=radio] input:checked+.palma-control-visual{border-color:Highlight}
+ .palma-control input:focus-visible+.palma-control-visual{outline-color:Highlight}
+}
+/* CX-11: physical edges reflect actual scroll position; no fake scrollbar. */
+.palma-edge{position:relative;display:flex;min-inline-size:0;max-inline-size:100%;flex:1;align-items:center}
+.palma-edge:has(>.workspace-name[hidden]){display:none}
+.palma-edge>.workspace-name{min-inline-size:0;flex:1;scrollbar-width:thin;scrollbar-color:var(--field) transparent}
+.palma-edge[data-edge-left]>.workspace-name:not(:focus-visible){mask-image:linear-gradient(to right,transparent 0,#000 22px)}
+.palma-edge[data-edge-right]>.workspace-name:not(:focus-visible){mask-image:linear-gradient(to left,transparent 0,#000 22px)}
+.palma-edge[data-edge-left][data-edge-right]>.workspace-name:not(:focus-visible){mask-image:linear-gradient(to right,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%)}
+.palma-edge::before,.palma-edge::after{position:absolute;z-index:1;top:50%;width:7px;height:7px;border-inline-end:1.5px solid var(--accent);border-block-end:1.5px solid var(--accent);pointer-events:none}
+.palma-edge[data-edge-left]::before{content:"";left:2px;transform:translateY(-50%) rotate(135deg);direction:ltr}
+.palma-edge[data-edge-right]::after{content:"";right:2px;transform:translateY(-50%) rotate(-45deg);direction:ltr}
+.palma-edge:focus-within::before,.palma-edge:focus-within::after{content:none}
+.palma-edge-actions{display:flex;gap:4px;align-items:center;justify-content:flex-start;flex-wrap:wrap}
+.palma-edge-actions button{min-inline-size:var(--palma-target);min-block-size:var(--palma-target);padding:4px 8px;font-size:13px}
+.palma-edge-actions button[aria-disabled=true]{opacity:.45;cursor:default}
+.palma-edge-actions [data-edge-full]{margin-inline-start:auto}
+.palma-edge-full{overflow-wrap:anywhere;white-space:normal;font-size:14px;line-height:1.6;margin:0;padding:8px;border-inline-start:2px solid var(--field)}
+.palma-edge-actions[hidden],.palma-edge-full[hidden]{display:none!important}
+@media(hover:none) and (pointer:coarse){.palma-edge[data-edge-ready]>.workspace-name{scrollbar-width:none}.palma-edge[data-edge-ready]>.workspace-name::-webkit-scrollbar{display:none}}
+@media(forced-colors:active){.palma-edge>.workspace-name{mask-image:none!important;scrollbar-width:auto!important;scrollbar-color:auto!important}.palma-edge::before,.palma-edge::after{border-color:CanvasText}.palma-edge[data-edge-ready]>.workspace-name::-webkit-scrollbar{display:initial}}
