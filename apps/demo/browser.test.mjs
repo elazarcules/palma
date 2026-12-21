@@ -9,7 +9,7 @@ try{
  page.on("pageerror",e=>errors.push(e.message));
  await page.clock.setFixedTime(new Date(2026,11,20,12));
  await page.goto("http://127.0.0.1:4173/");
- await page.evaluate(()=>{localStorage.removeItem("palma-experience-v1");localStorage.removeItem("palma-theme");});
+ await page.evaluate(()=>{localStorage.removeItem("palma-experience-v1");localStorage.removeItem("palma-theme");localStorage.removeItem("palma-appearance-v1");});
  await page.reload();
  await page.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  const desktop=page.locator("#desktop-nav");
@@ -17,12 +17,15 @@ try{
  assert.equal(await desktop.locator(".palma-glide-marker").count(),1);
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.equal(await page.locator(".brand").innerText(),"");
+ assert.equal(await page.locator("html").getAttribute("data-optical"),"enhanced");
+ const before=await page.locator("#workspace-control").boundingBox();
  await page.locator("#brand-name").waitFor({state:"hidden"});
  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});
+ const bb=await page.locator("#brand").boundingBox(),nameBox=await page.locator("#brand-name").boundingBox();assert.ok(nameBox.x>=bb.x-1&&nameBox.x+nameBox.width<=bb.x+bb.width+1);assert.deepEqual(await page.locator("#workspace-control").boundingBox(),before);
  await page.locator("#brand-name").waitFor({state:"hidden"});
  assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),32);
  assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes("mark-32.svg"));
- for(const f of ["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg"]){assert.ok((await page.request.get("http://127.0.0.1:4173/packages/design-system/"+f)).ok(),f);}
+ for(const f of ["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","wordmark-he.svg","wordmark-en.svg","brand.css"]){assert.ok((await page.request.get("http://127.0.0.1:4173/packages/design-system/"+f)).ok(),f);}
  assert.equal(await page.locator(".metric").count(),0);
  await page.locator("#omni-toggle").click();
  assert.equal(await page.locator("#omni").isVisible(),true);
@@ -115,8 +118,16 @@ try{
  assert.ok(!(await page.locator("#content").innerText()).includes("תיק חדש להדגמה"));
  await page.locator("#resume").click();
  await page.locator("#settings-toggle").click();
- await page.getByRole("checkbox",{name:"חומריות אופטית ניסיונית"}).check();
- assert.equal(await page.locator("html").getAttribute("data-optical"),"pilot");
+ assert.equal(await page.getByRole("checkbox",{name:"מראה וחומר"}).isChecked(),true);
+ await page.getByRole("checkbox",{name:"לוגו דינמי"}).uncheck();
+ await page.getByRole("checkbox",{name:"תנועה עדינה"}).uncheck();
+ assert.equal(await page.locator("html").getAttribute("data-motion"),"reduce");
+ await page.getByRole("button",{name:"הדגמת הלוגו"}).click();
+ await page.locator(".display-preview .palma-wordmark").waitFor({state:"visible"});
+ await page.locator(".display-preview .palma-wordmark").waitFor({state:"hidden"});
+ await page.getByRole("checkbox",{name:"לוגו דינמי"}).check();await page.getByRole("checkbox",{name:"תנועה עדינה"}).check();
+ await page.getByRole("checkbox",{name:"מראה וחומר"}).check();
+ assert.equal(await page.locator("html").getAttribute("data-optical"),"enhanced");
  await page.locator("#privacy").click();
  await page.getByRole("heading",{name:"מצב פרטיות",exact:true}).waitFor();
  assert.equal(await page.locator(".privacy-mosaic").count(),6);
@@ -132,16 +143,18 @@ try{
  assert.equal(await page.locator("#workspace").isVisible(),false);
  await page.locator("#resume").click();
  await page.locator("#settings-toggle").click();
- await page.getByRole("checkbox",{name:"חומריות אופטית ניסיונית"}).uncheck();
+ await page.getByRole("checkbox",{name:"מראה וחומר"}).uncheck();
  assert.equal(await page.locator("html").getAttribute("data-optical"),"baseline");
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-appearance-v1")).material),false);
  assert.equal(await page.locator("#workspace option").count(),2);
  assert.equal(await page.locator(".privacy-mosaic").count(),0);
- await page.getByLabel("תצוגה",{exact:true}).selectOption("dark");
+ await page.getByLabel("ערכת נושא",{exact:true}).selectOption("dark");
  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),"rgb(0, 0, 0)");
  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()),"#151515");
  for(const width of [320,390,768]){
   await page.setViewportSize({width,height:800});
   assert.ok(await page.locator(".compact-header").evaluate(e=>e.getBoundingClientRect().height<=65),"compact header");
+  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});const brandBounds=await page.locator("#brand").boundingBox(),wordBounds=await page.locator("#brand-name").boundingBox(),workspaceBounds=await page.locator("#workspace-control").boundingBox();assert.ok(wordBounds.x>=brandBounds.x-1&&wordBounds.x+wordBounds.width<=brandBounds.x+brandBounds.width+1);assert.ok(brandBounds.x>=workspaceBounds.x+workspaceBounds.width-1);await page.locator("#brand-name").waitFor({state:"hidden"});
   const nav=page.locator(width<=700?"#mobile-nav":"#desktop-nav");
   assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),width<=700?24:32);
   assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes(width<=700?"mark-24.svg":"mark-32.svg"));
@@ -156,6 +169,8 @@ try{
  await darkPage.clock.setFixedTime(new Date(2026,11,20,12));
  await darkPage.goto("http://127.0.0.1:4173/");
  await darkPage.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
+ assert.equal(await darkPage.locator("html").getAttribute("data-optical"),"enhanced");
+ await darkPage.locator("#brand-name").waitFor({state:"hidden"});await darkPage.evaluate(()=>{document.documentElement.lang="en";document.documentElement.dir="ltr";});await darkPage.locator("#brand").click();await darkPage.locator("#brand-name").waitFor({state:"visible"});assert.ok((await darkPage.locator("#brand-name").evaluate(e=>getComputedStyle(e).maskImage)).includes("wordmark-en.svg"));await darkPage.locator("#brand-name").waitFor({state:"hidden"});await darkPage.evaluate(()=>{document.documentElement.lang="he";document.documentElement.dir="rtl";});
  assert.equal(await darkPage.evaluate(()=>getComputedStyle(document.body).backgroundColor),"rgb(0, 0, 0)");
  await darkPage.emulateMedia({colorScheme:"light"});
  await darkPage.locator("html[data-theme=light]").waitFor();

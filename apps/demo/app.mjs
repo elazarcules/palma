@@ -1,3 +1,4 @@
+import {appearancePreferences,createBrandReveal} from "./packages/design-system/appearance.mjs";
 import {createMosaic} from "./packages/design-system/privacy.mjs";
 import {rhythm,drawCelestial} from "./packages/design-system/rhythm.mjs";
 import {glide,reveal,cancelMotion} from "./packages/design-system/flow.mjs";
@@ -8,7 +9,7 @@ import {discover,propose,executeReviewed} from "./packages/omnisurface/engine.mj
 import {createModel,WORKSPACES} from "./model.mjs";
 const $=id=>document.getElementById(id);
 const model=createModel(),ctx=createContext({actor:"10000000-0000-0000-0000-000000000003",session:"10000000-0000-0000-0000-000000000004",workspace:WORKSPACES.personal});
-let key="personal",page="today",matterId=null,comparisonId=null,dark=matchMedia('(prefers-color-scheme:dark)').matches,busy=false,omniOpen=false,themeChoice="system",opticalPilot=false;
+let key="personal",page="today",matterId=null,comparisonId=null,dark=matchMedia('(prefers-color-scheme:dark)').matches,busy=false,omniOpen=false,themeChoice="system",appearance=appearancePreferences(),previewReveal=null;
 const paths={lock:"M6 11h12v10H6z M8 11V7a4 4 0 0 1 8 0v4",privacy:"M3 3l18 18 M10 6a11 11 0 0 1 11 6 11 11 0 0 1-3 3 M6 6a11 11 0 0 0-3 6 11 11 0 0 0 12 5",firm:"M5 21V5h14v16 M9 9h1m4 0h1m-6 4h1m4 0h1 M10 21v-4h4v4",today:"M3 11 12 3l9 8v10H3z M9 21v-7h6v7",inbox:"M4 5h16l2 10v5H2v-5z M2 15h6l2 3h4l2-3h6",matters:"M3 6h7l2 2h9v12H3z",docs:"M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6m-6 4h6",tasks:"M4 5h16v15H4z M8 12l3 3 5-6",people:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a8 8 0 0 1 16 0v2",tools:"M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",time:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l4 2"};
 const navs=[["today","היום"],["inbox","נכנס"],["matters","תיקים"],["docs","מסמכים"],["tasks","משימות"],["people","אנשים"],["time","זמן"],["tools","כלים"]];
 let currentRhythm=rhythm();
@@ -35,7 +36,7 @@ function recover(direction){if(!safe()||busy||grace.active())return;if(!rewind.c
 function showPending(){showRecovery("המשימה ממתינה לביצוע בדמו",[["ביטול",()=>cancelPending({announce:true})],["בצע עכשיו",()=>grace.execute()]],{pending:true});const root=$("recovery"),time=el("p","");time.setAttribute("aria-live","off");root.append(time);const update=()=>{const remaining=grace.remaining();time.textContent=remaining===null?"ממתינה לאישור מפורש": "ביצוע בעוד "+Math.ceil(remaining/1000)+" שניות";};update();countdown=setInterval(update,250);say("פעולה ממתינה. אפשר לבטל או לבצע עכשיו.");}
 function feedback(){sense.emit("selection",{userInitiated:true});}
 function setProtection(action){
- cancelPending();sense.stop();cancelMotion($("content"));cancelMotion($("omni"));
+ hideBrand();previewReveal?.hide();cancelPending();sense.stop();cancelMotion($("content"));cancelMotion($("omni"));
  const state=ctx.snapshot();
  if(action==="lock"){if(state.locked)ctx.unlockDemo();else ctx.lock();}
  else if(action==="privacy"&&!state.locked)ctx.setMode(state.mode==="normal"?"public":"normal");
@@ -44,11 +45,16 @@ function setProtection(action){
 }
 function settings(root){
  heading(root,"הגדרות חוויה","העדפות מקומיות במכשיר; ללא מידע משפטי.");
- const panel=section(root,"קול, מגע ותצוגה");panel.classList.add("palma-settings");
+ const display=section(root,"תצוגה וממשק");display.classList.add("palma-settings","display-settings");
+ const panel=section(root,"קול ומגע");panel.classList.add("palma-settings");
  function selectPref(label,values,value,change){const l=el("label",label),select=el("select");select.setAttribute("aria-label",label);for(const [v,t] of values){const o=el("option",t);o.value=v;select.append(o);}select.value=String(value);select.addEventListener("change",()=>{change(select.value);configure();});l.append(select);panel.append(l);}
  function check(label,name){const l=el("label"),c=el("input");c.type="checkbox";c.checked=prefs[name];c.addEventListener("change",()=>{prefs[name]=c.checked;configure();if(name==="sound"&&c.checked)tone.prime();});l.append(c,el("span",label));panel.append(l);}
- selectPref("תצוגה",[["system","לפי המכשיר"],["light","יום"],["dark","לילה"]],themeChoice,v=>{themeChoice=v;applyTheme();});
- const experiment=section(root,"מעבדת עיצוב");experiment.classList.add("palma-settings");const pilot=el("input");pilot.type="checkbox";pilot.checked=opticalPilot;const pilotLabel=el("label");pilotLabel.append(pilot,el("span","חומריות אופטית ניסיונית"));pilot.addEventListener("change",()=>{opticalPilot=pilot.checked;document.documentElement.dataset.optical=opticalPilot?"pilot":"baseline";});experiment.append(pilotLabel,el("p","השוואת הממשק הקיים לגרסת Edge & Satin האטומה. ההעדפה זמנית לדמו זה; ללא טשטוש או שקיפות.","muted"));
+ const themeLabel=el("label",undefined,"display-row"),themeSelect=el("select");themeLabel.append(el("span","ערכת נושא"));themeSelect.setAttribute("aria-label","ערכת נושא");for(const [v,t] of [["system","אוטומטי"],["light","יום"],["dark","לילה"]]){const o=el("option",t);o.value=v;themeSelect.append(o);}themeSelect.value=themeChoice;themeSelect.addEventListener("change",()=>{themeChoice=themeSelect.value;applyTheme();});themeLabel.append(themeSelect);display.append(themeLabel);
+ function appearanceToggle(label,name){const l=el("label",undefined,"display-row"),c=el("input");c.type="checkbox";c.checked=appearance[name];l.append(el("span",label),c,el("span",undefined,"display-switch"));l.lastChild.setAttribute("aria-hidden","true");c.addEventListener("change",()=>{appearance[name]=c.checked;applyAppearance();if(name==="dynamicLogo"||name==="motion"){hideBrand();previewReveal?.hide();}});display.append(l);}
+ appearanceToggle("מראה וחומר","material");
+ appearanceToggle("לוגו דינמי","dynamicLogo");
+ const previewRow=el("div",undefined,"display-preview"),preview=btn("",()=>previewReveal?.show({animate:appearance.dynamicLogo}),"palma-brand-preview palma-optical-float");preview.setAttribute("aria-label","הדגמת הלוגו");const previewMark=el("span",undefined,"brand-preview-mark"),previewName=el("span",undefined,"palma-wordmark");previewMark.setAttribute("aria-hidden","true");previewName.setAttribute("aria-hidden","true");previewName.hidden=true;preview.append(previewMark,previewName);previewReveal=createBrandReveal(previewName,{reduced:reduceMotion});previewRow.append(el("p","לחיצה להצגת הלוגוטייפ","muted"),preview);display.append(previewRow);
+ appearanceToggle("תנועה עדינה","motion");
  const protection=section(root,"פרטיות ואבטחה");protection.classList.add("palma-settings");
  const state=ctx.snapshot(),actions=el("div",undefined,"privacy-actions");
  const privacy=btn(state.mode==="normal"?"הסתרת מידע":"סיום מצב פרטיות",()=>setProtection("privacy"),"quiet");privacy.id="privacy";privacy.disabled=state.locked;
@@ -167,23 +173,29 @@ function renderContent(){
 }
 function renderNav(id,filter){let n=$(id);if(!n.classList.contains("palma-glide-nav")){n.classList.add("palma-glide-nav");for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){const b=btn("",()=>{if(!safe())return;if(p!==page)feedback();openPage(p);},"nav-button");b.dataset.page=p;b.append(icon(p),el("span",l));n.append(b);}}for(const b of n.querySelectorAll("button[data-page]")){const p=b.dataset.page;if(p==="today"){b.querySelector("span").textContent=currentRhythm.label;drawCelestial(b.querySelector("svg"),currentRhythm,{size:id==="mobile-nav"?20:21,variant:"nav"});}b.disabled=!safe();if(safe()&&(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs")))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}glide(n,{animate:safe()});}
 const protectedLabel=el("span","מידע מוסתר");protectedLabel.id="workspace-protected";protectedLabel.hidden=true;$("workspace-control").append(protectedLabel);
-function render(){const state=ctx.snapshot(),allowed=safe();const selector=$("workspace");if(!allowed){selector.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(!selector.options.length){for(const [v,t] of [["personal","המרחב שלי"],["firm","משרד הדגמה"]]){const option=el("option",t);option.value=v;selector.append(option);}selector.value=key;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").hidden=!allowed;$("workspace").disabled=!allowed;protectedLabel.hidden=allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
+function render(){previewReveal?.hide();previewReveal=null;const state=ctx.snapshot(),allowed=safe();const selector=$("workspace");if(!allowed){selector.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(!selector.options.length){for(const [v,t] of [["personal","המרחב שלי"],["firm","משרד הדגמה"]]){const option=el("option",t);option.value=v;selector.append(option);}selector.value=key;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").hidden=!allowed;$("workspace").disabled=!allowed;protectedLabel.hidden=allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
 $("workspace").addEventListener("change",()=>{if(!safe())return;cancelPending();sense.stop();key=$("workspace").value;ctx.switchWorkspace(WORKSPACES[key]);openPage("today");feedback();});
 $("settings-toggle").addEventListener("click",()=>{feedback();openPage(page==="settings"?"today":"settings");});
+try{appearance=appearancePreferences(JSON.parse(localStorage.getItem("palma-appearance-v1")??"null"));}catch{}
+function reduceMotion(){return !appearance.motion||matchMedia("(prefers-reduced-motion: reduce)").matches;}
+function applyAppearance(){document.documentElement.dataset.optical=appearance.material?"enhanced":"baseline";document.documentElement.dataset.motion=appearance.motion?"full":"reduce";try{localStorage.setItem("palma-appearance-v1",JSON.stringify(appearance));}catch{}}
+applyAppearance();
 try{const stored=localStorage.getItem("palma-theme");if(["system","light","dark"].includes(stored))themeChoice=stored;}catch{}
 function applyTheme(){dark=themeChoice==="system"?matchMedia("(prefers-color-scheme:dark)").matches:themeChoice==="dark";document.documentElement.dataset.theme=dark?"dark":"light";document.documentElement.style.colorScheme=dark?"dark":"light";try{localStorage.setItem("palma-theme",themeChoice);}catch{}}
 applyTheme();
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{if(themeChoice==="system")applyTheme();});
-let brandTimer=null;
-function showBrand(){const name=$("brand-name");clearTimeout(brandTimer);name.getAnimations?.().forEach(a=>a.cancel());name.hidden=false;const reduced=matchMedia("(prefers-reduced-motion:reduce)").matches;if(!reduced)name.animate?.([{opacity:0,transform:"translateY(-12px) scale(.92)"},{opacity:1,transform:"none",offset:.18},{opacity:1,transform:"none",offset:.78},{opacity:0,transform:"translateY(-12px) scale(.92)"}],{duration:1350,easing:"ease-in-out",fill:"forwards"});brandTimer=setTimeout(()=>{name.hidden=true;name.getAnimations?.().forEach(a=>a.cancel());},1350);}
-$("brand").addEventListener("click",()=>{feedback();showBrand();});
+const brandReveal=createBrandReveal($("brand-name"),{reduced:reduceMotion});
+function hideBrand(){brandReveal.hide();}
+function showBrand(manual=false){if(document.hidden||(!manual&&!appearance.dynamicLogo))return;brandReveal.show({animate:appearance.dynamicLogo});}
+$("brand").addEventListener("click",()=>{feedback();showBrand(true);});
+matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{hideBrand();previewReveal?.hide();});
 $("omni-toggle").addEventListener("click",()=>{feedback();setOmni(!omniOpen);if(omniOpen)$("query").focus();});
 $("reset").addEventListener("click",()=>{if(safe()){cancelPending();rewind.clear(key);model.reset(key);openPage("today");}});
 $("query").addEventListener("input",e=>{if(!safe()){e.target.value="";return;}if(grace.active())cancelPending();ctx.setQuery(e.target.value);$("review").replaceChildren();renderSuggestions();});
 window.addEventListener("resize",()=>{for(const id of ["desktop-nav","mobile-nav"])glide($(id),{animate:false});});
 document.addEventListener("pointerdown",()=>{if(prefs.sound)tone.prime();},{capture:true});
 document.addEventListener("keydown",()=>{if(prefs.sound)tone.prime();},{capture:true});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelPending();sense.stop();cancelMotion($("content"));clearTimeout(brandTimer);$("brand-name").hidden=true;cancelMotion($("brand-name"));}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelPending();sense.stop();cancelMotion($("content"));hideBrand();previewReveal?.hide();}});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&omniOpen&&$("omni").contains(document.activeElement)){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
 render();
 if(!document.hidden)showBrand();
