@@ -58,8 +58,8 @@ try{
  await page.getByRole("button",{name:"ביטול פעולה אחרונה",exact:true}).click();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
  await page.locator(".row-item").filter({hasText:"הגדרות חוויה"}).getByRole("button",{name:"פתיחה"}).click();
- const touch=page.getByRole("checkbox",{name:"משוב הפטי",exact:true});
- const sound=page.getByRole("checkbox",{name:"צלילי ממשק",exact:true});
+ const touch=page.getByRole("switch",{name:"משוב הפטי",exact:true});
+ const sound=page.getByRole("switch",{name:"צלילי ממשק",exact:true});
  assert.equal(await touch.isChecked(),true);
  assert.equal(await sound.isChecked(),false);
  assert.equal(await page.getByText("מצב בית משפט / פגישה",{exact:true}).count(),0);
@@ -121,15 +121,15 @@ try{
  assert.ok(!(await page.locator("#content").innerText()).includes("תיק חדש להדגמה"));
  await page.locator("#resume").click();
  await page.locator("#settings-toggle").click();
- assert.equal(await page.getByRole("checkbox",{name:"מראה וחומר"}).isChecked(),true);
- await page.getByRole("checkbox",{name:"לוגו דינמי"}).uncheck();
- await page.getByRole("checkbox",{name:"תנועה עדינה"}).uncheck();
+ assert.equal(await page.getByRole("switch",{name:"מראה וחומר"}).isChecked(),true);
+ await page.getByRole("switch",{name:"לוגו דינמי"}).uncheck();
+ await page.getByRole("switch",{name:"תנועה עדינה"}).uncheck();
  assert.equal(await page.locator("html").getAttribute("data-motion"),"reduce");
  await page.getByRole("button",{name:"הדגמת הלוגו"}).click();
  await page.locator(".display-preview .palma-wordmark").waitFor({state:"visible"});
  await page.locator(".display-preview .palma-wordmark").waitFor({state:"hidden"});
- await page.getByRole("checkbox",{name:"לוגו דינמי"}).check();await page.getByRole("checkbox",{name:"תנועה עדינה"}).check();
- await page.getByRole("checkbox",{name:"מראה וחומר"}).check();
+ await page.getByRole("switch",{name:"לוגו דינמי"}).check();await page.getByRole("switch",{name:"תנועה עדינה"}).check();
+ await page.getByRole("switch",{name:"מראה וחומר"}).check();
  assert.equal(await page.locator("html").getAttribute("data-optical"),"enhanced");
  await page.locator("#privacy").click();
  await page.getByRole("heading",{name:"מצב פרטיות",exact:true}).waitFor();
@@ -148,7 +148,7 @@ try{
  assert.equal(await page.locator("#workspace-name").innerText(),"");
  await page.locator("#resume").click();
  await page.locator("#settings-toggle").click();
- await page.getByRole("checkbox",{name:"מראה וחומר"}).uncheck();
+ await page.getByRole("switch",{name:"מראה וחומר"}).uncheck();
  assert.equal(await page.locator("html").getAttribute("data-optical"),"baseline");
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-appearance-v1")).material),false);
  assert.equal(await page.locator("#workspace-name").innerText(),"המרחב שלי");
@@ -326,7 +326,46 @@ try{
  await names.locator("#workspace").click();
  assert.equal(await choiceName.getAttribute("data-elastic-reveal"),null);
  assert.ok(await choiceName.evaluate(e=>e.scrollWidth>e.clientWidth));
+ const edge=choiceName.locator("..");
+ await edge.locator("xpath=self::*[@data-edge-left]").waitFor();
+ const fullButton=names.getByRole("button",{name:"הצגת השם המלא",exact:true});
+ await fullButton.click();assert.equal(await names.locator(".palma-edge-full:visible").innerText(),"משרד עורכי דין להדגמה — מחלקה מסחרית ושותפים");
+ await names.getByRole("button",{name:"גלילה שמאלה",exact:true}).click();
+ assert.ok(await choiceName.evaluate(e=>e.scrollLeft<0));
+ await choiceName.focus();await names.keyboard.press("Home");assert.equal(await choiceName.evaluate(e=>e.scrollLeft),0);
+ await names.keyboard.press("End");assert.ok(await choiceName.evaluate(e=>Math.abs(e.scrollLeft-(e.clientWidth-e.scrollWidth))<2));
+ await names.getByRole("button",{name:"הסתרת השם המלא",exact:true}).click();
+ assert.equal(await names.locator(".palma-edge-full:visible").count(),0);
  await names.keyboard.press("Escape");await names.close();assert.deepEqual(errors,[]);
+
+ // Native control semantics, real intermediate transform and reduced motion.
+ const motionPage=await browser.newPage({viewport:{width:390,height:740},reducedMotion:"no-preference"});
+ motionPage.on("pageerror",e=>errors.push(e.message));await motionPage.goto("http://127.0.0.1:4173/");
+ await motionPage.locator("#settings-toggle").click();
+ const control=motionPage.getByRole("switch",{name:"מראה וחומר",exact:true});
+ const frames=await control.evaluate(async input=>{
+  const visual=input.nextElementSibling,measure=()=>{const t=getComputedStyle(visual,"::before").transform;return t==="none"?0:new DOMMatrixReadOnly(t).m41;};
+  await new Promise(requestAnimationFrame);const before=measure(),samples=[];input.click();const start=performance.now();
+  while(performance.now()-start<260){samples.push(measure());await new Promise(requestAnimationFrame);}
+  return {before,samples,checked:input.checked};
+ });
+ assert.equal(frames.checked,false);assert.ok(Math.abs(frames.before+18)<1);
+ assert.ok(frames.samples.some(x=>x<-.5&&x>-17.5),"switch interpolates");
+ assert.ok(Math.abs(frames.samples.at(-1))<.5);
+ await control.focus();await motionPage.keyboard.press("Space");assert.equal(await control.isChecked(),true);
+ await motionPage.emulateMedia({reducedMotion:"reduce"});
+ await control.uncheck();assert.equal(await control.evaluate(e=>getComputedStyle(e.nextElementSibling,"::before").transitionDuration),"0s");
+ // The shared factory includes radio and mixed-checkbox visuals; no invented business action.
+ const sample=await motionPage.evaluate(async ()=>{
+  const release=document.documentElement.dataset.release;
+  const {motionControl}=await import("/releases/"+release+"/packages/design-system/flow.mjs");
+  const input=document.createElement("input");input.type="checkbox";input.indeterminate=true;
+  const check=motionControl(input),radio=document.createElement("input");radio.type="radio";radio.checked=true;
+  const radioRoot=motionControl(radio);document.body.append(check,radioRoot);
+  const result={mixed:getComputedStyle(check.querySelector(".palma-mixed-stroke")).opacity,radio:getComputedStyle(radio.nextElementSibling,"::before").opacity};
+  check.remove();radioRoot.remove();return result;
+ });
+ assert.deepEqual(sample,{mixed:"1",radio:"1"});await motionPage.close();assert.deepEqual(errors,[]);
  // A stale root module/CSS graph must never be requested by the new entry.
  const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
  const requests=[];
