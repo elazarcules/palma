@@ -21,6 +21,7 @@ try{
  await page.locator("#brand-name").waitFor({state:"hidden"});
  const before=await page.locator("#workspace-control").boundingBox();
  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});
+ await page.evaluate(async()=>{const end=performance.now()+800;while(document.querySelector(".brand-anchor").getBoundingClientRect().width<131.9&&performance.now()<end)await new Promise(requestAnimationFrame);});
  const bb=await page.locator("#brand").boundingBox(),nameBox=await page.locator("#brand-name").boundingBox();assert.ok(nameBox.x>=bb.x-1&&nameBox.x+nameBox.width<=bb.x+bb.width+1);assert.ok((await page.locator("#workspace-control").boundingBox()).width<before.width-50);
  await page.locator("#brand-name").waitFor({state:"hidden"});
  assert.equal((await page.locator("#brand").boundingBox()).width,48);assert.deepEqual(await page.locator("#workspace-control").boundingBox(),before);
@@ -163,7 +164,7 @@ try{
   assert.equal(info.text,"משרד עורכי דין להדגמה — מחלקה מסחרית ושותפים");assert.equal(info.wrap,"nowrap");assert.equal(info.overflow,"auto");assert.equal(info.ellipsis,"clip");assert.ok(info.clientWidth>20);if(width===320){assert.ok(info.scrollWidth>info.clientWidth);assert.ok(await page.locator("#workspace-name").evaluate(e=>{e.scrollLeft=-e.scrollWidth;return Math.abs(e.scrollLeft)>0}));}
   await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=personal]").click();
   assert.ok(await page.locator(".compact-header").evaluate(e=>e.getBoundingClientRect().height<=65),"compact header");
-  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});const brandBounds=await page.locator("#brand").boundingBox(),wordBounds=await page.locator("#brand-name").boundingBox(),workspaceBounds=await page.locator("#workspace-control").boundingBox();assert.ok(wordBounds.x>=brandBounds.x-1&&wordBounds.x+wordBounds.width<=brandBounds.x+brandBounds.width+1);assert.ok(brandBounds.x>=workspaceBounds.x+workspaceBounds.width-1);await page.locator("#brand-name").waitFor({state:"hidden"});assert.equal((await page.locator("#brand").boundingBox()).width,48);assert.ok((await page.locator("#workspace-control").boundingBox()).width>workspaceBounds.width+40);
+  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});await page.evaluate(async()=>{const end=performance.now()+800;while(document.querySelector(".brand-anchor").getBoundingClientRect().width<(innerWidth<=700?107.9:131.9)&&performance.now()<end)await new Promise(requestAnimationFrame);});const brandBounds=await page.locator("#brand").boundingBox(),wordBounds=await page.locator("#brand-name").boundingBox(),workspaceBounds=await page.locator("#workspace-control").boundingBox();assert.ok(wordBounds.x>=brandBounds.x-1&&wordBounds.x+wordBounds.width<=brandBounds.x+brandBounds.width+1);assert.ok(brandBounds.x>=workspaceBounds.x+workspaceBounds.width-1);await page.locator("#brand-name").waitFor({state:"hidden"});assert.equal((await page.locator("#brand").boundingBox()).width,48);assert.ok((await page.locator("#workspace-control").boundingBox()).width>workspaceBounds.width+40);
   const nav=page.locator(width<=700?"#mobile-nav":"#desktop-nav");
   assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),width<=700?24:32);
   assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes(width<=700?"mark-24.svg":"mark-32.svg"));
@@ -197,9 +198,9 @@ try{
  await mobileReview.locator("#omni-toggle").click();await mobileReview.locator("#omni").evaluate(e=>{e.scrollTop=e.scrollHeight});
  await mobileReview.locator("#omni-toggle").click();await mobileReview.getByRole("button",{name:"סקירה והשלמה"}).first().click();
  const reviewTitle=mobileReview.getByRole("heading",{name:"אישור השלמת משימה"});await reviewTitle.waitFor();
- assert.equal(await mobileReview.locator("#omni").evaluate(e=>e.scrollTop),0);assert.equal(await mobileReview.locator("#suggestions").isVisible(),false);
+ assert.equal(await mobileReview.locator("#focus-review").evaluate(e=>e.scrollTop),0);assert.equal(await mobileReview.locator("#suggestions").isVisible(),false);
  assert.equal(await reviewTitle.evaluate(e=>document.activeElement===e),true);
- const panelBounds=await mobileReview.locator("#omni").boundingBox(),titleBounds=await reviewTitle.boundingBox();assert.ok(titleBounds.y>=panelBounds.y&&titleBounds.y+titleBounds.height<=panelBounds.y+panelBounds.height);
+ const panelBounds=await mobileReview.locator("#focus-review").boundingBox(),titleBounds=await reviewTitle.boundingBox();assert.ok(titleBounds.y>=panelBounds.y&&titleBounds.y+titleBounds.height<=panelBounds.y+panelBounds.height);
  await mobileReview.getByRole("button",{name:"אישור וביצוע בדמו"}).click();await mobileReview.getByText("הושלמה",{exact:true}).waitFor();await mobileReview.close();
  // Regression: actual scrolling on a long route, then fixed bottom navigation.
  const scrollNav=await browser.newPage({viewport:{width:390,height:600},isMobile:true,hasTouch:true,colorScheme:"dark"});
@@ -226,10 +227,12 @@ try{
  await top();
  await scrollNav.close();
  assert.deepEqual(errors,[]);
- // Adaptive Dock opt-in, same controls, fixed anchor, pointer cancellation, privacy.
+ // Adaptive Dock default, same controls, fixed anchor, pointer cancellation, privacy.
  const dp=await browser.newPage({viewport:{width:320,height:740},isMobile:true,hasTouch:true,colorScheme:"dark"});
  dp.on("pageerror",e=>errors.push(e.message));await dp.goto("http://127.0.0.1:4173/");
- await dp.locator("#settings-toggle").click();await dp.getByRole("checkbox",{name:"סרגל אדפטיבי (ניסוי)"}).check();
+ await dp.evaluate(()=>localStorage.setItem("palma-dock-pilot","0"));await dp.reload();
+ await dp.locator("#settings-toggle").click();assert.equal(await dp.getByRole("checkbox",{name:"סרגל אדפטיבי (ניסוי)"}).count(),0);
+ assert.equal(await dp.evaluate(()=>localStorage.getItem("palma-dock-pilot")),null);
  assert.equal(await dp.locator("html").getAttribute("data-dock"),"adaptive");
  await dp.locator('#mobile-nav [data-page="today"]').click();const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
  await dp.locator("#dock-grip").click();assert.equal(await dp.locator("#dock-shelf").isVisible(),true);
@@ -278,6 +281,28 @@ try{
  await dp.locator("#recovery").getByRole("button",{name:"בצע עכשיו",exact:true}).click();
  await dp.getByText("הושלמה",{exact:true}).waitFor();
  await dp.close();assert.deepEqual(errors,[]);
+ // Actual intermediate geometry, fixed anchors, RTL/LTR, and reduced motion.
+ const geometry=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
+ await geometry.goto("http://127.0.0.1:4173/");await geometry.locator("#brand-name").waitFor({state:"hidden"});
+ for(const dir of ["rtl","ltr"]){
+  const frames=await geometry.evaluate(async dir=>{
+   document.documentElement.dir=dir;
+   const brand=document.querySelector(".brand-anchor"),workspace=document.querySelector("#workspace-control"),mark=document.querySelector(".palma-mark"),settings=document.querySelector("#settings-toggle"),header=document.querySelector(".compact-header");
+   const sample=()=>[brand.getBoundingClientRect().width,workspace.getBoundingClientRect().width,mark.getBoundingClientRect().x,settings.getBoundingClientRect().x,header.getBoundingClientRect().height,document.documentElement.scrollWidth];
+   const frames=[sample()];document.querySelector("#brand").click();
+   const start=performance.now();while(performance.now()-start<1450){await new Promise(requestAnimationFrame);frames.push(sample());}return frames;
+  },dir);
+  const first=frames[0],peak=Math.max(...frames.map(f=>f[0])),last=frames.at(-1);
+  assert.ok(peak>=107.5);assert.ok(Math.abs(last[0]-48)<1);
+  const peakIndex=frames.findIndex(f=>f[0]>=107.5);
+  assert.ok(frames.slice(0,peakIndex).filter(f=>f[0]>52&&f[0]<104).length>=2,"intermediate expansion");
+  assert.ok(frames.slice(peakIndex).filter(f=>f[0]>52&&f[0]<104).length>=2,"intermediate contraction");
+  for(const f of frames){assert.ok(Math.abs(f[0]+f[1]-first[0]-first[1])<2);assert.ok(Math.abs(f[2]-first[2])<1);assert.ok(Math.abs(f[3]-first[3])<1);assert.ok(Math.abs(f[4]-first[4])<1);assert.ok(f[5]<=390);}
+ }
+ await geometry.emulateMedia({reducedMotion:"reduce"});
+ await geometry.locator("#brand").click();assert.equal(await geometry.locator(".brand-anchor").evaluate(e=>e.getBoundingClientRect().width),108);
+ assert.equal(await geometry.locator(".brand-anchor").evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ await geometry.close();
  // A stale root module/CSS graph must never be requested by the new entry.
  const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
  const requests=[];

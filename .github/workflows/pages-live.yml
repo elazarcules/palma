@@ -84,6 +84,7 @@ jobs:
             const collapsed=await page.locator("#workspace-control").boundingBox();
             await page.locator("#brand").tap();
             await page.locator("#brand-name").waitFor({state:"visible"});
+            await page.evaluate(async()=>{const end=performance.now()+800;while(document.querySelector(".brand-anchor").getBoundingClientRect().width<107.9&&performance.now()<end)await new Promise(requestAnimationFrame);});
             const expanded=await page.locator("#workspace-control").boundingBox();
             assert.ok(collapsed.width>expanded.width+40,"Workspace fails to reclaim width");
             await page.screenshot({path:"/tmp/palma-live/wordmark.png"});
@@ -93,7 +94,8 @@ jobs:
             await page.locator("#omni-toggle").tap();
             await page.getByRole("button",{name:"סקירה והשלמה"}).first().tap();
             await page.getByRole("heading",{name:"אישור השלמת משימה"}).waitFor();
-            assert.equal(await page.locator("#omni").evaluate(e=>e.scrollTop),0);
+            const reviewScroller=await page.locator("#focus-review").isVisible()?"#focus-review":"#omni";
+            assert.equal(await page.locator(reviewScroller).evaluate(e=>e.scrollTop),0);
             assert.equal(await page.locator("#suggestions").isVisible(),false);
             await page.screenshot({path:"/tmp/palma-live/review.png"});
             assert.deepEqual(errors,[]);

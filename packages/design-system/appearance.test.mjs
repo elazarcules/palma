@@ -18,3 +18,14 @@ test("bounded brand reveal, replay, RTL/LTR and reduced motion",()=>{
   reduce=true;r.show();assert.equal(frames.length,2);assert.equal([...callbacks.values()][0][1],1000);r.hide();assert.equal(callbacks.size,0);assert.ok(cancelled>0);
  }
 });
+
+test("coupled geometry collapses during the wordmark exit and cancels both timers on replay",()=>{
+ let jobs=new Map(),seq=0,reduce=false;
+ const name={hidden:true,dataset:{},getAnimations:()=>[],animate:()=>{}};
+ const r=createBrandReveal(name,{coupled:true,rtl:()=>true,reduced:()=>reduce,schedule:(f,ms)=>{jobs.set(++seq,{f,ms});return seq;},unschedule:id=>jobs.delete(id)});
+ r.show();assert.equal(name.dataset.geometry,"open");assert.deepEqual([...jobs.values()].map(x=>x.ms),[999,1350]);
+ const [k,v]=[...jobs][0];jobs.delete(k);v.f();assert.equal(name.hidden,false);assert.equal(name.dataset.geometry,"closed");
+ r.show();assert.equal(name.dataset.geometry,"open");assert.equal(jobs.size,2);
+ r.hide();assert.equal(jobs.size,0);assert.equal(name.dataset.geometryMotion,"off");assert.equal(name.hidden,true);
+ reduce=true;r.show();assert.equal(name.dataset.geometryMotion,"off");assert.equal(jobs.size,1);
+});
