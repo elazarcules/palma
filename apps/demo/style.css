@@ -258,3 +258,11 @@ html:has(#focus-review[open]){overflow:hidden}
  .desktop-command-field,#desktop-command .omni-panel{background:Canvas;border-color:CanvasText;box-shadow:none}
  #rail-brand .palma-mark{background:CanvasText}
 }
+
+/* DX-01: visible native keyboard focus; no new animation or color dependency. */
+@media(min-width:701px){
+ #desktop-command .suggestions button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;background:var(--soft);border-radius:8px}
+}
+@media(forced-colors:active) and (min-width:701px){
+ #desktop-command .suggestions button:focus-visible{outline:2px solid Highlight;background:Canvas;color:CanvasText}
+}
