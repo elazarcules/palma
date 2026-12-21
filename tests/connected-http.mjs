@@ -125,6 +125,33 @@ try{
  assert.equal(receipts.status,200);assert.deepEqual(receipts.data,[finished.data]);
  assert.equal((await call("/api/workspace-versions",{workspace:w},a.cookie)).data.versions.length,0);
  console.log("Connect receipt HTTP: concurrent retry, metadata mismatch, actual upload, quarantine and scope checks passed.");
+
+ // Uploader-private, unfiled staging. Real bytes; no scan or ready claim.
+ const inboxOp={workspace:w,request:randomUUID(),label:"Synthetic unfiled.pdf",mime:"application/pdf",bytes:file.length};
+ const inboxLookup={workspace:w,request:inboxOp.request};
+ assert.equal((await call("/api/prepare-inbox",inboxOp,b.cookie)).status,403);
+ const [in1,in2]=await Promise.all([call("/api/prepare-inbox",inboxOp,a.cookie),call("/api/prepare-inbox",inboxOp,a.cookie)]);
+ assert.equal(in1.status,200);assert.deepEqual(in1.data,in2.data);
+ assert.equal(in1.data.state,"awaiting_upload");assert.equal("object_path" in in1.data,false);
+ assert.equal((await call("/api/prepare-inbox",{...inboxOp,label:"Changed"},a.cookie)).status,400);
+ assert.equal((await call("/api/get-inbox",inboxLookup,b.cookie)).status,403);
+ assert.equal((await call("/api/finish-inbox",inboxLookup,a.cookie)).status,400);
+ const inboxRaw=async(cookie,content=file,mime=inboxOp.mime)=>fetch(origin+"/api/upload-inbox",{method:"POST",headers:{Cookie:cookie,Origin:origin,"Content-Type":mime,"x-palma-workspace":w,"x-palma-request":inboxOp.request},body:content});
+ assert.equal((await inboxRaw(b.cookie)).status,403);
+ assert.equal((await inboxRaw(a.cookie,Buffer.from("short"))).status,400);
+ const ir=await inboxRaw(a.cookie);assert.equal(ir.status,200);assert.equal((await ir.json()).item,in1.data.item);
+ assert.notEqual((await inboxRaw(a.cookie)).status,200);
+ const inboxDone=await call("/api/finish-inbox",inboxLookup,a.cookie);
+ assert.equal(inboxDone.status,200);assert.equal(inboxDone.data.state,"received_quarantined");
+ assert.deepEqual((await call("/api/finish-inbox",inboxLookup,a.cookie)).data,inboxDone.data);
+ assert.deepEqual((await call("/api/list-inbox",{workspace:w},a.cookie)).data,[inboxDone.data]);
+ assert.equal((await call("/api/list-inbox",{workspace:w},b.cookie)).status,403);
+ assert.equal((await call("/api/finish-inbox",inboxLookup,b.cookie)).status,403);
+ assert.equal((await inboxRaw(a.cookie)).status,403);
+ const inboxStored=await fetch("http://127.0.0.1:54321/storage/v1/object/authenticated/palma-inbox/"+w+"/"+a.data.actor+"/"+in1.data.item,{headers:{apikey:admin,Authorization:"Bearer "+admin}});
+ assert.equal(inboxStored.ok,true);assert.deepEqual(Buffer.from(await inboxStored.arrayBuffer()),file);
+ assert.equal((await call("/api/workspace-versions",{workspace:w},a.cookie)).data.versions.length,0);
+ console.log("Private inbox HTTP quarantine and retry checks passed; no ready or file read capability.");
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/workspaces",{},a.cookie)).status,401);
  assert.equal((await call("/api/workspaces",{},b.cookie)).status,200);
