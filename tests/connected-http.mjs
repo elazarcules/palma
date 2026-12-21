@@ -1,7 +1,7 @@
 // Run against a disposable LOCAL Supabase stack only. Admin key is fixture-only.
 import assert from "node:assert/strict";
 import {execFileSync,spawn} from "node:child_process";
-import {randomBytes} from "node:crypto";
+import {randomBytes,randomUUID} from "node:crypto";
 const info=execFileSync("supabase",["status","-o","env"],{encoding:"utf8"});
 function val(k){const match=info.match(new RegExp("^"+k+"=(.*)$","m"));if(!match)throw Error("Missing local key "+k);return match[1].trim().replace(/^"|"$/g,"");}
 const anon=val("ANON_KEY"),admin=val("SERVICE_ROLE_KEY"),origin="http://127.0.0.1:4174";
@@ -46,6 +46,23 @@ try{
  assert.equal((await call("/api/complete-task",{workspace:w,task:task.data},a.cookie)).data,false);
  assert.equal((await call("/api/compare",{workspace:w,old:task.data,new:matter.data},a.cookie)).status,403);
  
+ // Server-side task rewind: isolated fixture, no automatic mutation replay.
+ const rt=await call("/api/create-task",{workspace:w,matter:matter.data,title:"Reversible task"},a.cookie);
+ assert.equal(rt.status,200);
+ const complete={workspace:w,task:rt.data,operation:randomUUID(),command:"complete",revision:0};
+ assert.equal((await call("/api/task-action",complete,b.cookie)).status,403);
+ const committed=await call("/api/task-action",complete,a.cookie);
+ assert.equal(committed.status,200);assert.equal(committed.data.state,"committed");assert.equal(committed.data.revision,1);
+ assert.equal((await call("/api/task-action",complete,a.cookie)).data.replayed,true);
+ const undo={workspace:w,task:rt.data,operation:randomUUID(),command:"undo",revision:1,parent:complete.operation};
+ assert.equal((await call("/api/task-action",undo,a.cookie)).data.status,"open");
+ const redo={workspace:w,task:rt.data,operation:randomUUID(),command:"redo",revision:2,parent:undo.operation};
+ assert.equal((await call("/api/task-action",redo,a.cookie)).data.status,"completed");
+ assert.equal((await call("/api/task-action",{...undo,operation:randomUUID()},a.cookie)).data.state,"conflict");
+ const history=await call("/api/task-history",{workspace:w},a.cookie);
+ assert.equal(history.status,200);assert.equal(history.data.length,3);
+ assert.equal((await call("/api/task-history",{workspace:w},b.cookie)).status,403);
+ assert.equal((await call("/api/task-action",{...complete,revision:-1},a.cookie)).status,400);
  // Real Storage HTTP round trip, deliberately WITHOUT scan attestation.
  const doc=await call("/api/create-document",{workspace:w,matter:matter.data,title:"Synthetic file"},a.cookie);
  assert.equal(doc.status,200);
