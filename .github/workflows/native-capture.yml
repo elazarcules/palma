@@ -1,0 +1,45 @@
+name: Palma native capture feasibility
+on:
+  pull_request:
+    paths: ['apps/native/**', '.github/workflows/native-capture.yml']
+  push:
+    branches: [main, 'foundation/connect-c1b-native-spike']
+    paths: ['apps/native/**', '.github/workflows/native-capture.yml']
+permissions:
+  contents: read
+jobs:
+  android-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Exact fixture boundary test
+        run: |
+          mkdir -p /tmp/palma-java
+          javac -d /tmp/palma-java apps/native/android/app/src/main/java/il/co/palma/spike/FixtureCheck.java apps/native/android/tests/FixtureCheckTest.java
+          java -cp /tmp/palma-java FixtureCheckTest apps/native/fixtures/palma-test.pdf
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build debug-only share target
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          gradle --no-daemon -p apps/native/android :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: palma-native-fixture-debug
+          path: apps/native/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  apple-feasibility:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate extension configuration and typecheck
+        run: |
+          plutil -lint apps/native/apple/Info.plist
+          xcrun --sdk iphonesimulator swiftc -swift-version 5 -application-extension -typecheck -target arm64-apple-ios16.0-simulator -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" apps/native/apple/ShareViewController.swift

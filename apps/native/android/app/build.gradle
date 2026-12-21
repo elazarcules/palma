@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'il.co.palma.spike'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'il.co.palma.spike'
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName '0.1-fixture'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { release { minifyEnabled false } }
+    sourceSets { main { assets.srcDirs = ['../../fixtures'] } }
+}
+// This repository spike is debug-only, not a release or customer application.
+tasks.configureEach { if (name.toLowerCase().contains('release')) enabled = false }

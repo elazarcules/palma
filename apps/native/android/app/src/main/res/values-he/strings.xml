@@ -1,0 +1,14 @@
+<resources>
+<string name="app_name">פאלמה — קליטת בדיקה</string>
+<string name="title">שמירה בפאלמה — בדיקה</string>
+<string name="scope">קובץ בדיקה בלבד · במכשיר זה · ללא חשבון או שרת</string>
+<string name="explanation">ניתן לקלוט רק את קובץ הבדיקה המדויק המצורף. אין לשתף מסמכי לקוחות.</string>
+<string name="save">שמירת קובץ בדיקה</string>
+<string name="clear">מחיקת קובץ הבדיקה המקומי</string>
+<string name="close">סגירה</string>
+<string name="working">בודק את קובץ הבדיקה…</string>
+<string name="stored">קובץ הבדיקה נשמר במכשיר זה. לא הועלה לשרת.</string>
+<string name="empty">אין קובץ בדיקה מקומי.</string>
+<string name="failed">לא ניתן לשמור או לאמת את קובץ הבדיקה. לא התבצעה העלאה לשרת.</string>
+<string name="invalid">השיתוף אינו נתמך. יש לבחור את קובץ הבדיקה המצורף.</string>
+</resources>
