@@ -119,3 +119,6 @@ Metrics hypotheses, not measured: fast capture <=3 user decisions after OS selec
 - UX: https://www.nngroup.com/articles/recognition-and-recall/ ; https://www.nngroup.com/articles/user-control-and-freedom/ ; Trafton et al. (2003), DOI 10.1016/S1071-5819(03)00023-5 ; https://pubmed.ncbi.nlm.nih.gov/19102614/
 
 Internal dependencies: [Upload gateway](UPLOAD_GATEWAY.md), [Processing worker](PROCESSING_WORKER.md), [OmniSurface](OMNISURFACE.md), [Experience 4.3](EXPERIENCE_4_3.md), [Security](SECURITY.md). External platform capability claims require target OS/browser/version validation; all product decisions remain proposals pending approval.
+
+## Peer review (proposed overlay)
+See [Native experience contract and peer review](PALMA_CONNECT_PEER_REVIEW.md) for required revisions before implementation approval. It preserves this security baseline and proposes thinner native journeys, status semantics and platform-specific acceptance.
