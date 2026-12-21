@@ -223,6 +223,7 @@ document.addEventListener("keydown",()=>{if(prefs.sound)tone.prime();},{capture:
 document.addEventListener("visibilitychange",()=>{if(document.hidden){closeWorkspaceChooser();cancelPending();sense.stop();cancelMotion($("content"));hideBrand();previewReveal?.hide();}});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&omniOpen&&$("omni").contains(document.activeElement)){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
 render();
+document.documentElement.dataset.boot="ready";window.dispatchEvent(new Event("palma:ready"));
 if(!document.hidden)showBrand();
 function renderRhythmHeading(){const h=$("rhythm-heading");if(!h)return;h.textContent=currentRhythm.title;const svg=icon("today");svg.classList.add("rhythm-display");drawCelestial(svg,currentRhythm,{size:32,variant:"display"});h.append(svg);}
 function refreshRhythm(){if(document.hidden)return;const next=rhythm();if(next.period===currentRhythm.period&&next.phase===currentRhythm.phase)return;currentRhythm=next;for(const id of ["desktop-nav","mobile-nav"])renderNav(id,id==="mobile-nav"?mobile:undefined);renderRhythmHeading();}

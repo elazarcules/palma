@@ -201,5 +201,32 @@ try{
  assert.equal(await reviewTitle.evaluate(e=>document.activeElement===e),true);
  const panelBounds=await mobileReview.locator("#omni").boundingBox(),titleBounds=await reviewTitle.boundingBox();assert.ok(titleBounds.y>=panelBounds.y&&titleBounds.y+titleBounds.height<=panelBounds.y+panelBounds.height);
  await mobileReview.getByRole("button",{name:"אישור וביצוע בדמו"}).click();await mobileReview.getByText("הושלמה",{exact:true}).waitFor();await mobileReview.close();
+ // A stale root module/CSS graph must never be requested by the new entry.
+ const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
+ const requests=[];
+ atomic.on("request",r=>requests.push(new URL(r.url()).pathname));
+ await atomic.route(/\/((app|model)\.mjs|boot\.js|style\.css|packages\/.*)$/,async route=>{
+  if(new URL(route.request().url()).pathname.startsWith("/releases/"))return route.continue();
+  return route.abort();
+ });
+ await atomic.goto("http://127.0.0.1:4173/");
+ await atomic.locator('html[data-boot="ready"]').waitFor();
+ const release=await atomic.locator("html").getAttribute("data-release");
+ assert.match(release,/^[0-9a-f]{24}$/);
+ assert.ok(requests.some(p=>p==="/releases/"+release+"/app.mjs"));
+ assert.ok(requests.filter(p=>/\.(mjs|js|css|svg)$/.test(p)).every(p=>p.startsWith("/releases/"+release+"/")));
+ assert.equal(await atomic.locator("#startup-status").isVisible(),false);
+ assert.equal(await atomic.locator("#mobile-nav button[data-page]").count(),5);
+ await atomic.close();
+ const failed=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
+ await failed.route("**/releases/*/app.mjs",r=>r.abort());
+ await failed.goto("http://127.0.0.1:4173/");
+ await failed.locator("#startup-retry").waitFor({state:"visible"});
+ assert.equal(await failed.locator("html").getAttribute("data-boot"),"failed");
+ await failed.unroute("**/releases/*/app.mjs");
+ await failed.locator("#startup-retry").click();
+ await failed.locator('html[data-boot="ready"]').waitFor();
+ assert.equal(await failed.locator("#startup-status").isVisible(),false);
+ await failed.close();
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}
