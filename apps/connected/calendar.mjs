@@ -6,7 +6,7 @@ export function mountCalendar(host,{workspace,api,current}){
  const panel=el("div"),form=el("form"),notice=el("p"),list=el("div"),review=el("div");
  notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. השעות מוזנות ב־UTC ומוצגות גם בשעון ירושלים. נבדק היומן האישי במרחב הזה בלבד, לא זמינות עמיתים, חגים או יומנים חיצוניים."),form,review,notice,list);
  host.replaceChildren(root);
- let disposed=false,epoch=0,controller=null,working=false,pending=null,prepared=null;
+ let disposed=false,epoch=0,listEpoch=0,controller=null,listController=null,working=false,pending=null,prepared=null;
  const valid=()=>!disposed&&current()&&root.isConnected&&root.open&&!doc.hidden;
  const button=(label,fn)=>{const b=el("button",label);b.type="button";b.addEventListener("click",fn);return b;};
  function field(label,type){const l=el("label",label),input=el("input");input.type=type;input.required=true;l.append(input);const row=el("p");row.append(l);form.append(row);return input;}
@@ -26,17 +26,17 @@ export function mountCalendar(host,{workspace,api,current}){
  for(const input of [title,start,end,before,after])input.addEventListener("input",invalidate);
  function setWorking(v){working=v;check.disabled=v;for(const i of [title,start,end,before,after])i.disabled=v;}
  async function refresh(){
-  if(!valid()||!day.value)return;const requested=day.value,t=epoch;
+  if(!valid()||!day.value)return;const requested=day.value,t=++listEpoch;listController?.abort();const c=new AbortController();listController=c;
   const from=instant(requested+"T00:00");if(!from)return;const to=new Date(Date.parse(from)+86400000).toISOString();
   list.replaceChildren(el("p","טוען יומן"));
-  try{const r=await api("/api/calendar-list",{workspace,start:from,end:to});if(!valid()||t!==epoch||day.value!==requested)return;
+  try{const r=await api("/api/calendar-list",{workspace,start:from,end:to},c.signal);if(!valid()||t!==listEpoch||day.value!==requested)return;
    if(!Array.isArray(r?.items))throw Error();list.replaceChildren();
    if(!r.items.length)list.append(el("p","אין אירועים אישיים במרחב ביום זה."));
    for(const event of r.items){const row=el("section");row.className="panel";row.append(el("p",event.title),el("p",localFmt.format(new Date(event.starts_at))+" – "+localFmt.format(new Date(event.ends_at))+" · שעון ירושלים"));
-    const cancel=button("ביטול אירוע",()=>{if(!valid()||working)return;const actions=el("div");actions.append(el("p","לבטל את האירוע ביומן המקומי?"),button("אישור ביטול",async()=>{if(!valid()||working)return;setWorking(true);try{await api("/api/calendar-cancel",{workspace,event:event.id,confirmed:true});if(valid()){invalidate();notice.textContent="הביטול נבדק מחדש ביומן.";await refresh();}}catch{if(valid())notice.textContent="הביטול לא אומת.";}finally{if(valid())setWorking(false);}}),button("חזרה",()=>actions.remove()));row.append(actions);cancel.disabled=true;});row.append(cancel);list.append(row);
+    const cancel=button("ביטול אירוע",()=>{if(!valid()||working)return;const actions=el("div");actions.append(el("p","לבטל את האירוע ביומן המקומי?"),button("אישור ביטול",async()=>{if(!valid()||working)return;const cancelEpoch=epoch;setWorking(true);try{await api("/api/calendar-cancel",{workspace,event:event.id,confirmed:true});if(valid()&&epoch===cancelEpoch){invalidate();notice.textContent="הביטול נבדק מחדש ביומן.";await refresh();}}catch{if(valid()&&epoch===cancelEpoch)notice.textContent="הביטול לא אומת.";}finally{if(valid()&&!prepared)setWorking(false);}}),button("חזרה",()=>actions.remove()));row.append(actions);cancel.disabled=true;});row.append(cancel);list.append(row);
    }
    if(r.truncated)list.append(el("p","מוצגים עד 50 אירועים; זו אינה רשימה מלאה."));
-  }catch{if(valid()&&t===epoch&&day.value===requested)list.replaceChildren(el("p","לא ניתן לאמת את היומן."));}
+  }catch{if(valid()&&t===listEpoch&&day.value===requested)list.replaceChildren(el("p","לא ניתן לאמת את היומן."));}
  }
  day.addEventListener("change",()=>void refresh());
  form.addEventListener("submit",async e=>{
@@ -64,8 +64,8 @@ export function mountCalendar(host,{workspace,api,current}){
   }catch{if(valid()&&t===epoch)notice.textContent="לא ניתן לאמת זמינות.";}
   finally{if(valid()&&t===epoch)setWorking(false);}
  });
- function hide(){if(!root.open||doc.hidden){invalidate();list.replaceChildren();setWorking(false);}}
+ function hide(){if(!root.open||doc.hidden){invalidate();listEpoch++;listController?.abort();list.replaceChildren();setWorking(false);}else if(root.open&&!doc.hidden)void refresh();}
  root.addEventListener("toggle",()=>{if(root.open&&!doc.hidden)void refresh();else hide();});
  doc.addEventListener("visibilitychange",hide);
- return ()=>{disposed=true;invalidate();doc.removeEventListener("visibilitychange",hide);host.replaceChildren();};
+ return ()=>{disposed=true;invalidate();listEpoch++;listController?.abort();doc.removeEventListener("visibilitychange",hide);host.replaceChildren();};
 }
