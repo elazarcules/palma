@@ -48,3 +48,22 @@ test("P1 local entrance recipes remain bounded and immutable",async()=>{
  doc.documentElement.dataset.motion="full";doc.hidden=true;assert.equal(motionEnter(node,"context"),null);
  assert.equal(animations.length,2);
 });
+
+test("contextual time: date validity, boundary overlap, buffers, unknown and source preservation",async()=>{
+ const {civilDate,minuteOfDay,overlaps,evaluateDraft,monthDays,shiftMonth,DEMO_CONTEXT}=await import("./time-context.mjs");
+ assert.ok(civilDate("2028-02-29"));assert.equal(civilDate("2027-02-29"),null);assert.equal(civilDate("0000-01-01"),null);
+ assert.equal(minuteOfDay("24:00"),null);assert.equal(overlaps({start:0,end:10},{start:10,end:20}),false);
+ const base={purpose:"appointment",date:"2027-01-13",time:"10:00",duration:45};
+ const assess=(patch={})=>evaluateDraft({...base,...patch},DEMO_CONTEXT);
+ assert.ok(assess().issues.some(x=>x.code==="conflict"));assert.ok(assess().alternatives.includes("11:00"));
+ assert.equal(assess({time:"11:00"}).issues.length,0);assert.ok(assess({time:"11:00",bufferBefore:10}).issues.some(x=>x.code==="conflict"));
+ assert.ok(assess({date:"2027-01-14",time:"13:00"}).issues.some(x=>x.code==="outside_hours"));
+ assert.equal(assess({date:"2027-01-15"}).canPreview,false);
+ assert.ok(assess({date:"2027-01-16"}).issues.some(x=>x.code==="unknown"));assert.equal(assess({date:"2027-01-16"}).alternatives.length,0);
+ assert.ok(assess({date:"2027-02-01"}).issues.some(x=>x.code==="unknown"));
+ const source=assess({purpose:"binding_deadline",date:"2027-01-15"});assert.equal(source.sourceDate,"2027-01-15");assert.equal(source.canPreview,true);assert.equal(source.occupancyChecked,false);
+ assert.equal(assess({purpose:"factual_event",date:"2027-01-15"}).issues.length,0);
+ assert.ok(assess({purpose:"work_target",date:"2027-01-17",linkedDeadline:"2027-01-14"}).issues.some(x=>x.code==="after_deadline"));
+ assert.equal(assess({time:"23:45",duration:60}).canPreview,false);
+ assert.equal(monthDays("2028-02-01").filter(Boolean).length,29);assert.equal(shiftMonth("2027-12-31",1),"2028-01-01");
+});
