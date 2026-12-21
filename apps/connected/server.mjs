@@ -10,6 +10,7 @@ const files=new Map([
  ["/",["index.html","text/html; charset=utf-8"]],
  ["/app.mjs",["app.mjs","text/javascript; charset=utf-8"]],
  ["/capture.mjs",["capture.mjs","text/javascript; charset=utf-8"]],
+ ["/calendar.mjs",["calendar.mjs","text/javascript; charset=utf-8"]],
  ["/capture.css",["capture.css","text/css; charset=utf-8"]],
  ["/style.css",["../demo/style.css","text/css; charset=utf-8"]],
  ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","cascade.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
