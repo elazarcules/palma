@@ -48,6 +48,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/inbox-filing.sql
       - name: Run original export SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/original-export.sql
+      - name: Run calendar core SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calendar-core.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -57,6 +59,8 @@ jobs:
         run: node tests/intake-http.mjs
       - name: Run manual deadline HTTP smoke
         run: node tests/deadlines-http.mjs
+      - name: Run concurrent calendar HTTP smoke
+        run: node tests/calendar-http.mjs
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
