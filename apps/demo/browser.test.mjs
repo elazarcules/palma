@@ -303,6 +303,30 @@ try{
  await geometry.locator("#brand").click();assert.equal(await geometry.locator(".brand-anchor").evaluate(e=>e.getBoundingClientRect().width),108);
  assert.equal(await geometry.locator(".brand-anchor").evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
  await geometry.close();
+ // Elastic Reveal: long names travel once, return, stay still; user input cancels.
+ const names=await browser.newPage({viewport:{width:320,height:740},isMobile:true,hasTouch:true});
+ names.on("pageerror",e=>errors.push(e.message));await names.goto("http://127.0.0.1:4173/");
+ await names.locator("#brand-name").waitFor({state:"hidden"});
+ await names.locator("#workspace").click();
+ const choiceName=names.locator(".workspace-choice .workspace-name").nth(1);
+ const capture=async locator=>locator.evaluate(async e=>{
+  const samples=[],d=e.scrollWidth-e.clientWidth,start=performance.now();
+  while(performance.now()-start<4100){samples.push(Math.abs(e.scrollLeft));await new Promise(requestAnimationFrame);}
+  return {d,samples};
+ });
+ const verifyJourney=({d,samples})=>{assert.ok(d>2);assert.ok(Math.max(...samples)>=d-2,"full name endpoint");assert.ok(samples.at(-1)<1,"returns to start");assert.ok(samples.some(n=>n>2&&n<d-2),"intermediate scroll");assert.ok(samples.slice(-12).every(n=>n<1),"no loop");};
+ verifyJourney(await capture(choiceName));
+ await names.locator("#workspace-dialog [data-workspace=firm]").click();
+ verifyJourney(await capture(names.locator("#workspace-name")));
+ await names.locator("#workspace").click();
+ await choiceName.dispatchEvent("pointerdown",{pointerId:1,pointerType:"touch",isPrimary:true});
+ assert.equal(await choiceName.getAttribute("data-elastic-reveal"),null);
+ await names.keyboard.press("Escape");
+ await names.emulateMedia({reducedMotion:"reduce"});
+ await names.locator("#workspace").click();
+ assert.equal(await choiceName.getAttribute("data-elastic-reveal"),null);
+ assert.ok(await choiceName.evaluate(e=>e.scrollWidth>e.clientWidth));
+ await names.keyboard.press("Escape");await names.close();assert.deepEqual(errors,[]);
  // A stale root module/CSS graph must never be requested by the new entry.
  const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
  const requests=[];

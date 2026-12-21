@@ -186,3 +186,6 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 #focus-review-cancel{margin-top:4px}
 html:has(#focus-review[open]){overflow:hidden}
 @media(forced-colors:active){#focus-review{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+/* Native scrolling remains available; no text transform, repeated marquee or ellipsis. */
+.workspace-name{scroll-behavior:auto;overflow-anchor:none}
