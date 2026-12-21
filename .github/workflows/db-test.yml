@@ -40,6 +40,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/matter-intake.sql
       - name: Run manual deadline SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/matter-deadlines.sql
+      - name: Run capture receipt SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/capture-receipts.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
