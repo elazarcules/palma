@@ -99,6 +99,32 @@ try{
  assert.equal(storage.ok,true);
  assert.deepEqual(Buffer.from(await storage.arrayBuffer()),file);
  console.log("Storage HTTP quarantine smoke passed; no clean attestation made.");
+
+ // Connect C1a.1: receipt idempotency and real Storage with existing transport.
+ const op={...spec,request:randomUUID()};
+ assert.equal((await call("/api/prepare-capture",op,b.cookie)).status,403);
+ assert.equal((await call("/api/prepare-capture",op)).status,401);
+ const [first,retry]=await Promise.all([call("/api/prepare-capture",op,a.cookie),call("/api/prepare-capture",op,a.cookie)]);
+ assert.equal(first.status,200);assert.equal(retry.status,200);
+ assert.deepEqual(first.data,retry.data);assert.equal(first.data.state,"awaiting_upload");
+ assert.equal((await call("/api/prepare-capture",{...op,bytes:file.length+1},a.cookie)).status,400);
+ const lookup={workspace:w,request:op.request};
+ assert.equal((await call("/api/get-capture",lookup,b.cookie)).status,403);
+ assert.equal((await call("/api/list-captures",{workspace:w},b.cookie)).status,403);
+ assert.equal((await call("/api/finish-capture",lookup,a.cookie)).status,400);
+ const cv=first.data.version;
+ const uploadReceipt=await fetch(origin+"/api/upload-version",{method:"POST",headers:{Cookie:a.cookie,Origin:origin,"Content-Type":op.mime,"x-palma-workspace":w,"x-palma-version":cv},body:file});
+ assert.equal(uploadReceipt.status,200);assert.equal((await uploadReceipt.json()).state,"uploaded_unfinalized");
+ assert.equal((await call("/api/get-capture",lookup,a.cookie)).data.state,"awaiting_upload");
+ const finished=await call("/api/finish-capture",lookup,a.cookie);
+ assert.equal(finished.status,200);assert.equal(finished.data.state,"received_processing");
+ assert.deepEqual((await call("/api/finish-capture",lookup,a.cookie)).data,finished.data);
+ assert.deepEqual((await call("/api/prepare-capture",op,a.cookie)).data,finished.data);
+ assert.equal((await call("/api/finish-capture",lookup,b.cookie)).status,403);
+ const receipts=await call("/api/list-captures",{workspace:w},a.cookie);
+ assert.equal(receipts.status,200);assert.deepEqual(receipts.data,[finished.data]);
+ assert.equal((await call("/api/workspace-versions",{workspace:w},a.cookie)).data.versions.length,0);
+ console.log("Connect receipt HTTP: concurrent retry, metadata mismatch, actual upload, quarantine and scope checks passed.");
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/workspaces",{},a.cookie)).status,401);
  assert.equal((await call("/api/workspaces",{},b.cookie)).status,200);

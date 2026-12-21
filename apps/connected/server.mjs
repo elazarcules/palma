@@ -150,6 +150,13 @@ async function dispatch(req,res,p,d){
  if(p==="/api/create-matter")return rpc(s,"palma_create_matter",{p_workspace:w,p_title:text(d.title,240)});
  if(p==="/api/create-task")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"task",p_title:text(d.title,240),p_assignee:s.actor});
  if(p==="/api/create-document")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"document",p_title:text(d.title,240),p_assignee:null});
+ if(p==="/api/prepare-capture"){
+  if(!uploadMimes.has(d.mime)||!Number.isSafeInteger(d.bytes)||d.bytes<1||d.bytes>MAX_UPLOAD)fail(400);
+  return rpc(s,"palma_prepare_capture",{p_workspace:w,p_document:uuid(d.document),p_request:uuid(d.request),p_mime:d.mime,p_bytes:d.bytes});
+ }
+ if(p==="/api/get-capture")return rpc(s,"palma_get_capture",{p_workspace:w,p_request:uuid(d.request)});
+ if(p==="/api/list-captures")return rpc(s,"palma_list_captures",{p_workspace:w});
+ if(p==="/api/finish-capture")return rpc(s,"palma_finish_capture",{p_workspace:w,p_request:uuid(d.request)});
  if(p==="/api/reserve-version"){
   if(!uploadMimes.has(d.mime)||!Number.isSafeInteger(d.bytes)||d.bytes<1||d.bytes>MAX_UPLOAD)fail(400);
   const rows=await rpc(s,"palma_reserve_version",{p_workspace:w,p_document:uuid(d.document),p_mime:d.mime,p_bytes:d.bytes});
