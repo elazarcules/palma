@@ -36,3 +36,10 @@
 .palma-coupled-geometry:has([data-geometry-motion=on]){transition-property:inline-size;transition-duration:var(--palma-coupled-collapse);transition-timing-function:var(--palma-coupled-ease)}
 .palma-coupled-geometry:has([data-geometry-motion=on][data-geometry=open]){transition-duration:var(--palma-coupled-expand)}
 @media(prefers-reduced-motion:reduce){.palma-coupled-geometry{transition:none!important}}
+
+/* MOT-09: native disclosure, never animate legal content height. */
+.palma-disclosure>summary{min-block-size:var(--palma-target);display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.palma-disclosure>summary::-webkit-details-marker{display:none}
+.palma-disclosure>summary::before{content:"";inline-size:8px;block-size:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--palma-menu-motion) var(--palma-motion-ease);flex:none}
+.palma-disclosure:dir(rtl)>summary::before{transform:rotate(135deg)}
+.palma-disclosure[open]>summary::before,.palma-disclosure[open]:dir(rtl)>summary::before{transform:rotate(45deg)}
