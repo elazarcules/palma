@@ -7,7 +7,7 @@ Unify discovery under privacy/security, not semantics: privacy hides content wit
 ## CX-03 Appearance
 Default system via prefers-color-scheme; changes follow system live. Explicit day/night preference stored locally, system option restores automatic. True black maintained. No top-level theme toggle. No sensitive preference persistence. Manual override first-paint behavior still requires device verification.
 ## CX-04 Brand reveal
-No splash screen or artificial delay. On full visible page load and explicit brand press, show Hebrew wordmark briefly (1350ms including entry/exit) with clean translation toward/from palm, stable header geometry; label placed immediately below palm to avoid obscuring workspace or resizing controls on narrow screens. Cancel/restart previous animation; reduced motion static brief reveal, accessible brand name always present. No automatic repeat on navigation or polling. English localization uses Palma when available. No physical device or user study yet.
+No splash screen or artificial delay. On full visible page load and explicit brand press, show Hebrew wordmark briefly (1350ms including entry/exit) with clean translation toward/from palm, stable header geometry; replaced by bounded inline bilingual vector reveal (see approved brand refinement below). Cancel/restart previous animation; reduced motion static brief reveal, accessible brand name always present. No automatic repeat on navigation or polling. English localization uses Palma when available. No physical device or user study yet.
 ## Acceptance
 Browser checks: 320/390/768/1440, no horizontal overflow, header <=65px, optical mark 24/32, workspace identity, lock/privacy hides information, disabled business controls, protected settings and brand accessible, replay, live OS theme changes, true black. Device haptics and subjective polish require real hardware. Changes limited to synthetic demo; connected UI and real lock/re-authentication separately gated.
 ## References
@@ -25,3 +25,6 @@ Lunar icons add fixed, stylized crater rings exclusively within the illuminated 
 
 ## Approved Optical Materials 2.0 and Privacy Mosaic
 See [Optical Materials 2.0](OPTICAL_MATERIALS_2_0.md) for approved selective opaque recipes, optical budget, experimental gates and CX-06. Privacy replaces content with synthetic fixed geometry; lock remains separate. Never blur or capture original protected content. Synthetic preview only; real authentication and server security gates unchanged.
+
+## Brand and appearance refinement
+See [Brand and Appearance 4.3](BRAND_APPEARANCE_4_3.md) for the default opaque materials, user-visible display settings, custom bilingual SVG wordmarks and contained reveal.

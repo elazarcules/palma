@@ -28,3 +28,6 @@ See [Optical Materials 2.0](OPTICAL_MATERIALS_2_0.md) for approved selective opa
 
 ## Physics / Sense extension — tactile controls and Peek Lens
 See [Palma Tactile Controls](TACTILE_CONTROLS_4_3.md) for the requested research proposal, PHYS-04/05: occlusion-safe protected field callout, precision wheels, snap/reorder controls and provider comparisons. Candidate dependencies, thresholds and accessibility/security acceptance remain gated; no purchase or runtime dependency added.
+
+## Brand and appearance refinement
+See [Brand and Appearance 4.3](BRAND_APPEARANCE_4_3.md) for the default opaque materials, user-visible display settings, custom bilingual SVG wordmarks and contained reveal.

@@ -25,3 +25,7 @@
 @media(max-width:700px){.palma-recovery{bottom:calc(76px + env(safe-area-inset-bottom));}.palma-glide-marker::after{inset-inline:25%;top:auto;bottom:1px;width:50%;height:3px}html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:190px}.workspace-layout:has(~ .palma-recovery:not([hidden])){padding-block-end:190px}}
 @media(max-height:500px){.palma-recovery{position:static;margin:12px auto;max-width:calc(100% - 24px)}}
 @media(prefers-reduced-motion:reduce){.palma-skeleton span::after{display:none}}
+
+:root[data-motion=reduce] *, :root[data-motion=reduce] *::before, :root[data-motion=reduce] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+:root[data-motion=reduce] button:active:not(:disabled){transform:none}
+:root[data-motion=reduce] .palma-skeleton span::after{display:none}

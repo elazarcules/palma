@@ -1,4 +1,4 @@
-/* Optical Materials 2.0, opt-in synthetic pilot. Base tokens remain authoritative. */
+/* Optical Materials 2.0, default opaque synthetic preview. Base tokens remain authoritative. */
 :root {
  --opt-rim:rgba(255,255,255,.65);--opt-float-rim:rgba(255,255,255,.8);--opt-shadow-edge:rgba(0,0,0,.05);
  --opt-satin-top:#FFFFFF;--opt-satin-bottom:#F7F8F6;--opt-accent-top:#20745F;--opt-accent-bottom:#145D4D;
@@ -18,23 +18,23 @@
  --opt-censor-base:#343434;--opt-censor-mid:#484848;--opt-censor-high:#292929;
 }}
 /* Explicit component recipes, not arbitrary material stacking. */
-:root[data-optical=pilot] .palma-optical-accent:not(:disabled){
+:root:not([data-optical=baseline]) .palma-optical-accent:not(:disabled){
  background-color:var(--accent);background-image:linear-gradient(180deg,var(--opt-accent-top),var(--opt-accent-bottom));
  color:var(--on-accent);box-shadow:inset 0 1px 0 var(--opt-rim),inset 0 -1px 0 var(--opt-shadow-edge);
 }
-@media(hover:hover){:root[data-optical=pilot] .palma-optical-accent:not(:disabled):hover{background:var(--accent-hover)}}
-:root[data-optical=pilot] .palma-optical-accent:not(:disabled):active{background:var(--accent-pressed);box-shadow:none}
-:root[data-optical=pilot] .palma-optical-float:not(:disabled){
+@media(hover:hover){:root:not([data-optical=baseline]) .palma-optical-accent:not(:disabled):hover{background:var(--accent-hover)}}
+:root:not([data-optical=baseline]) .palma-optical-accent:not(:disabled):active{background:var(--accent-pressed);box-shadow:none}
+:root:not([data-optical=baseline]) .palma-optical-float:not(:disabled){
  background-color:var(--elevated);background-image:linear-gradient(180deg,var(--opt-float-top),var(--opt-float-bottom));
  border-color:var(--opt-functional-border);box-shadow:inset 0 1px 0 var(--opt-float-rim),inset 0 -1px 0 var(--opt-shadow-edge),var(--opt-floating-shadow,0 4px 16px rgba(0,0,0,.07));
 }
-:root[data-optical=pilot] .palma-optical-float:not(:disabled):active{background:var(--elevated);box-shadow:none}
-:root[data-optical=pilot] .palma-optical-recess{
+:root:not([data-optical=baseline]) .palma-optical-float:not(:disabled):active{background:var(--elevated);box-shadow:none}
+:root:not([data-optical=baseline]) .palma-optical-recess{
  background:var(--quiet);border-color:var(--opt-functional-border);
  box-shadow:inset 0 1px 0 var(--opt-shadow-edge),inset 0 -1px 0 var(--opt-rim);
 }
-:root[data-optical=pilot] .palma-optical-nav{box-shadow:inset 0 1px 0 var(--opt-rim)}
+:root:not([data-optical=baseline]) .palma-optical-nav{box-shadow:inset 0 1px 0 var(--opt-rim)}
 @media(forced-colors:active){
- :root[data-optical=pilot] :is(.palma-optical-accent,.palma-optical-float,.palma-optical-recess,.palma-optical-nav){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
- :root[data-optical=pilot] .palma-optical-accent:not(:disabled){background:ButtonFace;color:ButtonText;border-color:ButtonText}
+ :root:not([data-optical=baseline]) :is(.palma-optical-accent,.palma-optical-float,.palma-optical-recess,.palma-optical-nav){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+ :root:not([data-optical=baseline]) .palma-optical-accent:not(:disabled){background:ButtonFace;color:ButtonText;border-color:ButtonText}
 }

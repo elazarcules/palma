@@ -4,7 +4,7 @@ export function skeleton(root,{label="טוען מידע",delay=120}={}){
  const timer=setTimeout(()=>{if(!active)return;node=doc.createElement("div");node.className="palma-skeleton";node.setAttribute("aria-hidden","true");for(let i=0;i<4;i++)node.append(doc.createElement("span"));root.append(node);},delay);
  return ()=>{if(!active)return;active=false;clearTimeout(timer);node?.remove();root.removeAttribute("aria-busy");};
 }
-const reduced=()=>globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches??true;
+const reduced=()=>globalThis.document?.documentElement?.dataset.motion==="reduce"||(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches??true);
 export function glide(nav,{animate=true}={}){
  const selected=nav.querySelector('[aria-current="page"]');let mark=nav.querySelector(".palma-glide-marker");
  if(!mark){mark=nav.ownerDocument.createElement("span");mark.className="palma-glide-marker";mark.setAttribute("aria-hidden","true");nav.prepend(mark);}
