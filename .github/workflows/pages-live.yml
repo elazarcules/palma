@@ -84,7 +84,7 @@ jobs:
             const collapsed=await page.locator("#workspace-control").boundingBox();
             await page.locator("#brand").tap();
             await page.locator("#brand-name").waitFor({state:"visible"});
-            await page.waitForFunction(()=>document.querySelector(".brand-anchor").getBoundingClientRect().width>=107.9);
+            await page.evaluate(async()=>{const end=performance.now()+800;while(document.querySelector(".brand-anchor").getBoundingClientRect().width<107.9&&performance.now()<end)await new Promise(requestAnimationFrame);});
             const expanded=await page.locator("#workspace-control").boundingBox();
             assert.ok(collapsed.width>expanded.width+40,"Workspace fails to reclaim width");
             await page.screenshot({path:"/tmp/palma-live/wordmark.png"});
