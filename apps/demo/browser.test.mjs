@@ -389,6 +389,28 @@ try{
  await surfaces.emulateMedia({reducedMotion:"reduce"});
  await surfaces.locator("#workspace").click();assert.equal(await dialog.evaluate(e=>e.getAnimations().length),0);
  await surfaces.keyboard.press("Escape");await surfaces.close();assert.deepEqual(errors,[]);
+
+ // Contextual time picker: synthetic conflict, holiday, closure, unknown, immutable legal date.
+ const tp=await browser.newPage({viewport:{width:320,height:740},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
+ tp.on("pageerror",e=>errors.push(e.message));await tp.goto("http://127.0.0.1:4173/");
+ await tp.locator("#mobile-nav button[data-page=tools]").click();
+ await tp.locator(".row-item").filter({hasText:"זמן ומועדים"}).getByRole("button",{name:"פתיחה"}).click();
+ const picker=tp.getByRole("region",{name:"בורר זמן הקשרי"});
+ await picker.getByText("קיימת התנגשות ביומן, כולל מרווחי הכנה.").waitFor();
+ await picker.getByRole("button",{name:"11:00",exact:true}).click();
+ await picker.getByText("לא נמצאו התנגשויות בנתוני הדמו.").waitFor();
+ await picker.locator('button[data-date="2027-01-14"]').click();
+ await picker.getByText(/ערב חג לדוגמה — נתון בדוי/).waitFor();
+ await picker.locator('button[data-date="2027-01-15"]').click();
+ assert.equal(await picker.getByRole("button",{name:"הצגת טיוטה בלבד"}).isDisabled(),true);
+ await picker.getByLabel("סוג המועד").selectOption("binding_deadline");
+ assert.equal(await picker.getByLabel("תאריך מדויק").inputValue(),"2027-01-15");
+ await picker.getByRole("button",{name:"הצגת טיוטה בלבד"}).click();await picker.getByText(/טיוטה בלבד: מועד משפטי מהמקור/).waitFor();
+ await picker.getByLabel("סוג המועד").selectOption("appointment");
+ await picker.locator('button[data-date="2027-01-16"]').click();await picker.getByText(/הזמינות לא אומתה/).waitFor();
+ assert.equal(await picker.locator(".time-alternatives button").count(),0);
+ assert.ok(await picker.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ await tp.close();assert.deepEqual(errors,[]);
  // A stale root module/CSS graph must never be requested by the new entry.
  const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
  const requests=[];
