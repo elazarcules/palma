@@ -1,0 +1,112 @@
+name: Palma deployed-site verification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pages-live.yml'
+  workflow_run:
+    workflows: ['Palma public synthetic demo']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: palma-live-verification-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  live:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SITE: https://elazarcules.github.io/palma/
+      EXPECTED_SHA: ${{ github.event.pull_request.base.sha || github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EXPECTED_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/build-demo.mjs
+      - name: Compare public files with deployed revision
+        run: |
+          mkdir -p /tmp/palma-live
+          python3 - <<'PY'
+          import hashlib, pathlib, os, urllib.request, time
+          site, rev = os.environ["SITE"], os.environ["EXPECTED_SHA"]
+          files = sorted(p for p in pathlib.Path("dist").rglob("*") if p.is_file() and p.name != ".nojekyll")
+          problems = []
+          for p in files:
+              path = p.relative_to("dist").as_posix()
+              want = hashlib.sha256(p.read_bytes()).hexdigest()
+              ok = False
+              for attempt in range(3):
+                  try:
+                      url = site + ("" if path == "index.html" else path) + "?revision=" + rev
+                      with urllib.request.urlopen(urllib.request.Request(url, headers={"Cache-Control":"no-cache","User-Agent":"Palma-live-verifier/1.0"}), timeout=15) as r:
+                          data = r.read()
+                          got = hashlib.sha256(data).hexdigest()
+                          print(f"{path}: HTTP {r.status}, {r.headers.get('Content-Type')}, expected={want[:12]}, served={got[:12]}", flush=True)
+                          ok = want == got
+                      if ok: break
+                  except Exception as e:
+                      print(f"{path}: {type(e).__name__}: {e}", flush=True)
+                  time.sleep(2)
+              if not ok: problems.append(path)
+          pathlib.Path("/tmp/palma-live/asset-report.txt").write_text(f"Revision: {rev}\nFiles checked: {len(files)}\nMismatches: {problems}\n")
+          if problems: raise SystemExit("Public asset mismatch: " + ", ".join(problems))
+          PY
+      - name: Install browser runner
+        if: always()
+        run: |
+          npm install --prefix /tmp/palma-browser --no-save --no-audit --no-fund --ignore-scripts playwright@1.51.1
+          /tmp/palma-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Smoke test public mobile site
+        if: always()
+        run: |
+          mkdir -p /tmp/palma-live
+          cat > /tmp/palma-browser/live.mjs <<'JS'
+          import assert from "node:assert/strict";
+          import {chromium} from "playwright";
+          const browser = await chromium.launch();
+          const page = await browser.newPage({viewport:{width:390,height:740},deviceScaleFactor:2.625,isMobile:true,hasTouch:true,colorScheme:"dark"});
+          const errors=[];
+          page.on("pageerror",e=>errors.push(e.message));
+          page.on("requestfailed",r=>errors.push(r.url()+" "+r.failure()?.errorText));
+          page.on("response",r=>{if(r.status()>=400)errors.push(r.status()+" "+r.url())});
+          try {
+            const response=await page.goto(process.env.SITE,{waitUntil:"load"});
+            assert.equal(response.status(),200);
+            await page.locator("#content h1").waitFor({timeout:15000});
+            await page.locator("#brand-name").waitFor({state:"hidden"});
+            await page.screenshot({path:"/tmp/palma-live/home.png"});
+            const collapsed=await page.locator("#workspace-control").boundingBox();
+            await page.locator("#brand").tap();
+            await page.locator("#brand-name").waitFor({state:"visible"});
+            const expanded=await page.locator("#workspace-control").boundingBox();
+            assert.ok(collapsed.width>expanded.width+40,"Workspace fails to reclaim width");
+            await page.screenshot({path:"/tmp/palma-live/wordmark.png"});
+            await page.locator("#brand-name").waitFor({state:"hidden"});
+            await page.locator("#omni-toggle").tap();
+            await page.locator("#omni").evaluate(e=>{e.scrollTop=e.scrollHeight});
+            await page.locator("#omni-toggle").tap();
+            await page.getByRole("button",{name:"סקירה והשלמה"}).first().tap();
+            await page.getByRole("heading",{name:"אישור השלמת משימה"}).waitFor();
+            assert.equal(await page.locator("#omni").evaluate(e=>e.scrollTop),0);
+            assert.equal(await page.locator("#suggestions").isVisible(),false);
+            await page.screenshot({path:"/tmp/palma-live/review.png"});
+            assert.deepEqual(errors,[]);
+            console.log("Public mobile site passed");
+          } finally {
+            await page.screenshot({path:"/tmp/palma-live/final.png"}).catch(()=>{});
+            console.log(JSON.stringify({errors}));
+            await browser.close();
+          }
+          JS
+          node /tmp/palma-browser/live.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: palma-live-diagnostics
+          path: /tmp/palma-live/
