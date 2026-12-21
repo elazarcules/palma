@@ -7,3 +7,6 @@ Test preference defaults, opt-out persistence, replay, containment and RTL/LTR a
 
 ## CX-09 Coupled Geometry (approved)
 The brand slot is the sole animated layout owner; the workspace flex sibling inherits the complementary width frame by frame. Inline-size opens in 240ms, closes in 350ms (starts at 999ms of the existing 1350ms reveal); cubic-bezier(.25,.8,.25,1). No transform scaling of labels, no animation of the rest of the page. Palm and settings stay anchored, header height constant. Explicit cancel, privacy, reduced motion and motion opt-out settle immediately; replay cancels timers and retargets the current CSS transition. Shared Palma Flow tokens and .palma-coupled-geometry apply to small neighboring shell controls only. Browser test samples actual intermediate widths both directions and RTL/LTR. Device frame pacing still needs measurement.
+
+## CX-10 Elastic Reveal
+Long workspace labels use [Elastic Reveal](ELASTIC_REVEAL.md): one native scroll journey and bounded recoil, with manual scrolling retained and no automatic loop. Applies to chooser and selected workspace. Cancel before brand geometry changes.
