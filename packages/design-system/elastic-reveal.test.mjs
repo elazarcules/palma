@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {revealTiming,revealProgress,createElasticReveal} from "./elastic-reveal.mjs";
+import {revealTiming,revealProgress,createElasticReveal,edgeState} from "./elastic-reveal.mjs";
 test("one bounded journey, full endpoint, hold and spring recoil",()=>{
  const t=revealTiming(180);
  assert.equal(revealProgress(0,t),0);
@@ -27,4 +27,13 @@ test("native RTL/LTR scroll, cancellation, reduced motion and cleanup",()=>{
   allow=true;reduce=true;r.play();assert.equal(cb,null);
   r.dispose();assert.equal(listeners.size,0);
  }
+});
+
+test("edge cues track physical directions, endpoints and overscroll",()=>{
+ assert.deepEqual(edgeState(0,300,100,true),{overflow:true,left:true,right:false,offset:0,distance:200});
+ assert.deepEqual(edgeState(-90,300,100,true),{overflow:true,left:true,right:true,offset:90,distance:200});
+ assert.deepEqual(edgeState(-240,300,100,true),{overflow:true,left:false,right:true,offset:200,distance:200});
+ assert.deepEqual(edgeState(0,300,100,false),{overflow:true,left:false,right:true,offset:0,distance:200});
+ assert.deepEqual(edgeState(250,300,100,false),{overflow:true,left:true,right:false,offset:200,distance:200});
+ assert.deepEqual(edgeState(0,100,100,true),{overflow:false,left:false,right:false,offset:0,distance:0});
 });
