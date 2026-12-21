@@ -6,7 +6,7 @@ export function mountCalendar(host,{workspace,api,current}){
  const panel=el("div"),form=el("form"),notice=el("p"),list=el("div"),review=el("div");
  notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. השעות מוזנות ב־UTC ומוצגות גם בשעון ירושלים. נבדק היומן האישי במרחב הזה בלבד, לא זמינות עמיתים, חגים או יומנים חיצוניים."),form,review,notice,list);
  host.replaceChildren(root);
- let disposed=false,epoch=0,listEpoch=0,controller=null,listController=null,working=false,pending=null,prepared=null;
+ let disposed=false,epoch=0,operation=0,listEpoch=0,controller=null,listController=null,working=false,pending=null,prepared=null;
  const valid=()=>!disposed&&current()&&root.isConnected&&root.open&&!doc.hidden;
  const button=(label,fn)=>{const b=el("button",label);b.type="button";b.addEventListener("click",fn);return b;};
  function field(label,type){const l=el("label",label),input=el("input");input.type=type;input.required=true;l.append(input);const row=el("p");row.append(l);form.append(row);return input;}
@@ -33,7 +33,7 @@ export function mountCalendar(host,{workspace,api,current}){
    if(!Array.isArray(r?.items))throw Error();list.replaceChildren();
    if(!r.items.length)list.append(el("p","אין אירועים אישיים במרחב ביום זה."));
    for(const event of r.items){const row=el("section");row.className="panel";row.append(el("p",event.title),el("p",localFmt.format(new Date(event.starts_at))+" – "+localFmt.format(new Date(event.ends_at))+" · שעון ירושלים"));
-    const cancel=button("ביטול אירוע",()=>{if(!valid()||working)return;const actions=el("div");actions.append(el("p","לבטל את האירוע ביומן המקומי?"),button("אישור ביטול",async()=>{if(!valid()||working)return;const cancelEpoch=epoch;setWorking(true);try{await api("/api/calendar-cancel",{workspace,event:event.id,confirmed:true});if(valid()&&epoch===cancelEpoch){invalidate();notice.textContent="הביטול נבדק מחדש ביומן.";await refresh();}}catch{if(valid()&&epoch===cancelEpoch)notice.textContent="הביטול לא אומת.";}finally{if(valid()&&!prepared)setWorking(false);}}),button("חזרה",()=>actions.remove()));row.append(actions);cancel.disabled=true;});row.append(cancel);list.append(row);
+    const cancel=button("ביטול אירוע",()=>{if(!valid()||working)return;const actions=el("div");actions.append(el("p","לבטל את האירוע ביומן המקומי?"),button("אישור ביטול",async()=>{if(!valid()||working)return;const cancelEpoch=epoch,op=++operation;setWorking(true);try{await api("/api/calendar-cancel",{workspace,event:event.id,confirmed:true});if(valid()&&epoch===cancelEpoch){invalidate();notice.textContent="הביטול נבדק מחדש ביומן.";await refresh();}}catch{if(valid()&&epoch===cancelEpoch)notice.textContent="הביטול לא אומת.";}finally{if(valid()&&op===operation)setWorking(false);}}),button("חזרה",()=>{actions.remove();cancel.disabled=false;}));row.append(actions);cancel.disabled=true;});row.append(cancel);list.append(row);
    }
    if(r.truncated)list.append(el("p","מוצגים עד 50 אירועים; זו אינה רשימה מלאה."));
   }catch{if(valid()&&t===listEpoch&&day.value===requested)list.replaceChildren(el("p","לא ניתן לאמת את היומן."));}
@@ -50,7 +50,7 @@ export function mountCalendar(host,{workspace,api,current}){
    const ack=el("input");ack.type="checkbox";if(r.count){const l=el("label","אני מאשר חפיפה ביומן האישי");l.prepend(ack);review.append(l);}
    const commit=button("שמירת אירוע בדיקה",async()=>{
     if(!valid()||working||prepared!==ticket||r.count&&!ack.checked)return;
-    setWorking(true);commit.disabled=true;
+    const op=++operation;setWorking(true);commit.disabled=true;
     try{const result=await api("/api/calendar-record",{...ticket.p,request:ticket.request,revision:ticket.revision,acceptOverlap:ack.checked});
      if(!valid()||prepared!==ticket)return;
      if(result?.status==="created"||result?.status==="existing"){pending=null;invalidate();notice.textContent="האירוע נשמר ביומן המקומי.";day.value=p.start.slice(0,10);await refresh();}
@@ -58,13 +58,13 @@ export function mountCalendar(host,{workspace,api,current}){
      else if(result?.status==="cancelled"){pending=null;invalidate();notice.textContent="הבקשה מתייחסת לאירוע שבוטל.";}
      else throw Error();
     }catch{if(valid()&&prepared===ticket)notice.textContent="השמירה לא אומתה. ניתן לנסות שוב עם אותם פרטים באותו סשן.";}
-    finally{if(valid()){setWorking(false);if(prepared===ticket)commit.disabled=!!r.count&&!ack.checked;}}
+    finally{if(valid()&&op===operation){setWorking(false);if(prepared===ticket)commit.disabled=!!r.count&&!ack.checked;}}
    });
    commit.disabled=r.count>0;ack.addEventListener("change",()=>{if(!working)commit.disabled=!ack.checked;});review.append(commit);
   }catch{if(valid()&&t===epoch)notice.textContent="לא ניתן לאמת זמינות.";}
   finally{if(valid()&&t===epoch)setWorking(false);}
  });
- function hide(){if(!root.open||doc.hidden){invalidate();listEpoch++;listController?.abort();list.replaceChildren();setWorking(false);}else if(root.open&&!doc.hidden)void refresh();}
+ function hide(){if(!root.open||doc.hidden){invalidate();operation++;listEpoch++;listController?.abort();list.replaceChildren();setWorking(false);}else if(root.open&&!doc.hidden)void refresh();}
  root.addEventListener("toggle",()=>{if(root.open&&!doc.hidden)void refresh();else hide();});
  doc.addEventListener("visibilitychange",hide);
  return ()=>{disposed=true;invalidate();listEpoch++;listController?.abort();doc.removeEventListener("visibilitychange",hide);host.replaceChildren();};
