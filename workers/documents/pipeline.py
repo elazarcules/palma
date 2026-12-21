@@ -8,7 +8,7 @@ from compare import canonical, compare, validate, Rejected
 
 BASE = "http://127.0.0.1:54321/rest/v1/rpc/"
 MAX_RESPONSE = 16 * 1024 * 1024
-RPCS = {"palma_claim_comparison", "palma_finish_comparison", "palma_publish_extraction", "palma_claim_processing", "palma_finish_processing", "palma_fail_processing"}
+RPCS = {"palma_claim_comparison", "palma_finish_comparison", "palma_publish_extraction", "palma_claim_processing", "palma_finish_processing", "palma_fail_processing", "palma_claim_inbox_filing", "palma_commit_inbox_filing", "palma_fail_inbox_filing"}
 
 
 def rpc(name, payload):

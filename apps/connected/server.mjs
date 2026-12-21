@@ -159,6 +159,11 @@ async function dispatch(req,res,p,d){
  if(p==="/api/create-matter")return rpc(s,"palma_create_matter",{p_workspace:w,p_title:text(d.title,240)});
  if(p==="/api/create-task")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"task",p_title:text(d.title,240),p_assignee:s.actor});
  if(p==="/api/create-document")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"document",p_title:text(d.title,240),p_assignee:null});
+ if(p==="/api/prepare-inbox-filing"){
+  if(d.confirmed!==true)fail(400);
+  return rpc(s,"palma_prepare_inbox_filing",{p_workspace:w,p_request:uuid(d.request),p_document:uuid(d.document)});
+ }
+ if(p==="/api/get-inbox-filing")return rpc(s,"palma_get_inbox_filing",{p_workspace:w,p_request:uuid(d.request)});
  if(p==="/api/prepare-inbox"){
   if(!uploadMimes.has(d.mime)||!Number.isSafeInteger(d.bytes)||d.bytes<1||d.bytes>MAX_UPLOAD)fail(400);
   return rpc(s,"palma_prepare_inbox",{p_workspace:w,p_request:uuid(d.request),p_label:text(d.label,240),p_mime:d.mime,p_bytes:d.bytes});

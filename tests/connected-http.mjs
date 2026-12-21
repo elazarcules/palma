@@ -152,6 +152,27 @@ try{
  assert.equal(inboxStored.ok,true);assert.deepEqual(Buffer.from(await inboxStored.arrayBuffer()),file);
  assert.equal((await call("/api/workspace-versions",{workspace:w},a.cookie)).data.versions.length,0);
  console.log("Private inbox HTTP quarantine and retry checks passed; no ready or file read capability.");
+
+ // Trusted worker copies actual private bytes, then commits a scan job, not a clean result.
+ const filingSpec={...inboxLookup,document:doc.data,confirmed:true};
+ assert.equal((await call("/api/prepare-inbox-filing",{...filingSpec,confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/prepare-inbox-filing",filingSpec,b.cookie)).status,403);
+ const [f1,f2]=await Promise.all([call("/api/prepare-inbox-filing",filingSpec,a.cookie),call("/api/prepare-inbox-filing",filingSpec,a.cookie)]);
+ assert.equal(f1.status,200);assert.equal(f2.status,200);assert.deepEqual(f1.data,f2.data);assert.equal(f1.data.state,"queued");
+ const fv=f1.data.version;
+ assert.equal((await call("/api/get-inbox-filing",inboxLookup,b.cookie)).status,403);
+ assert.equal((await call("/api/finalize-version",{workspace:w,version:fv},a.cookie)).status,403);
+ const unauthorizedUpload=await fetch(origin+"/api/upload-version",{method:"POST",headers:{Cookie:a.cookie,Origin:origin,"Content-Type":inboxOp.mime,"x-palma-workspace":w,"x-palma-version":fv},body:file});
+ assert.notEqual(unauthorizedUpload.status,200);
+ const worker=execFileSync("python3",["workers/documents/filing.py"],{encoding:"utf8",timeout:150000,env:{PATH:process.env.PATH,PALMA_LOCAL_SERVICE_ROLE_KEY:admin}});
+ assert.match(worker,/Filing quarantined/);
+ const filed=await call("/api/get-inbox-filing",inboxLookup,a.cookie);
+ assert.equal(filed.status,200);assert.equal(filed.data.state,"received_processing");assert.equal(filed.data.version_state,"quarantined");assert.equal(filed.data.version,fv);
+ assert.deepEqual((await call("/api/prepare-inbox-filing",filingSpec,a.cookie)).data,filed.data);
+ const copied=await fetch("http://127.0.0.1:54321/storage/v1/object/authenticated/palma-documents/"+w+"/"+doc.data+"/"+fv,{headers:{apikey:admin,Authorization:"Bearer "+admin}});
+ assert.equal(copied.ok,true);assert.deepEqual(Buffer.from(await copied.arrayBuffer()),file);
+ assert.equal((await call("/api/workspace-versions",{workspace:w},a.cookie)).data.versions.length,0);
+ console.log("Inbox filing HTTP: exact copy, one target version, no user overwrite, quarantine and receipt verified.");
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/workspaces",{},a.cookie)).status,401);
  assert.equal((await call("/api/workspaces",{},b.cookie)).status,200);
