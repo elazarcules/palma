@@ -16,13 +16,28 @@ try{
  const initialNav=await desktop.getByRole("button",{name:"היום",exact:true}).elementHandle();
  assert.equal(await desktop.locator(".palma-glide-marker").count(),1);
  assert.equal(await page.locator("#omni").isVisible(),false);
+ assert.equal(await page.locator("#rail-brand #brand").count(),1);
+ const railBrand=await page.locator("#rail-brand").boundingBox(),navBounds=await desktop.boundingBox();
+ assert.ok(railBrand.y+railBrand.height<=navBounds.y,"brand above rail navigation");
+ const field=page.locator("#desktop-command"),fieldBounds=await field.boundingBox();
+ assert.ok(await page.locator("#query").isVisible(),"desktop query visible before interaction");
+ assert.ok(fieldBounds.width>=560,"desktop command has primary width");
+ assert.ok((await page.locator("#query").boundingBox()).width>=450,"real query input has generous space");
+ const mainBefore=await page.locator("#main").boundingBox();
+ await page.locator("#query").click();await page.locator("#query").fill("השווה");
+ assert.equal(await page.locator("#omni").isVisible(),true);
+ assert.ok((await page.locator("#suggestions").innerText()).includes("השוו"));
+ assert.deepEqual(await page.locator("#main").boundingBox(),mainBefore,"results do not resize content");
+ await page.locator("#query").fill("");await page.keyboard.press("Escape");
+ assert.equal(await page.locator("#omni").isVisible(),false);
+ assert.equal(await page.locator("#query").isVisible(),true);
  assert.equal(await page.locator(".brand").innerText(),"");
  assert.equal(await page.locator("html").getAttribute("data-optical"),"enhanced");
  await page.locator("#brand-name").waitFor({state:"hidden"});
  const before=await page.locator("#workspace-control").boundingBox();
  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});
  await page.evaluate(async()=>{const end=performance.now()+800;while(document.querySelector(".brand-anchor").getBoundingClientRect().width<131.9&&performance.now()<end)await new Promise(requestAnimationFrame);});
- const bb=await page.locator("#brand").boundingBox(),nameBox=await page.locator("#brand-name").boundingBox();assert.ok(nameBox.x>=bb.x-1&&nameBox.x+nameBox.width<=bb.x+bb.width+1);assert.ok((await page.locator("#workspace-control").boundingBox()).width<before.width-50);
+ const bb=await page.locator("#brand").boundingBox(),nameBox=await page.locator("#brand-name").boundingBox();assert.ok(nameBox.x>=bb.x-1&&nameBox.x+nameBox.width<=bb.x+bb.width+1);assert.deepEqual(await page.locator("#workspace-control").boundingBox(),before);
  await page.locator("#brand-name").waitFor({state:"hidden"});
  assert.equal((await page.locator("#brand").boundingBox()).width,48);assert.deepEqual(await page.locator("#workspace-control").boundingBox(),before);
  assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),32);
@@ -117,6 +132,7 @@ try{
  await page.locator("#lock").click();
  await page.getByRole("heading",{name:"סביבת העבודה נעולה"}).waitFor();
  assert.equal(await page.locator("#omni-toggle").isDisabled(),true);
+ assert.equal(await page.locator("#query").isDisabled(),true);assert.equal(await page.locator("#query").inputValue(),"");
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.ok(!(await page.locator("#content").innerText()).includes("תיק חדש להדגמה"));
  await page.locator("#resume").click();
@@ -163,8 +179,8 @@ try{
   const info=await page.locator("#workspace-name").evaluate(e=>({text:e.textContent,wrap:getComputedStyle(e).whiteSpace,overflow:getComputedStyle(e).overflowX,ellipsis:getComputedStyle(e).textOverflow,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth}));
   assert.equal(info.text,"משרד עורכי דין להדגמה — מחלקה מסחרית ושותפים");assert.equal(info.wrap,"nowrap");assert.equal(info.overflow,"auto");assert.equal(info.ellipsis,"clip");assert.ok(info.clientWidth>20);if(width===320){assert.ok(info.scrollWidth>info.clientWidth);assert.ok(await page.locator("#workspace-name").evaluate(e=>{e.scrollLeft=-e.scrollWidth;return Math.abs(e.scrollLeft)>0}));}
   await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=personal]").click();
-  assert.ok(await page.locator(".compact-header").evaluate(e=>e.getBoundingClientRect().height<=65),"compact header");
-  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});await page.evaluate(async()=>{const end=performance.now()+800;while(document.querySelector(".brand-anchor").getBoundingClientRect().width<(innerWidth<=700?107.9:131.9)&&performance.now()<end)await new Promise(requestAnimationFrame);});const brandBounds=await page.locator("#brand").boundingBox(),wordBounds=await page.locator("#brand-name").boundingBox(),workspaceBounds=await page.locator("#workspace-control").boundingBox();assert.ok(wordBounds.x>=brandBounds.x-1&&wordBounds.x+wordBounds.width<=brandBounds.x+brandBounds.width+1);assert.ok(brandBounds.x>=workspaceBounds.x+workspaceBounds.width-1);await page.locator("#brand-name").waitFor({state:"hidden"});assert.equal((await page.locator("#brand").boundingBox()).width,48);assert.ok((await page.locator("#workspace-control").boundingBox()).width>workspaceBounds.width+40);
+  assert.ok(await page.locator(".compact-header").evaluate(e=>e.getBoundingClientRect().height<=(innerWidth<=700?65:76)),"compact header");
+  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});await page.evaluate(async()=>{const end=performance.now()+800;while(document.querySelector(".brand-anchor").getBoundingClientRect().width<(innerWidth<=700?107.9:131.9)&&performance.now()<end)await new Promise(requestAnimationFrame);});const brandBounds=await page.locator("#brand").boundingBox(),wordBounds=await page.locator("#brand-name").boundingBox(),workspaceBounds=await page.locator("#workspace-control").boundingBox();assert.ok(wordBounds.x>=brandBounds.x-1&&wordBounds.x+wordBounds.width<=brandBounds.x+brandBounds.width+1);if(width<=700)assert.ok(brandBounds.x>=workspaceBounds.x+workspaceBounds.width-1);else assert.equal(await page.locator("#rail-brand #brand").count(),1);await page.locator("#brand-name").waitFor({state:"hidden"});assert.equal((await page.locator("#brand").boundingBox()).width,48);if(width<=700)assert.ok((await page.locator("#workspace-control").boundingBox()).width>workspaceBounds.width+40);else{assert.deepEqual(await page.locator("#workspace-control").boundingBox(),workspaceBounds);assert.equal(await page.locator("#desktop-command #query").isVisible(),true);assert.ok((await page.locator("#query").boundingBox()).width>=160);}
   const nav=page.locator(width<=700?"#mobile-nav":"#desktop-nav");
   assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),width<=700?24:32);
   assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes(width<=700?"mark-24.svg":"mark-32.svg"));
