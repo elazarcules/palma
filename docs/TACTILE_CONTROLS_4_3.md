@@ -23,3 +23,6 @@ Stars indicate interest only; not active users/install base. Vendor usage claims
 
 ## PHYS-06 Expandable Palma Dock (research proposal)
 See [Expandable Dock Research](EXPANDABLE_DOCK_RESEARCH.md) for Commit code audit, evidence, one-surface OmniDock/navigation concept, gesture/scroll contracts and evaluation plan. No runtime gesture change until design approval.
+
+## Approved PHYS-06 refinement
+[Adaptive Dock 2.0](ADAPTIVE_DOCK_2_0.md) supersedes the original three-detent concept. Opt-in pilot and quality gates; no dependency purchase.
