@@ -116,14 +116,14 @@ async function dispatch(req,res,p,d){
   }
   const [matters,resources]=await Promise.all([
    query(s,"matters",{select:"id,title",workspace_id:"eq."+w,order:"created_at.desc",limit:"50"}),
-   query(s,"resources",{select:"id,matter_id,kind,title,status",workspace_id:"eq."+w,order:"created_at.desc",limit:"100"})]);
+   query(s,"resources",{select:"id,matter_id,kind,title,status,revision",workspace_id:"eq."+w,order:"created_at.desc",limit:"100"})]);
   return {workspace:ws[0],matters,resources,limited:true};
  }
  if(p==="/api/workspace"){
   const [ws,matters,resources,versions]=await Promise.all([
    query(s,"workspaces",{select:"id,name,kind",id:"eq."+w,limit:"1"}),
    query(s,"matters",{select:"id,title",workspace_id:"eq."+w,order:"created_at.desc",limit:"50"}),
-   query(s,"resources",{select:"id,matter_id,kind,title,status",workspace_id:"eq."+w,order:"created_at.desc",limit:"100"}),
+   query(s,"resources",{select:"id,matter_id,kind,title,status,revision",workspace_id:"eq."+w,order:"created_at.desc",limit:"100"}),
    query(s,"document_versions",{select:"id,document_id,version_no,state",workspace_id:"eq."+w,state:"eq.ready",limit:"100"})]);
   if(!Array.isArray(ws)||ws.length!==1)fail(403);
   return {workspace:ws[0],matters,resources,versions,limited:true};
@@ -149,6 +149,12 @@ async function dispatch(req,res,p,d){
   return {version:v,state:"quarantined"};
  }
  if(p==="/api/search")return rpc(s,"palma_search_workspace",{p_workspace:w,p_query:text(d.query,120)});
+ if(p==="/api/task-history")return rpc(s,"palma_task_history",{p_workspace:w});
+ if(p==="/api/task-action"){
+  if(!["complete","undo","redo"].includes(d.command)||!Number.isSafeInteger(d.revision)||d.revision<0)fail(400);
+  if(d.command==="complete"&&d.parent!=null)fail(400);
+  return rpc(s,"palma_task_action",{p_workspace:w,p_resource:uuid(d.task),p_operation:uuid(d.operation),p_command:d.command,p_expected_revision:d.revision,p_parent:d.command==="complete"?null:uuid(d.parent)});
+ }
  if(p==="/api/complete-task")return rpc(s,"palma_complete_task",{p_workspace:w,p_resource:uuid(d.task)});
  if(p==="/api/compare")return rpc(s,"palma_request_comparison_in_workspace",{p_workspace:w,p_old:uuid(d.old),p_new:uuid(d.new)});
  if(p==="/api/comparison"){
