@@ -76,7 +76,7 @@ function history(root){
  const log=section(root,"פעילות");for(const t of model.read(key).events.slice(0,30))log.append(el("p",t));
 }
 
-function setOmni(open){omniOpen=Boolean(open)&&safe();$("omni").hidden=!omniOpen;$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));}
+function setOmni(open){const wasOpen=omniOpen;omniOpen=Boolean(open)&&safe();$("omni").hidden=!omniOpen;if(omniOpen&&!wasOpen)$("omni").scrollTop=0;$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));}
 function openPage(p,m=null,c=null){if(!safe()&&p!=="settings"&&p!=="today")return;cancelPending();cancelMotion($("content"));const changed=p!==page;page=p;matterId=m;comparisonId=c;ctx.invalidate();omniOpen=false;render();if(changed&&(safe()||p==="settings"))reveal($("content"));$("main").focus();}
 function section(root,title,action){let h=el("div",undefined,"section-title");h.append(el("h2",title));if(action)h.append(action);root.append(h);let panel=el("section",undefined,"panel");root.append(panel);return panel;}
 function row(parent,title,sub,action,avatar){let r=el("div",undefined,"row-item"),body=el("div",undefined,"row-main");if(avatar)r.append(el("div",avatar,"avatar"));body.append(el("h3",title));if(sub)body.append(el("p",sub,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
@@ -84,7 +84,7 @@ const safe=()=>{let s=ctx.snapshot();return !s.locked&&s.mode==="normal";};
 function heading(root,title,subtitle){root.append(el("h1",title));if(subtitle)root.append(el("p",subtitle,"muted"));}
 function selectOne(kind,id){if(grace.active()){say("יש לבטל או לסיים את הפעולה הממתינה תחילה");return false;}let s=ctx.snapshot();if(!ctx.setSelection([{id,kind,workspace:s.workspace}]))return false;return true;}
 function choose(id){
- if(!safe()||busy||grace.active())return;setOmni(true);let s=ctx.snapshot(),r=propose(id,s),out=$("review");out.replaceChildren();
+ if(!safe()||busy||grace.active())return;setOmni(true);let s=ctx.snapshot(),r=propose(id,s),out=$("review");out.replaceChildren();delete out.dataset.mode;
  if(r.type==="blocked"){out.append(el("p","הפעולה אינה זמינה."));return;}
  if(r.type==="select"){
   if(id==="document.compare"||id==="document.extraction"){if(page!=="docs")openPage("docs");setOmni(true);$("review").append(el("p",id==="document.compare"?"בחר שני מסמכים להשוואה.":"בחר גרסת מסמך אחת."));}
@@ -96,7 +96,7 @@ function choose(id){
  if(r.type==="review"){
   if(!ctx.setReview(r))return;
   const data=model.read(key),labels=s.selection.map(x=>[...data.documents,...data.tasks].find(d=>d.id===x.id)?.title??"פריט דמה");
-  out.append(el("h3",id==="document.compare"?"סקירת השוואה":"אישור השלמת משימה"));
+  clearRecovery();out.dataset.mode="confirmation";const title=el("h3",id==="document.compare"?"סקירת השוואה":"אישור השלמת משימה");title.tabIndex=-1;out.append(title);
   labels.forEach((t,i)=>out.append(el("p",(id==="document.compare"?(i===0?"מקור: ":"גרסה חדשה: "):"")+t)));
   const ticket=ctx.ticket(),workspaceKey=key,taskId=r.params.p_resource;const perform=async(userInitiated=true)=>{
    if(busy||!ctx.accepts(ticket)||!ctx.snapshot().review)return;
@@ -111,11 +111,11 @@ function choose(id){
    }catch{if(ctx.accepts(ticket))out.append(el("p","הפעולה לא הושלמה."));}
    finally{busy=false;confirm.disabled=false;}
   };const confirm=btn("אישור וביצוע בדמו",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&!document.hidden&&key===workspaceKey&&ctx.accepts(ticket),run:()=>perform(false)})){sense.emit("commit",{userInitiated:true});showPending();}return;}perform();},"primary");
-  out.append(confirm);confirm.focus();return;
+  out.append(confirm);const panel=$("omni");panel.scrollTop=0;const bounds=panel.getBoundingClientRect();if(bounds.top<0||bounds.top>=innerHeight)panel.scrollIntoView({block:"start",behavior:"instant"});title.focus({preventScroll:true});panel.scrollTop=0;return;
  }
  if(r.type==="step-up-route"){out.append(el("h3","שיתוף מאומת"),el("p","שיתוף חיצוני מצריך אימות מוגבר בצד השרת. לא מתבצע בדמו."));return;}
  const map={"office.today":"today","matter.list":"matters","matter.create":"create","document.list":"docs","document.capture":"inbox","task.list":"tasks","time.open":"time","tools.open":"tools","help.open":"help"};
- if(id==="workspace.switch"){$("workspace").focus();return;}
+ if(id==="workspace.switch"){openWorkspaceChooser();return;}
  if(id==="matter.open"){openPage("matter",s.selection[0]?.id);return;}
  if(id==="document.extraction"){const d=model.read(key).documents.find(x=>x.id===s.selection[0]?.id);if(d){out.append(el("h3","טקסט סינתטי"),...d.clauses.map(c=>el("p",c[2])));}return;}
  if(map[id])openPage(map[id]);
@@ -172,9 +172,34 @@ function renderContent(){
  heading(root,"כלים","פעולות מהירות וסביבות עבודה");let p=section(root,"כלים זמינים בדמו");for(const [a,b] of [["docs","מסמכים והשוואה"],["tasks","משימות"],["time","זמן ומועדים"],["inbox","קליטת מסמכים"],["help","הדרכה"],["settings","הגדרות חוויה"],["history","היסטוריית פעולות"]])row(p,b,"",btn("פתיחה",()=>openPage(a)));p.append(btn("איפוס נתוני דמה במרחב",()=>{cancelPending();rewind.clear(key);model.reset(key);openPage("today");},"quiet"));
 }
 function renderNav(id,filter){let n=$(id);if(!n.classList.contains("palma-glide-nav")){n.classList.add("palma-glide-nav");for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){const b=btn("",()=>{if(!safe())return;if(p!==page)feedback();openPage(p);},"nav-button");b.dataset.page=p;b.append(icon(p),el("span",l));n.append(b);}}for(const b of n.querySelectorAll("button[data-page]")){const p=b.dataset.page;if(p==="today"){b.querySelector("span").textContent=currentRhythm.label;drawCelestial(b.querySelector("svg"),currentRhythm,{size:id==="mobile-nav"?20:21,variant:"nav"});}b.disabled=!safe();if(safe()&&(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs")))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}glide(n,{animate:safe()});}
+const WORKSPACE_NAMES=Object.freeze({personal:"המרחב שלי",firm:"משרד עורכי דין להדגמה — מחלקה מסחרית ושותפים"});
 const protectedLabel=el("span","מידע מוסתר");protectedLabel.id="workspace-protected";protectedLabel.hidden=true;$("workspace-control").append(protectedLabel);
-function render(){previewReveal?.hide();previewReveal=null;const state=ctx.snapshot(),allowed=safe();const selector=$("workspace");if(!allowed){selector.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(!selector.options.length){for(const [v,t] of [["personal","המרחב שלי"],["firm","משרד הדגמה"]]){const option=el("option",t);option.value=v;selector.append(option);}selector.value=key;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").hidden=!allowed;$("workspace").disabled=!allowed;protectedLabel.hidden=allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
-$("workspace").addEventListener("change",()=>{if(!safe())return;cancelPending();sense.stop();key=$("workspace").value;ctx.switchWorkspace(WORKSPACES[key]);openPage("today");feedback();});
+function closeWorkspaceChooser(){
+ const dialog=$("workspace-dialog");if(dialog.open)dialog.close();$("workspace-choices").replaceChildren();$("workspace").setAttribute("aria-expanded","false");
+}
+function chooseWorkspace(next){
+ if(!safe()||!Object.hasOwn(WORKSPACES,next))return;
+ closeWorkspaceChooser();if(next===key)return;
+ cancelPending();sense.stop();key=next;ctx.switchWorkspace(WORKSPACES[key]);openPage("today");feedback();
+}
+function openWorkspaceChooser(){
+ if(!safe()||document.hidden||$("workspace-dialog").open)return;
+ setOmni(false);const choices=$("workspace-choices");choices.replaceChildren();
+ for(const [id,label] of Object.entries(WORKSPACE_NAMES)){
+  const line=el("div",undefined,"workspace-choice"),name=el("div",label,"workspace-name"),action=btn(id===key?"פעיל":"בחירה",()=>chooseWorkspace(id),id===key?"quiet":"primary");
+  name.dir="auto";name.tabIndex=0;name.setAttribute("role","region");name.setAttribute("aria-label","שם מרחב עבודה");action.dataset.workspace=id;action.setAttribute("aria-label",(id===key?"מרחב פעיל: ":"בחירה: ")+label);
+  if(id===key)action.setAttribute("aria-current","true");
+  line.append(name,action);choices.append(line);
+ }
+ $("workspace-dialog").showModal();$("workspace").setAttribute("aria-expanded","true");
+}
+$("workspace").addEventListener("click",()=>{feedback();openWorkspaceChooser();});
+$("workspace-name").addEventListener("click",openWorkspaceChooser);
+$("workspace-name").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openWorkspaceChooser();}});
+$("workspace-close").addEventListener("click",closeWorkspaceChooser);
+$("workspace-dialog").addEventListener("cancel",e=>{e.preventDefault();closeWorkspaceChooser();});
+$("workspace-dialog").addEventListener("close",()=>{if(!$("workspace-dialog").open){$("workspace-choices").replaceChildren();$("workspace").setAttribute("aria-expanded","false");}});
+function render(){previewReveal?.hide();previewReveal=null;closeWorkspaceChooser();const state=ctx.snapshot(),allowed=safe(),name=$("workspace-name");if(!allowed){name.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(name.textContent!==WORKSPACE_NAMES[key]){name.textContent=WORKSPACE_NAMES[key];name.scrollLeft=0;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").disabled=!allowed;name.hidden=!allowed;protectedLabel.hidden=allowed;$("reset").disabled=!allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
 $("settings-toggle").addEventListener("click",()=>{feedback();openPage(page==="settings"?"today":"settings");});
 try{appearance=appearancePreferences(JSON.parse(localStorage.getItem("palma-appearance-v1")??"null"));}catch{}
 function reduceMotion(){return !appearance.motion||matchMedia("(prefers-reduced-motion: reduce)").matches;}
@@ -195,7 +220,7 @@ $("query").addEventListener("input",e=>{if(!safe()){e.target.value="";return;}if
 window.addEventListener("resize",()=>{for(const id of ["desktop-nav","mobile-nav"])glide($(id),{animate:false});});
 document.addEventListener("pointerdown",()=>{if(prefs.sound)tone.prime();},{capture:true});
 document.addEventListener("keydown",()=>{if(prefs.sound)tone.prime();},{capture:true});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelPending();sense.stop();cancelMotion($("content"));hideBrand();previewReveal?.hide();}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){closeWorkspaceChooser();cancelPending();sense.stop();cancelMotion($("content"));hideBrand();previewReveal?.hide();}});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&omniOpen&&$("omni").contains(document.activeElement)){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
 render();
 if(!document.hidden)showBrand();

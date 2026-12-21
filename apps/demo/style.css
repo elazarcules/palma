@@ -41,7 +41,7 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 .compact-header .brand .palma-mark{background:var(--accent)}
 .brand-name{width:78px;height:27px;pointer-events:none;transform:none}
 .compact-header .header-workspace{display:flex;align-items:center;position:relative;flex:0 1 220px;min-width:0;gap:6px}
-.compact-header .header-workspace select{width:100%;min-width:0;min-height:48px;padding:6px 8px;font-size:14px;font-weight:600;background:var(--quiet);border-color:transparent;text-overflow:ellipsis}
+
 .workspace-symbol{display:grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid var(--field);background:var(--soft);color:var(--accent);border-radius:50%}
 .workspace-symbol svg,.icon-control svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .header-workspace[data-kind=firm] .workspace-symbol{border-radius:7px;background:var(--quiet);color:var(--ink)}
@@ -57,7 +57,7 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 .protected-panel p{margin:0 0 8px}
 .palma-settings select{min-width:120px}
 .palma-settings .privacy-actions{display:flex;flex-wrap:wrap;gap:8px}
-@media(max-width:700px){.shell>.rail{display:none}.compact-header{padding:4px 8px;min-height:57px;gap:4px}.compact-header .header-workspace{flex:1 1 auto;gap:4px}.compact-header .header-workspace select{font-size:13px;padding-inline:4px}.workspace-symbol{width:24px;height:24px}.workspace-symbol svg{width:17px;height:17px}.compact-header .header-actions{gap:0}.workspace-layout{padding-top:14px}.demo-note{margin-bottom:12px}}
+@media(max-width:700px){.shell>.rail{display:none}.compact-header{padding:4px 8px;min-height:57px;gap:4px}.compact-header .header-workspace{flex:1 1 auto;gap:4px}.workspace-symbol{width:24px;height:24px}.workspace-symbol svg{width:17px;height:17px}.compact-header .header-actions{gap:0}.workspace-layout{padding-top:14px}.demo-note{margin-bottom:12px}}
 @media(forced-colors:active){.workspace-symbol{border-color:CanvasText}.compact-header .brand .palma-mark{background:CanvasText}}
 
 /* OmniDock: one persistent, labeled trigger; no AI-only glyph. */
@@ -109,3 +109,47 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 @media(max-width:700px){.brand-anchor{width:108px}.brand-name{width:68px;height:23px}.compact-header .brand{padding:0 3px;gap:4px}}
 @media(max-width:700px) and (max-height:500px){.brand-anchor{width:96px}.brand-name{width:60px}}
 @media(forced-colors:active){.display-row input:checked+.display-switch{background:Highlight;border-color:Highlight}.display-switch::before{background:CanvasText}.display-row input:checked+.display-switch::before{background:HighlightText}}
+
+/* Full names: locally scrollable, never ellipsized or wrapped. */
+.compact-header .workspace-picker{display:flex;align-items:center;justify-content:center;gap:2px;flex:0 0 48px;width:48px;height:48px;min-height:48px;padding:0;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.workspace-picker .workspace-chevron{width:12px;height:12px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.header-workspace[data-kind=protected] .workspace-chevron{display:none}
+.workspace-name{flex:1;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;white-space:nowrap;text-overflow:clip;scrollbar-width:thin;scrollbar-color:var(--field) transparent;overscroll-behavior-x:contain;font-size:14px;font-weight:600;line-height:1.6;padding-block:8px;cursor:pointer}
+#workspace-protected{min-width:0;overflow:hidden;text-overflow:clip}
+#workspace-dialog{max-width:calc(100% - 24px);width:540px;max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--opt-functional-border);border-radius:16px;background:var(--elevated);color:var(--ink);padding:18px;box-shadow:var(--shadow)}
+#workspace-dialog::backdrop{background:rgba(0,0,0,.58)}
+.workspace-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.workspace-dialog-head h2{margin:0}
+.workspace-choice{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-block:8px;min-width:0}
+.workspace-choice button{flex:none}
+.workspace-choice .workspace-name{cursor:auto}
+@media(max-width:700px){.workspace-name{font-size:13px}}
+@media(max-width:700px) and (max-height:500px){.compact-header .workspace-picker{flex-basis:48px}}
+
+/* CX-08: brand reclaim + unified workspace chip. Fixed icon anchor, inline contraction only. */
+.brand-anchor{width:48px;max-width:100%;flex:0 0 auto}
+.brand-anchor:has(.brand-name:not([hidden])){width:132px}
+.compact-header .brand{padding:0 7px;gap:6px;justify-content:flex-start}
+.compact-header .brand-name{width:78px;height:24px}
+.compact-header .header-workspace{flex:1 1 auto;background:var(--quiet);border:1px solid var(--line);border-radius:12px;padding-inline:3px 8px;min-height:48px;gap:4px}
+:root:not([data-optical=baseline]) .compact-header .header-workspace{background:linear-gradient(180deg,var(--opt-float-top),var(--opt-float-bottom));box-shadow:inset 0 1px 0 var(--opt-rim)}
+.compact-header .workspace-picker{border:0;background:transparent;flex:0 0 48px}
+.compact-header .workspace-name{min-height:46px;align-content:center}
+#review:has(+.suggestions):not(:empty){margin-top:12px;padding-top:14px}
+#review[data-mode=confirmation]:not(:empty)+.suggestions{display:none}
+#review[data-mode=confirmation] h3{scroll-margin-top:12px}
+#review[data-mode=confirmation] h3:focus{outline:none}
+#review[data-mode=confirmation] .primary{margin-block-start:6px}
+.omni-panel .suggestions button{background:transparent;border-bottom:1px solid var(--line);border-radius:0}
+.omni-panel .suggestions button:last-child{border-bottom:0}
+@media(max-width:700px){.brand-anchor:has(.brand-name:not([hidden])){width:108px}.compact-header .brand{padding:0 8px;gap:4px}.compact-header .brand-name{width:64px;height:22px}.compact-header .header-workspace{padding-inline:0 5px}}
+@media(max-width:700px) and (max-height:500px){.brand-anchor:has(.brand-name:not([hidden])){width:100px}.compact-header .brand-name{width:56px}}
+/* Material polish is confined to controls and navigation, not legal content. */
+:root:not([data-optical=baseline]) .display-settings{background:transparent;border:0;box-shadow:none;padding:0;gap:8px}
+:root:not([data-optical=baseline]) .display-settings .display-row,:root:not([data-optical=baseline]) .display-preview{background:var(--elevated);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:inset 0 1px 0 var(--opt-rim)}
+:root:not([data-optical=baseline]) .display-settings .display-row:last-child{border-bottom:1px solid var(--line)}
+:root:not([data-optical=baseline]) .display-settings .display-row input[type=checkbox]{inset-inline-end:10px}
+:root:not([data-optical=baseline]) .display-row input:checked+.display-switch{background:linear-gradient(180deg,var(--opt-accent-top),var(--opt-accent-bottom));border-color:var(--accent)}
+:root:not([data-optical=baseline]) .display-row input:checked+.display-switch::before{background:#fff}
+@media(max-width:700px){:root:not([data-optical=baseline]) .bottom-nav{border-radius:14px 14px 0 0;border-inline:1px solid var(--line);box-shadow:inset 0 1px 0 var(--opt-rim)}}
+@media(forced-colors:active){.compact-header .header-workspace,:root:not([data-optical=baseline]) .display-settings .display-row,:root:not([data-optical=baseline]) .display-preview{background:Canvas;border-color:CanvasText;box-shadow:none}:root:not([data-optical=baseline]) .display-row input:checked+.display-switch{background:Highlight;border-color:Highlight}:root:not([data-optical=baseline]) .display-row input:checked+.display-switch::before{background:HighlightText}}
