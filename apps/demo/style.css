@@ -153,3 +153,37 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 :root:not([data-optical=baseline]) .display-row input:checked+.display-switch::before{background:#fff}
 @media(max-width:700px){:root:not([data-optical=baseline]) .bottom-nav{border-radius:14px 14px 0 0;border-inline:1px solid var(--line);box-shadow:inset 0 1px 0 var(--opt-rim)}}
 @media(forced-colors:active){.compact-header .header-workspace,:root:not([data-optical=baseline]) .display-settings .display-row,:root:not([data-optical=baseline]) .display-preview{background:Canvas;border-color:CanvasText;box-shadow:none}:root:not([data-optical=baseline]) .display-row input:checked+.display-switch{background:Highlight;border-color:Highlight}:root:not([data-optical=baseline]) .display-row input:checked+.display-switch::before{background:HighlightText}}
+
+/* Adaptive Dock: opt-in mobile pilot, one physical surface with independent functions. */
+@media(max-width:700px){
+ :root[data-dock=adaptive] #adaptive-dock{position:fixed;inset-inline:0;bottom:var(--dock-keyboard,0px);z-index:5;display:flex;flex-direction:column;gap:4px;max-height:calc(var(--dock-available,100dvh) - 8px);padding-inline:6px;pointer-events:none}
+ :root[data-dock=adaptive] #dock-surface{pointer-events:auto;display:flex;flex-direction:column;min-height:0;background:var(--elevated);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:4px 5px calc(4px + env(safe-area-inset-bottom));overflow:hidden}
+ :root[data-dock=adaptive]:not([data-optical=baseline]) #dock-surface{box-shadow:inset 0 1px 0 var(--opt-rim),0 -4px 18px #00000015}
+ #dock-command{display:flex;gap:4px;align-items:center;flex:none;min-height:48px}
+ #dock-command .omni-dock{position:static;display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:48px;background:var(--quiet);color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:14px;box-shadow:none}
+ #dock-command .omni-dock span{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip}
+ #dock-command .omni-dock[aria-expanded=true]{color:var(--accent)}
+ #dock-grip{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;min-width:56px;min-height:48px;background:transparent;border:0;padding:2px;font-size:11px;color:var(--muted);touch-action:none;user-select:none}
+ #dock-grip svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ #dock-grip[aria-expanded=true] svg{transform:rotate(180deg)}
+ #dock-navigation{flex:none;border-top:1px solid var(--line)}
+ :root[data-dock=adaptive] #mobile-nav{position:relative;inset:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;z-index:auto}
+ :root[data-dock=adaptive] #mobile-nav .nav-button{min-height:56px;gap:4px;font-size:12px;background:transparent}
+ :root[data-dock=adaptive] #mobile-nav .palma-glide-marker{background:transparent}
+ :root[data-dock=adaptive] #mobile-nav .palma-glide-marker::after{inset:4px auto auto 50%;width:40px;height:29px;transform:translateX(-50%);border-radius:18px;background:var(--soft)}
+ #dock-shelf,#dock-focus{min-height:0;overflow:auto;overscroll-behavior:contain}
+ #dock-focus:has(.omni-panel[hidden]){display:none}
+ #dock-shelf{padding:9px 6px}
+ #dock-shelf h2{font-size:14px;margin:0 0 8px}
+ .dock-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .dock-quick-grid button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-height:64px;min-width:0;padding:6px;font-size:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+ .dock-quick-grid svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ #dock-focus .omni-panel{position:static;max-height:none;overflow:visible;background:transparent;border:0;box-shadow:none;padding:10px 6px;border-radius:0}
+ #dock-focus .omni-heading{display:none}
+ #dock-accessory{pointer-events:auto;flex:none}
+ #dock-accessory:has(.palma-recovery[hidden]){display:none}
+ #dock-accessory .palma-recovery{position:static;max-width:none;margin:0;box-shadow:none;padding:8px;border-radius:12px}
+ :root[data-dock=adaptive] .workspace-layout,:root[data-dock=adaptive]:has(.palma-recovery:not([hidden])) .workspace-layout{padding-block-end:var(--dock-reserve,128px)}
+ :root[data-dock=adaptive]{scroll-padding-bottom:var(--dock-reserve,128px)}
+}
+@media(forced-colors:active){#dock-surface,#dock-command .omni-dock,.dock-quick-grid button{background:Canvas;color:CanvasText;border-color:CanvasText}#dock-grip svg{stroke:CanvasText}}

@@ -226,6 +226,23 @@ try{
  await top();
  await scrollNav.close();
  assert.deepEqual(errors,[]);
+ // Adaptive Dock opt-in, same controls, fixed anchor, pointer cancellation, privacy.
+ const dp=await browser.newPage({viewport:{width:320,height:740},isMobile:true,hasTouch:true,colorScheme:"dark"});
+ dp.on("pageerror",e=>errors.push(e.message));await dp.goto("http://127.0.0.1:4173/");
+ await dp.locator("#settings-toggle").click();await dp.getByRole("checkbox",{name:"סרגל אדפטיבי (ניסוי)"}).check();
+ assert.equal(await dp.locator("html").getAttribute("data-dock"),"adaptive");
+ await dp.locator('#mobile-nav [data-page="today"]').click();const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
+ await dp.locator("#dock-grip").click();assert.equal(await dp.locator("#dock-shelf").isVisible(),true);
+ const anchorAfter=await dp.locator("#mobile-nav").boundingBox();assert.ok(Math.abs(anchorBefore.y-anchorAfter.y)<1);
+ await dp.keyboard.press("Escape");assert.equal(await dp.locator("#dock-shelf").isVisible(),false);
+ const gripBox=await dp.locator("#dock-grip").boundingBox(),gx=gripBox.x+gripBox.width/2,gy=gripBox.y+gripBox.height/2;
+ await dp.mouse.move(gx,gy);await dp.mouse.down();await dp.mouse.move(gx,gy-80,{steps:6});await dp.mouse.up();
+ assert.equal(await dp.locator("#dock-shelf").isVisible(),true);
+ await dp.locator("#omni-toggle").click();assert.equal(await dp.locator("#dock-shelf").isVisible(),false);assert.equal(await dp.locator("#omni").isVisible(),true);
+ await dp.locator("#omni-toggle").click();await dp.locator("#settings-toggle").click();
+ await dp.locator("#privacy").click();assert.equal(await dp.locator("#dock-grip").isDisabled(),true);assert.equal(await dp.locator("#dock-shelf").innerText(),"");
+ assert.equal(await dp.locator("#omni").isVisible(),false);
+ await dp.close();assert.deepEqual(errors,[]);
  // A stale root module/CSS graph must never be requested by the new entry.
  const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
  const requests=[];
