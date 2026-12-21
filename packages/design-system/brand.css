@@ -3,5 +3,5 @@
 .palma-wordmark:lang(en){mask-image:url("./wordmark-en.svg");-webkit-mask-image:url("./wordmark-en.svg")}
 .palma-brand-preview{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;overflow:hidden;isolation:isolate;color:var(--brand-ink)}
 .brand-preview-mark{width:24px;height:24px;flex:none;background:var(--accent);mask:url("./mark-24.svg") center/contain no-repeat;-webkit-mask:url("./mark-24.svg") center/contain no-repeat}
-.palma-brand-preview .palma-wordmark{width:76px;height:25px}
+.palma-brand-preview .palma-wordmark{width:64px;height:23px}
 @media(forced-colors:active){.palma-wordmark,.brand-preview-mark{forced-color-adjust:none;background:CanvasText}}
