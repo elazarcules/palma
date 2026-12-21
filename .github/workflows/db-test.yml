@@ -38,6 +38,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/rewind.sql
       - name: Run matter intake SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/matter-intake.sql
+      - name: Run manual deadline SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/matter-deadlines.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -45,6 +47,8 @@ jobs:
         run: node tests/connected-http.mjs
       - name: Run client intake HTTP smoke
         run: node tests/intake-http.mjs
+      - name: Run manual deadline HTTP smoke
+        run: node tests/deadlines-http.mjs
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
