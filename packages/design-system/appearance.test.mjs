@@ -22,7 +22,7 @@ test("bounded brand reveal, replay, RTL/LTR and reduced motion",()=>{
 test("coupled geometry collapses during the wordmark exit and cancels both timers on replay",()=>{
  let jobs=new Map(),seq=0,reduce=false;
  const name={hidden:true,dataset:{},getAnimations:()=>[],animate:()=>{}};
- const r=createBrandReveal(name,{coupled:true,reduced:()=>reduce,schedule:(f,ms)=>{jobs.set(++seq,{f,ms});return seq;},unschedule:id=>jobs.delete(id)});
+ const r=createBrandReveal(name,{coupled:true,rtl:()=>true,reduced:()=>reduce,schedule:(f,ms)=>{jobs.set(++seq,{f,ms});return seq;},unschedule:id=>jobs.delete(id)});
  r.show();assert.equal(name.dataset.geometry,"open");assert.deepEqual([...jobs.values()].map(x=>x.ms),[999,1350]);
  const [k,v]=[...jobs][0];jobs.delete(k);v.f();assert.equal(name.hidden,false);assert.equal(name.dataset.geometry,"closed");
  r.show();assert.equal(name.dataset.geometry,"open");assert.equal(jobs.size,2);
