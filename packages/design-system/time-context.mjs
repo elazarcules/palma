@@ -43,7 +43,7 @@ export function evaluateDraft(draft,context={}){
    if(n===start)continue;
    const w={start:n-bufferBefore,end:n+duration+bufferAfter};if(!busy.some(b=>overlaps(w,b)))alternatives.push(n);
   }
-  alternatives.sort((a,b)=>Math.abs(a-start)-Math.abs(b-start)||a-b);
+  alternatives.sort((a,b)=>Math.abs(a-start)-Math.abs(b-start)||b-a);
  }
  return {issues,alternatives:alternatives.slice(0,3).map(clockLabel),canPreview:!issues.some(x=>x.severity==="block"),date,occupancyChecked:known,window};
 }
