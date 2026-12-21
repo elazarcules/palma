@@ -58,3 +58,46 @@ export function createElasticReveal(node,{reduced=()=>false,allowed=()=>true}={}
  function dispose(){stop({reset:true});node.removeEventListener("pointerdown",interrupt);node.removeEventListener("touchstart",interrupt);node.removeEventListener("wheel",interrupt);node.removeEventListener("keydown",key);}
  return {play,stop,dispose};
 }
+
+/** Normalize modern native scrollLeft (RTL negative), including Safari bounce. */
+export function edgeState(scrollLeft,scrollWidth,clientWidth,rtl=false){
+ const distance=Math.max(0,scrollWidth-clientWidth),offset=clamp((rtl?-1:1)*scrollLeft,0,distance);
+ const start=offset>2,end=distance-offset>2;
+ return {overflow:distance>2,left:rtl?end:start,right:rtl?start:end,offset,distance};
+}
+/** Static discoverability is independent of optional one-shot motion. */
+export function createEdgeReveal(node,{actionsHost=null,allowed=()=>true,onInteract=()=>{}}={}){
+ const doc=node.ownerDocument,win=doc.defaultView,wrap=doc.createElement("div");wrap.className="palma-edge";node.before(wrap);wrap.append(node);
+ let frame=null,disposed=false,actions=null,full=null,left=null,right=null,toggle=null;
+ const state=()=>edgeState(node.scrollLeft,node.scrollWidth,node.clientWidth,win.getComputedStyle(node).direction==="rtl");
+ const move=direction=>{onInteract();const st=state();if(!allowed()||!st[direction])return;node.scrollBy({left:(direction==="left"?-1:1)*Math.max(24,node.clientWidth-24),behavior:"instant"});schedule();};
+ const key=e=>{if(e.target!==node||e.altKey||e.ctrlKey||e.metaKey||!allowed())return;const st=state();if(!st.overflow)return;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();move(e.key==="ArrowLeft"?"left":"right");}
+  else if(e.key==="Home"||e.key==="End"){e.preventDefault();onInteract();node.scrollLeft=e.key==="Home"?0:(win.getComputedStyle(node).direction==="rtl"?-1:1)*st.distance;schedule();}
+ };
+ function update(){
+  frame=null;if(disposed)return;const visible=allowed()&&!node.hidden&&node.isConnected&&node.clientWidth>0,st=visible?state():{overflow:false,left:false,right:false};
+  wrap.toggleAttribute("data-edge-ready",visible);
+  wrap.toggleAttribute("data-edge-left",st.left);wrap.toggleAttribute("data-edge-right",st.right);
+  if(actions){actions.hidden=!st.overflow;left.setAttribute("aria-disabled",String(!st.left));right.setAttribute("aria-disabled",String(!st.right));
+   if(!st.overflow){full.hidden=true;full.textContent="";toggle.setAttribute("aria-expanded","false");}
+   else if(!full.hidden)full.textContent=node.textContent;
+  }
+ }
+ function schedule(){if(!disposed&&frame===null)frame=win.requestAnimationFrame(update);}
+ if(actionsHost){
+  actions=doc.createElement("div");actions.className="palma-edge-actions";actions.hidden=true;
+  full=doc.createElement("p");full.className="palma-edge-full";full.dir="auto";full.hidden=true;
+  function button(text,label,fn){const b=doc.createElement("button");b.type="button";b.className="quiet";b.textContent=text;b.setAttribute("aria-label",label);b.addEventListener("click",fn);return b;}
+  right=button("›","גלילה ימינה",()=>move("right"));left=button("‹","גלילה שמאלה",()=>move("left"));
+  toggle=button("שם מלא","הצגת השם המלא",()=>{if(!allowed())return;onInteract();full.hidden=!full.hidden;full.textContent=full.hidden?"":node.textContent;toggle.setAttribute("aria-expanded",String(!full.hidden));toggle.setAttribute("aria-label",full.hidden?"הצגת השם המלא":"הסתרת השם המלא");});
+  toggle.dataset.edgeFull="";toggle.setAttribute("aria-expanded","false");actions.append(right,left,toggle);actionsHost.append(actions,full);
+ }
+ node.addEventListener("scroll",schedule,{passive:true});node.addEventListener("keydown",key);
+ const resize=new win.ResizeObserver(schedule);resize.observe(node);
+ const mutation=new win.MutationObserver(schedule);mutation.observe(node,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:["dir","hidden"]});
+ const direction=new win.MutationObserver(schedule);direction.observe(doc.documentElement,{attributes:true,attributeFilter:["dir","lang"]});
+ doc.fonts?.ready.then(schedule);schedule();
+ function dispose(){disposed=true;if(frame!==null)win.cancelAnimationFrame(frame);resize.disconnect();mutation.disconnect();direction.disconnect();node.removeEventListener("scroll",schedule);node.removeEventListener("keydown",key);actions?.remove();full?.remove();wrap.replaceWith(node);}
+ return {refresh:schedule,dispose};
+}
