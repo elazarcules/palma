@@ -77,7 +77,16 @@ function history(root){
 }
 
 function setOmni(open){const wasOpen=omniOpen;omniOpen=Boolean(open)&&safe();$("omni").hidden=!omniOpen;if(omniOpen&&!wasOpen)$("omni").scrollTop=0;$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));}
-function openPage(p,m=null,c=null){if(!safe()&&p!=="settings"&&p!=="today")return;cancelPending();cancelMotion($("content"));const changed=p!==page;page=p;matterId=m;comparisonId=c;ctx.invalidate();omniOpen=false;render();if(changed&&(safe()||p==="settings"))reveal($("content"));$("main").focus();}
+// Explicit route navigation starts at the top; ordinary in-page rerenders retain position.
+function openPage(p,m=null,c=null){
+ if(!safe()&&p!=="settings"&&p!=="today")return;
+ cancelPending();cancelMotion($("content"));
+ const changed=p!==page;page=p;matterId=m;comparisonId=c;ctx.invalidate();omniOpen=false;
+ render();
+ $("main").focus({preventScroll:true});
+ window.scrollTo({top:0,left:0,behavior:"instant"});
+ if(changed&&(safe()||p==="settings"))reveal($("content"));
+}
 function section(root,title,action){let h=el("div",undefined,"section-title");h.append(el("h2",title));if(action)h.append(action);root.append(h);let panel=el("section",undefined,"panel");root.append(panel);return panel;}
 function row(parent,title,sub,action,avatar){let r=el("div",undefined,"row-item"),body=el("div",undefined,"row-main");if(avatar)r.append(el("div",avatar,"avatar"));body.append(el("h3",title));if(sub)body.append(el("p",sub,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
 const safe=()=>{let s=ctx.snapshot();return !s.locked&&s.mode==="normal";};

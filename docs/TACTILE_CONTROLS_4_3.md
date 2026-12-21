@@ -20,3 +20,6 @@ Reuse Palma Sense (existing independent haptics/sound toggles; sound off), no ex
 Stars indicate interest only; not active users/install base. Vendor usage claims are self-reported. Prices may change. 
 ## Delivery gates
 4.3.4a gesture/Peek Lens synthetic lab and cancel state machine; 4.3.4b wheel/time/stepper and exact input prototype compare CSS scroll snap vs isolated Ionic vs Embla; 4.3.4c snap sheets, segmented, range and reorder (only after a11y); 4.3.5 optical/physics benchmark and privacy audit; 4.4 offline/update/clipboard boundaries; 4.5 native controls/haptics adapters. Candidate selection only after actual mobile/desktop tests, reduced motion, RTL, keyboard/AT, privacy and legal-date correctness, 60/120 Hz traces and bundle budget. P75 INP <=200ms, LCP <=2.5s, CLS <=.1; target no regression vs existing baseline; no claim of measured improvement. Keep code paths replaceable and vendor-neutral.
+
+## PHYS-06 Expandable Palma Dock (research proposal)
+See [Expandable Dock Research](EXPANDABLE_DOCK_RESEARCH.md) for Commit code audit, evidence, one-surface OmniDock/navigation concept, gesture/scroll contracts and evaluation plan. No runtime gesture change until design approval.
