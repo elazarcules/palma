@@ -1,9 +1,9 @@
-import {createElasticReveal} from "./packages/design-system/elastic-reveal.mjs";
+import {createElasticReveal,createEdgeReveal} from "./packages/design-system/elastic-reveal.mjs";
 import {bindDockGrip} from "./packages/design-system/dock.mjs";
 import {appearancePreferences,createBrandReveal} from "./packages/design-system/appearance.mjs";
 import {createMosaic} from "./packages/design-system/privacy.mjs";
 import {rhythm,drawCelestial} from "./packages/design-system/rhythm.mjs";
-import {glide,reveal,cancelMotion} from "./packages/design-system/flow.mjs";
+import {glide,reveal,cancelMotion,motionControl} from "./packages/design-system/flow.mjs";
 import {createSense,createWebTone,experiencePreferences} from "./packages/design-system/sense.mjs";
 import {createRewind,createGrace,ACTIONS} from "./packages/design-system/rewind.mjs";
 import {createContext} from "./packages/omnisurface/context.mjs";
@@ -50,9 +50,9 @@ function settings(root){
  const display=section(root,"תצוגה וממשק");display.classList.add("palma-settings","display-settings");
  const panel=section(root,"קול ומגע");panel.classList.add("palma-settings");
  function selectPref(label,values,value,change){const l=el("label",label),select=el("select");select.setAttribute("aria-label",label);for(const [v,t] of values){const o=el("option",t);o.value=v;select.append(o);}select.value=String(value);select.addEventListener("change",()=>{change(select.value);configure();});l.append(select);panel.append(l);}
- function check(label,name){const l=el("label"),c=el("input");c.type="checkbox";c.checked=prefs[name];c.addEventListener("change",()=>{prefs[name]=c.checked;configure();if(name==="sound"&&c.checked)tone.prime();});l.append(c,el("span",label));panel.append(l);}
+ function check(label,name){const l=el("label"),c=el("input");c.type="checkbox";c.checked=prefs[name];c.addEventListener("change",()=>{prefs[name]=c.checked;configure();if(name==="sound"&&c.checked)tone.prime();});l.append(motionControl(c,name==="haptics"||name==="sound"?"switch":"checkbox"),el("span",label));panel.append(l);}
  const themeLabel=el("label",undefined,"display-row"),themeSelect=el("select");themeLabel.append(el("span","ערכת נושא"));themeSelect.setAttribute("aria-label","ערכת נושא");for(const [v,t] of [["system","אוטומטי"],["light","יום"],["dark","לילה"]]){const o=el("option",t);o.value=v;themeSelect.append(o);}themeSelect.value=themeChoice;themeSelect.addEventListener("change",()=>{themeChoice=themeSelect.value;applyTheme();});themeLabel.append(themeSelect);display.append(themeLabel);
- function appearanceToggle(label,name){const l=el("label",undefined,"display-row"),c=el("input");c.type="checkbox";c.checked=appearance[name];l.append(el("span",label),c,el("span",undefined,"display-switch"));l.lastChild.setAttribute("aria-hidden","true");c.addEventListener("change",()=>{appearance[name]=c.checked;applyAppearance();if(name==="dynamicLogo"||name==="motion"){hideBrand();previewReveal?.hide();workspaceReveal.stop({reset:true});clearChooserReveals();}});display.append(l);}
+ function appearanceToggle(label,name){const l=el("label",undefined,"display-row"),c=el("input");c.type="checkbox";c.checked=appearance[name];l.append(el("span",label),motionControl(c,"switch"));c.addEventListener("change",()=>{appearance[name]=c.checked;applyAppearance();if(name==="dynamicLogo"||name==="motion"){hideBrand();previewReveal?.hide();workspaceReveal.stop({reset:true});clearChooserReveals();}});display.append(l);}
  appearanceToggle("מראה וחומר","material");
  appearanceToggle("לוגו דינמי","dynamicLogo");
  const previewRow=el("div",undefined,"display-preview"),preview=btn("",()=>previewReveal?.show({animate:appearance.dynamicLogo}),"palma-brand-preview palma-optical-float");preview.setAttribute("aria-label","הדגמת הלוגו");const previewMark=el("span",undefined,"brand-preview-mark"),previewName=el("span",undefined,"palma-wordmark");previewMark.setAttribute("aria-hidden","true");previewName.setAttribute("aria-hidden","true");previewName.hidden=true;preview.append(previewMark,previewName);previewReveal=createBrandReveal(previewName,{reduced:reduceMotion});previewRow.append(el("p","לחיצה להצגת הלוגוטייפ","muted"),preview);display.append(previewRow);
@@ -145,7 +145,7 @@ function selectionChanged(id,input){if(grace.active())cancelPending();
 }
 function docsList(root,items){
  const p=section(root,"גרסאות מסמכים");
- for(const d of items){let r=el("div",undefined,"row-item"),label=el("label",undefined,"doc-choice"),input=el("input");input.type="checkbox";input.checked=ctx.snapshot().selection.some(x=>x.id===d.id);input.addEventListener("change",()=>selectionChanged(d.id,input));label.append(input,el("span",d.title));r.append(label,el("span","V"+d.version,"pill"));p.append(r);}
+ for(const d of items){let r=el("div",undefined,"row-item"),label=el("label",undefined,"doc-choice"),input=el("input");input.type="checkbox";input.checked=ctx.snapshot().selection.some(x=>x.id===d.id);input.addEventListener("change",()=>selectionChanged(d.id,input));label.append(motionControl(input,"checkbox"),el("span",d.title));r.append(label,el("span","V"+d.version,"pill"));p.append(r);}
  const compare=btn("השווה את הנבחרים",()=>choose("document.compare"),"primary");compare.id="compare-selected";compare.disabled=ctx.snapshot().selection.length!==2;p.append(compare);
 }
 function taskList(root,items){
@@ -184,12 +184,14 @@ function renderContent(){
 }
 function renderNav(id,filter){let n=$(id);if(!n.classList.contains("palma-glide-nav")){n.classList.add("palma-glide-nav");for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){const b=btn("",()=>{if(!safe())return;if(p!==page)feedback();openPage(p);},"nav-button");b.dataset.page=p;b.append(icon(p),el("span",l));n.append(b);}}for(const b of n.querySelectorAll("button[data-page]")){const p=b.dataset.page;if(p==="today"){b.querySelector("span").textContent=currentRhythm.label;drawCelestial(b.querySelector("svg"),currentRhythm,{size:id==="mobile-nav"?20:21,variant:"nav"});}b.disabled=!safe();if(safe()&&(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs")))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}glide(n,{animate:safe()});}
 const workspaceReveal=createElasticReveal($("workspace-name"),{reduced:reduceMotion,allowed:()=>safe()&&!document.hidden});
-let chooserReveals=[];
+const workspaceEdge=createEdgeReveal($("workspace-name"),{allowed:()=>safe()&&!document.hidden,onInteract:()=>workspaceReveal.stop()});
+let chooserReveals=[],chooserEdges=[];
+function clearChooserEdges(){for(const e of chooserEdges)e.dispose();chooserEdges=[];}
 function clearChooserReveals(){for(const r of chooserReveals)r.dispose();chooserReveals=[];}
 const WORKSPACE_NAMES=Object.freeze({personal:"המרחב שלי",firm:"משרד עורכי דין להדגמה — מחלקה מסחרית ושותפים"});
 const protectedLabel=el("span","מידע מוסתר");protectedLabel.id="workspace-protected";protectedLabel.hidden=true;$("workspace-control").append(protectedLabel);
 function closeWorkspaceChooser(){
- const dialog=$("workspace-dialog");clearChooserReveals();if(dialog.open)dialog.close();$("workspace-choices").replaceChildren();$("workspace").setAttribute("aria-expanded","false");
+ const dialog=$("workspace-dialog");clearChooserReveals();clearChooserEdges();if(dialog.open)dialog.close();$("workspace-choices").replaceChildren();$("workspace").setAttribute("aria-expanded","false");
 }
 function chooseWorkspace(next){
  if(!safe()||!Object.hasOwn(WORKSPACES,next))return;
@@ -198,7 +200,7 @@ function chooseWorkspace(next){
 }
 function openWorkspaceChooser(){
  if(!safe()||document.hidden||$("workspace-dialog").open)return;
- workspaceReveal.stop({reset:true});setOmni(false);clearChooserReveals();const choices=$("workspace-choices");choices.replaceChildren();
+ workspaceReveal.stop({reset:true});setOmni(false);clearChooserReveals();clearChooserEdges();const choices=$("workspace-choices");choices.replaceChildren();
  for(const [id,label] of Object.entries(WORKSPACE_NAMES)){
   const line=el("div",undefined,"workspace-choice"),name=el("div",label,"workspace-name"),action=btn(id===key?"פעיל":"בחירה",()=>chooseWorkspace(id),id===key?"quiet":"primary");
   name.dir="auto";name.tabIndex=0;name.setAttribute("role","region");name.setAttribute("aria-label","שם מרחב עבודה");action.dataset.workspace=id;action.setAttribute("aria-label",(id===key?"מרחב פעיל: ":"בחירה: ")+label);
@@ -206,15 +208,20 @@ function openWorkspaceChooser(){
   line.append(name,action);choices.append(line);
  }
  $("workspace-dialog").showModal();$("workspace").setAttribute("aria-expanded","true");
- for(const name of choices.querySelectorAll(".workspace-name")){const r=createElasticReveal(name,{reduced:reduceMotion,allowed:()=>safe()&&!document.hidden&&$("workspace-dialog").open});chooserReveals.push(r);r.play();}
+ for(const name of choices.querySelectorAll(".workspace-name")){const r=createElasticReveal(name,{reduced:reduceMotion,allowed:()=>safe()&&!document.hidden&&$("workspace-dialog").open});chooserReveals.push(r);chooserEdges.push(createEdgeReveal(name,{actionsHost:name.parentElement,allowed:()=>safe()&&!document.hidden&&$("workspace-dialog").open,onInteract:()=>r.stop()}));r.play();}
 }
 $("workspace").addEventListener("click",()=>{feedback();openWorkspaceChooser();});
-$("workspace-name").addEventListener("click",openWorkspaceChooser);
+let workspacePointer=null,workspaceDrag=false;
+$("workspace-name").addEventListener("pointerdown",e=>{workspacePointer={id:e.pointerId,x:e.clientX,y:e.clientY};workspaceDrag=false;});
+$("workspace-name").addEventListener("pointermove",e=>{if(workspacePointer?.id===e.pointerId&&Math.hypot(e.clientX-workspacePointer.x,e.clientY-workspacePointer.y)>8)workspaceDrag=true;});
+$("workspace-name").addEventListener("pointercancel",()=>{workspaceDrag=true;workspacePointer=null;});
+$("workspace-name").addEventListener("pointerup",()=>{workspacePointer=null;});
+$("workspace-name").addEventListener("click",e=>{if(e.detail!==0&&workspaceDrag){workspaceDrag=false;return;}openWorkspaceChooser();});
 $("workspace-name").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openWorkspaceChooser();}});
 $("workspace-close").addEventListener("click",closeWorkspaceChooser);
 $("workspace-dialog").addEventListener("cancel",e=>{e.preventDefault();closeWorkspaceChooser();});
-$("workspace-dialog").addEventListener("close",()=>{if(!$("workspace-dialog").open){clearChooserReveals();$("workspace-choices").replaceChildren();$("workspace").setAttribute("aria-expanded","false");}});
-function render(){closeFocusReview({invalidate:false,restore:false});cancelDockDrag();closeShelf();previewReveal?.hide();previewReveal=null;closeWorkspaceChooser();const state=ctx.snapshot(),allowed=safe(),name=$("workspace-name"),changed=allowed&&name.textContent!==WORKSPACE_NAMES[key];if(!allowed){workspaceReveal.stop({reset:true});name.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(name.textContent!==WORKSPACE_NAMES[key]){name.textContent=WORKSPACE_NAMES[key];name.scrollLeft=0;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").disabled=!allowed;name.hidden=!allowed;if(changed)workspaceReveal.play({delay:$("brand-name").hidden?350:1500});protectedLabel.hidden=allowed;$("reset").disabled=!allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
+$("workspace-dialog").addEventListener("close",()=>{if(!$("workspace-dialog").open){clearChooserReveals();clearChooserEdges();$("workspace-choices").replaceChildren();$("workspace").setAttribute("aria-expanded","false");}});
+function render(){closeFocusReview({invalidate:false,restore:false});cancelDockDrag();closeShelf();previewReveal?.hide();previewReveal=null;closeWorkspaceChooser();const state=ctx.snapshot(),allowed=safe(),name=$("workspace-name"),changed=allowed&&name.textContent!==WORKSPACE_NAMES[key];if(!allowed){workspaceReveal.stop({reset:true});name.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(name.textContent!==WORKSPACE_NAMES[key]){name.textContent=WORKSPACE_NAMES[key];name.scrollLeft=0;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").disabled=!allowed;name.hidden=!allowed;workspaceEdge.refresh();if(changed)workspaceReveal.play({delay:$("brand-name").hidden?350:1500});protectedLabel.hidden=allowed;$("reset").disabled=!allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
 // A native modal provides focus containment and disables background pointer/keyboard interaction.
 let reviewOrigin=null;
 function openFocusReview(title,origin){
