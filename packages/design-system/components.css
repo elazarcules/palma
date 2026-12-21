@@ -73,3 +73,18 @@ button.quiet{background:transparent;border-color:transparent;color:var(--accent)
 .palma-edge-actions[hidden],.palma-edge-full[hidden]{display:none!important}
 @media(hover:none) and (pointer:coarse){.palma-edge[data-edge-ready]>.workspace-name{scrollbar-width:none}.palma-edge[data-edge-ready]>.workspace-name::-webkit-scrollbar{display:none}}
 @media(forced-colors:active){.palma-edge>.workspace-name{mask-image:none!important;scrollbar-width:auto!important;scrollbar-color:auto!important}.palma-edge::before,.palma-edge::after{border-color:CanvasText}.palma-edge[data-edge-ready]>.workspace-name::-webkit-scrollbar{display:initial}}
+
+/* MOT-05/07/13/16: immediate semantic state and stable geometry. */
+input:not([type=checkbox]):not([type=radio]),select,textarea{transition:border-color var(--palma-feedback) var(--palma-motion-state),background-color var(--palma-feedback) var(--palma-motion-state)}
+input:not([type=checkbox]):not([type=radio]):focus,select:focus,textarea:focus{border-color:var(--focus)}
+input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true]{border-color:var(--remove)}
+.palma-select-row{border-radius:var(--palma-radius);transition:background-color var(--palma-feedback) var(--palma-motion-state)}
+.palma-select-row:has(input:checked){background:var(--soft)}
+.palma-select-row:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.palma-result{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.palma-result>svg{width:20px;height:20px;flex:none;margin-block-start:3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.palma-result[data-outcome=success]>svg{color:var(--add)}
+.palma-result[data-outcome=error]{color:var(--remove)}
+.palma-result[data-outcome=pending]>svg{color:var(--muted)}
+button[aria-busy=true]{cursor:progress}
+@media(forced-colors:active){.palma-select-row:has(input:checked){outline:1px solid Highlight}.palma-result[data-outcome]>.palma-result-icon{color:CanvasText}}
