@@ -31,3 +31,6 @@ See [Palma Tactile Controls](TACTILE_CONTROLS_4_3.md) for the requested research
 
 ## Brand and appearance refinement
 See [Brand and Appearance 4.3](BRAND_APPEARANCE_4_3.md) for the default opaque materials, user-visible display settings, custom bilingual SVG wordmarks and contained reveal.
+
+## Motion & Physics — component-wide design extension
+[Motion & Physics component contract](MOTION_PHYSICS_COMPONENTS.md) adds CX-11 Edge Reveal and MOT-01–24 to the 4.3.4/4.3.5 design backlog. Preserve CX-10, Sense, security and the existing delivery gates. P0 shared animated switch/checkbox/radio and accessible overflow cues; P1 component coverage; P2 passive-breath experiment only. Proposed design values, not runtime delivery or production acceptance.
