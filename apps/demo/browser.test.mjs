@@ -365,6 +365,30 @@ try{
   check.remove();radioRoot.remove();return result;
  });
  assert.deepEqual(sample,{mixed:"1",radio:"1"});await motionPage.close();assert.deepEqual(errors,[]);
+
+ // P1 local recipe, semantic immediate opening and interruption.
+ const surfaces=await browser.newPage({viewport:{width:390,height:740},reducedMotion:"no-preference"});
+ surfaces.on("pageerror",e=>errors.push(e.message));await surfaces.goto("http://127.0.0.1:4173/");
+ await surfaces.locator('html[data-boot="ready"]').waitFor();
+ const result=await surfaces.evaluate(async()=>{
+  const release=document.documentElement.dataset.release;
+  const {motionEnter,cancelEnter}=await import("/releases/"+release+"/packages/design-system/flow.mjs");
+  const e=document.createElement("div");e.textContent="synthetic sample";document.body.append(e);
+  const a=motionEnter(e,"surface");const duration=a?.effect.getTiming().duration,initial=Number(getComputedStyle(e).opacity);
+  const b=motionEnter(e,"notice");const cancelled=a.playState==="idle";cancelEnter(e);
+  const settled=getComputedStyle(e).opacity;
+  e.hidden=true;const hidden=motionEnter(e,"context")===null;e.remove();
+  return {duration,initial,cancelled,settled,hidden,second:!!b};
+ });
+ assert.equal(result.duration,280);assert.ok(result.initial<1);assert.ok(result.cancelled);assert.equal(result.settled,"1");assert.ok(result.hidden&&result.second);
+ const dialog=surfaces.locator("#workspace-dialog");
+ await surfaces.locator("#workspace").click();assert.equal(await dialog.evaluate(e=>e.open),true);
+ await surfaces.keyboard.press("Escape");assert.equal(await dialog.evaluate(e=>e.open),false);
+ await surfaces.locator("#omni-toggle").click();assert.equal(await surfaces.locator("#query").evaluate(e=>document.activeElement===e),true);
+ await surfaces.keyboard.press("Escape");assert.equal(await surfaces.locator("#omni").isVisible(),false);
+ await surfaces.emulateMedia({reducedMotion:"reduce"});
+ await surfaces.locator("#workspace").click();assert.equal(await dialog.evaluate(e=>e.getAnimations().length),0);
+ await surfaces.keyboard.press("Escape");await surfaces.close();assert.deepEqual(errors,[]);
  // A stale root module/CSS graph must never be requested by the new entry.
  const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
  const requests=[];

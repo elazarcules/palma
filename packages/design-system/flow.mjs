@@ -13,7 +13,7 @@ export function glide(nav,{animate=true}={}){
  mark.getAnimations?.().forEach(a=>a.cancel());mark.hidden=false;const x=target.left-base.left,y=target.top-base.top;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
  if(animate&&!reduced()&&prev?.width&&mark.animate){const dx=prev.left-base.left,dy=prev.top-base.top;mark.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});}
 }
-export function reveal(root,{animate=true}={}){root.getAnimations?.().forEach(a=>a.cancel());if(animate&&!reduced()&&root.animate)root.animate([{opacity:.86,transform:"translateY(2px)"},{opacity:1,transform:"none"}],{duration:140,easing:"ease-out"});}
+export function reveal(root,{animate=true}={}){return motionEnter(root,"page",{animate});}
 export function cancelMotion(root){root.getAnimations?.({subtree:true}).forEach(a=>a.cancel());}
 
 /** Enhance an existing native input. Must be placed inside its original label. */
@@ -30,4 +30,24 @@ export function motionControl(input,kind=input.type){
   }visual.append(svg);
  }
  root.append(input,visual);return root;
+}
+
+/* P1 local entrance recipes. No exit snapshots, delayed focus or delayed content. */
+export const FLOW_RECIPES=Object.freeze(Object.fromEntries(Object.entries({
+ page:{token:"--palma-feedback",ms:140,offset:2},
+ menu:{token:"--palma-menu-motion",ms:180,offset:4},
+ context:{token:"--palma-context-motion",ms:240,offset:4},
+ surface:{token:"--palma-panel",ms:280,offset:6},
+ notice:{token:"--palma-menu-motion",ms:180,offset:2},
+ result:{token:"--palma-feedback",ms:140,offset:0}
+}).map(([name,r])=>[name,Object.freeze(r)])));
+const localMotion=new WeakMap();
+export function cancelEnter(node){const a=localMotion.get(node);if(a){localMotion.delete(node);a.cancel();}}
+export function motionEnter(node,kind="context",{animate=true}={}){
+ cancelEnter(node);
+ const recipe=FLOW_RECIPES[kind],doc=node.ownerDocument,win=doc?.defaultView;
+ if(!recipe||!animate||!node.isConnected||doc.hidden||node.closest("[hidden]")||!node.getClientRects().length||!node.animate||!win||doc.documentElement.dataset.motion==="reduce"||win.matchMedia("(prefers-reduced-motion: reduce)").matches)return null;
+ const style=win.getComputedStyle(node),raw=style.getPropertyValue(recipe.token).trim(),n=parseFloat(raw),ms=Number.isFinite(n)&&n>0?(raw.endsWith("ms")?n:raw.endsWith("s")?n*1000:recipe.ms):recipe.ms;
+ const a=node.animate([{opacity:.86,transform:recipe.offset?"translateY("+recipe.offset+"px)":"none"},{opacity:1,transform:"none"}],{duration:Math.min(ms,360),easing:style.getPropertyValue("--palma-motion-ease").trim()||"cubic-bezier(.2,.8,.2,1)"});
+ localMotion.set(node,a);const release=()=>{if(localMotion.get(node)===a)localMotion.delete(node);};a.addEventListener("finish",release,{once:true});a.addEventListener("cancel",release,{once:true});return a;
 }
