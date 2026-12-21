@@ -29,3 +29,6 @@ See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md)
 
 ## Approved experience / recovery track (2026-12-20)
 [Experience 4.2–4.5](EXPERIENCE_4_2.md) defines stable requirement IDs, interaction rules, safety boundaries and staged release acceptance. 4.2 source: packages/design-system/{flow.css,flow.mjs,sense.mjs,rewind.mjs}, apps/demo/, apps/connected/app.mjs (local loader only). Verification: packages/design-system/experience.test.mjs, apps/demo/browser.test.mjs and CI. Production PWA, durable Grace, server-authorized undo, native haptic adapters and multi-user history are not closed by this slice. Private requirements register must be reconciled separately if not accessible; no confidential requirements published.
+
+## Proposed native interchange track (2026-12-21)
+[Palma Connect architecture](PALMA_CONNECT.md) proposes shared capture/export/handoff contracts, native OS adapters, Temporal ICS intake, OAuth/MCP integrations and staged verification. Planning only; no runtime or release status changes. Reconcile PC requirements with the private register before approval.
