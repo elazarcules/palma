@@ -1,3 +1,4 @@
+import {createTimePicker} from "./packages/design-system/time-picker.mjs";
 import {createElasticReveal,createEdgeReveal} from "./packages/design-system/elastic-reveal.mjs";
 import {bindDockGrip} from "./packages/design-system/dock.mjs";
 import {appearancePreferences,createBrandReveal} from "./packages/design-system/appearance.mjs";
@@ -186,7 +187,7 @@ function renderContent(){
  for(const change of c.changes){p.append(el("h3",change.id+" · "+change.title),el("p",change.numeric?"שינוי מספרי · דרושה סקירה":"שינוי תוכן · דרושה סקירה","muted"));let g=el("div",undefined,"compare");for(const [label,text,cls] of [["לפני",change.before,"old"],["אחרי",change.after,"new"]]){let side=el("div",undefined,"change-side");side.append(el("small",label),el("p",text??"—",cls));g.append(side);}p.append(g);}if(!c.changes.length)p.append(el("p","לא נמצאו הבדלים בסעיפי הדמה."));return;}
  if(page==="tasks"){heading(root,"משימות","סקירה לפני השלמה.");taskList(root,data.tasks);return;}
  if(page==="people"){heading(root,"אנשים","לקוחות וקולגות בסביבה הנוכחית.");let p=section(root,"אנשי קשר");for(const a of data.people)row(p,a.name,a.role,a.matter?btn("תיק קשור",()=>openPage("matter",a.matter)):null,a.initial);return;}
- if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן");for(const [a,b] of [["יומן וזמינות","פגישות, זמינות ופגרות"],["מועדים משפטיים","מועדים לפי דין והחלטות"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם"],["מועדי רשויות","מסים, מכס והגשות"]])row(p,a,b);return;}
+ if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן");for(const [a,b] of [["יומן וזמינות","פגישות, זמינות ופגרות"],["מועדים משפטיים","מועדים לפי דין והחלטות"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם"],["מועדי רשויות","מסים, מכס והגשות"]])row(p,a,b);section(root,"בחירת תאריך ושעה").append(createTimePicker(document));return;}
  if(page==="help"){heading(root,"עזרה","נסה לקלוט טיוטה, לפתוח תיק, להשוות שתי גרסאות ולהשלים משימה. כל הנתונים מתאפסים ברענון.");root.append(btn("חזרה להיום",()=>openPage("today"),"primary"));return;}
  heading(root,"כלים","פעולות מהירות וסביבות עבודה");let p=section(root,"כלים זמינים בדמו");for(const [a,b] of [["docs","מסמכים והשוואה"],["tasks","משימות"],["time","זמן ומועדים"],["inbox","קליטת מסמכים"],["help","הדרכה"],["settings","הגדרות חוויה"],["history","היסטוריית פעולות"]])row(p,b,"",btn("פתיחה",()=>openPage(a)));p.append(btn("איפוס נתוני דמה במרחב",()=>{cancelPending();rewind.clear(key);model.reset(key);openPage("today");},"quiet"));
 }
