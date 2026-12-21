@@ -4,12 +4,13 @@ import {discover,propose,executeReviewed} from "/packages/omnisurface/engine.mjs
 import {createContext} from "/packages/omnisurface/context.mjs";
 const $=id=>document.getElementById(id);
 let ctx=null,active=null,data=null,generation=0,busy=false,readScope=null,stopSkeletons=[],searchAbort=null,pendingIntake=null;
+const deadlineReads=new Set();
 const route={palma_complete_task:"/api/complete-task",palma_request_comparison_in_workspace:"/api/compare"};
 function el(tag,text){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
 function button(t,fn){let b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;}
 function status(t){$("status").textContent=t;}
 async function api(path,p={},signal){const requestGeneration=generation;const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error",signal});if(signal?.aborted)throw new DOMException("Aborted","AbortError");if(!r.ok){if(r.status===401&&path!=="/api/login"&&generation===requestGeneration)clear();throw Error("הבקשה לא אושרה");}return r.json();}
-function stopReads(){readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
+function stopReads(){for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
 function clear(){pendingIntake=null;stopReads();generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email","client-name","intake-title"])$(id).value="";}
 async function workspaces(preferred,known){const t=generation;let list=known??await api("/api/workspaces");if(t!==generation||!ctx)return;const select=$("workspace");select.replaceChildren();for(const w of list){let o=el("option",w.name);o.value=w.id;select.append(o);}if(preferred&&list.some(x=>x.id===preferred))select.value=preferred;if(!select.value)throw Error("אין מרחב זמין");await load(select.value);}
 async function load(w){
@@ -70,12 +71,12 @@ function deadlinePanel(m){
  function field(label,type,max){
   const wrapper=el("label",label+" "),input=el("input");input.type=type;input.required=true;input.autocomplete="off";if(max)input.maxLength=max;wrapper.append(input);const line=el("p");line.append(wrapper);form.append(line);return input;
  }
- const title=field("שם המועד","text",240),date=field("תאריך כפי שנבדק במקור","date"),source=field("הפניה למקור (דמה)","text",500);
+ const title=field("שם המועד","text",240),date=field("תאריך לפי המקור","date"),source=field("הפניה למקור (דמה)","text",500);
  date.min="1900-01-01";date.max="9999-12-31";
  const save=el("button","רישום לבדיקה");save.type="submit";form.append(save);
  content.append(el("p","תאריך ידני בלבד, ללא חישוב משפטי. אימות הוא סימון שבוצעה בדיקה ידנית, לא אישור משפטי או אסמכתה לביצוע."),form,notice,list);
  async function page(after=null){
-  controller?.abort();const c=new AbortController();controller=c;cursor=after;list.replaceChildren(el("p","טוען מועדים"));
+  controller?.abort();const c=new AbortController();controller=c;deadlineReads.add(c);cursor=after;list.replaceChildren(el("p","טוען מועדים"));
   try{
    const result=await api("/api/deadlines",{workspace:w,matter:m.id,after},c.signal);
    if(!current()||c.signal.aborted||controller!==c)return;
@@ -100,6 +101,7 @@ function deadlinePanel(m){
    if(after)list.append(button("לעמוד הראשון",()=>page()));
    if(result.next)list.append(button("העמוד הבא — יש מועדים נוספים",()=>page(result.next)));
   }catch{if(current()&&!c.signal.aborted){list.replaceChildren(el("p","לא ניתן לטעון מועדים."),button("נסה שוב",()=>page(after)));}}
+  finally{deadlineReads.delete(c);}
  }
  form.addEventListener("submit",async e=>{
   e.preventDefault();if(!current()||operation||!form.reportValidity())return;
