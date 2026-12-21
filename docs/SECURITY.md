@@ -16,3 +16,6 @@ See [Experience 4.2–4.5](EXPERIENCE_4_2.md), REW-01/02, GRACE-02, HIST-01, PWA
 
 ## 4.3.2a task-only recovery reference
 New compensation is restricted to assigned current matter participants, with existing actor/session checks, resource authorization, row locking, operation-ID serialization and expected revisions. Private journal has RLS enabled and no direct client grants. Undo/redo creates a separate audit and outbox event; no deletion of original evidence. A conflict leaves state unchanged; committed receipt replay is authorized and not a promise of current status. Concurrent revocation/transaction ordering, multi-user races and operational recovery must be independently validated before production. No new guest privilege or arbitrary inverse operations.
+
+## Approved Optical Materials 2.0 and Privacy Mosaic
+See [Optical Materials 2.0](OPTICAL_MATERIALS_2_0.md) for approved selective opaque recipes, optical budget, experimental gates and CX-06. Privacy replaces content with synthetic fixed geometry; lock remains separate. Never blur or capture original protected content. Synthetic preview only; real authentication and server security gates unchanged.
