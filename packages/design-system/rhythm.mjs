@@ -75,8 +75,8 @@ export function drawCelestial(svg,state,{size=24,variant="nav"}={}){
   ring.setAttribute("fill","none");ring.setAttribute("stroke-width","1.05");ring.setAttribute("data-crater","");svg.append(ring);
  }
  for(const dot of moonDots(state.phase,size,variant)){
-  const mark=doc.createElementNS(ns,"circle");
-  for(const [key,value] of Object.entries(dot))mark.setAttribute(key,String(value));
-  mark.setAttribute("fill","currentColor");mark.setAttribute("stroke","none");mark.setAttribute("data-lunar-dot","");svg.append(mark);
+  const mark=doc.createElementNS(ns,"path");
+  mark.setAttribute("d",`M${dot.cx} ${dot.cy}h0.01`);
+  mark.setAttribute("fill","none");mark.setAttribute("stroke-width",String(dot.r*2));mark.setAttribute("stroke-linecap","round");mark.setAttribute("data-lunar-dot","");svg.append(mark);
  }
 }
