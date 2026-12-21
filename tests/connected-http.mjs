@@ -1,7 +1,7 @@
 // Run against a disposable LOCAL Supabase stack only. Admin key is fixture-only.
 import assert from "node:assert/strict";
 import {execFileSync,spawn} from "node:child_process";
-import {randomBytes,randomUUID} from "node:crypto";
+import {randomBytes,randomUUID,createHash} from "node:crypto";
 const info=execFileSync("supabase",["status","-o","env"],{encoding:"utf8"});
 function val(k){const match=info.match(new RegExp("^"+k+"=(.*)$","m"));if(!match)throw Error("Missing local key "+k);return match[1].trim().replace(/^"|"$/g,"");}
 const anon=val("ANON_KEY"),admin=val("SERVICE_ROLE_KEY"),origin="http://127.0.0.1:4174";
@@ -173,6 +173,37 @@ try{
  assert.equal(copied.ok,true);assert.deepEqual(Buffer.from(await copied.arrayBuffer()),file);
  assert.equal((await call("/api/workspace-versions",{workspace:w},a.cookie)).data.versions.length,0);
  console.log("Inbox filing HTTP: exact copy, one target version, no user overwrite, quarantine and receipt verified.");
+
+ // Synthetic attestation on real stored fixture bytes. Not a real malware scan.
+ const exportSpec={workspace:w,version:v};
+ const original=async(p,cookie=a.cookie,o=origin)=>fetch(origin+"/api/original-export",{method:"POST",headers:{"Content-Type":"application/json",Cookie:cookie,Origin:o},body:JSON.stringify(p)});
+ assert.equal((await call("/api/preview-original-export",exportSpec,a.cookie)).status,403);
+ assert.equal((await original({...exportSpec,confirmed:true})).status,403);
+ const hashes=Object.fromEntries([["sha-256","sha256"],["sha-512","sha512"],["sha3-512","sha3-512"]].map(([k,a])=>[k,createHash(a).update(file).digest("hex")]));
+ const manifest={policy:"palma.integrity.v1",source_bytes:file.length,digests:hashes};
+ async function trusted(name,p){const r=await fetch("http://127.0.0.1:54321/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:admin,Authorization:"Bearer "+admin,"Content-Type":"application/json"},body:JSON.stringify(p)});assert.equal(r.ok,true,name);return r.json();}
+ async function attest(version,digests){
+  assert.equal(await trusted("palma_record_scan_v2",{p_version:version,p_clean:true,p_sha256:digests["sha-256"],p_sha512:digests["sha-512"],p_sha3_512:digests["sha3-512"],p_bytes:file.length,p_mime:"application/pdf"}),true);
+  assert.equal(await trusted("palma_publish_extraction",{p_version:version,p_payload:{schema:"palma.extraction.v2",integrity:{...manifest,digests},source_sha256:digests["sha-256"],source_bytes:file.length,mime:"application/pdf",requires_review:true,blocks:[]},p_artifact_sha256:"1".repeat(64)}),true);
+ }
+ await attest(v,hashes);
+ const preview=await call("/api/preview-original-export",exportSpec,a.cookie);
+ assert.equal(preview.status,200);assert.equal(preview.data.version,v);assert.deepEqual(preview.data.integrity,manifest);
+ assert.equal((await call("/api/preview-original-export",exportSpec,b.cookie)).status,403);
+ assert.equal((await original({...exportSpec,confirmed:true},b.cookie)).status,403);
+ assert.equal((await original({...exportSpec,confirmed:true},"")).status,401);
+ assert.equal((await original({...exportSpec,confirmed:false})).status,400);
+ assert.equal((await original({...exportSpec,confirmed:true},a.cookie,"http://evil.invalid")).status,403);
+ assert.equal((await original({...exportSpec,workspace:firm.data,confirmed:true})).status,403);
+ const exported=await original({...exportSpec,confirmed:true});
+ assert.equal(exported.status,200);assert.equal(exported.headers.get("content-type"),"application/octet-stream");
+ assert.equal(exported.headers.get("cache-control"),"no-store");
+ assert.equal(exported.headers.get("x-palma-version"),v);assert.match(exported.headers.get("content-disposition"),/^attachment; filename="palma-.*\.pdf"$/);
+ assert.deepEqual(Buffer.from(await exported.arrayBuffer()),file);
+ // Attested digests inconsistent with stored bytes must never be released.
+ await attest(cv,{...hashes,"sha-256":"0".repeat(64)});
+ assert.equal((await original({workspace:w,version:cv,confirmed:true})).status,502);
+ console.log("Original export HTTP: exact bytes, explicit confirmation, scope, quarantine, no-store and digest mismatch verified.");
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/workspaces",{},a.cookie)).status,401);
  assert.equal((await call("/api/workspaces",{},b.cookie)).status,200);

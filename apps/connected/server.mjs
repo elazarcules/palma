@@ -1,6 +1,6 @@
 // Local-only connected preview. No service-role key, no production configuration.
 import http from "node:http";
-import {randomBytes} from "node:crypto";
+import {randomBytes,createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 const PORT=4174, HOST="127.0.0.1", ORIGIN="http://"+HOST+":"+PORT;
 const BASE="http://127.0.0.1:54321";
@@ -91,6 +91,40 @@ async function upload(req,res,inbox=false){
  }finally{uploadBusy=false;}
 }
 
+
+const exportExt={"application/pdf":"pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document":"docx","image/jpeg":"jpg","image/png":"png"};
+let exportBusy=false;
+async function originalExport(req,res,d){
+ prune();const sid=cookie(req),s=sessions.get(sid);if(!s)fail(401);
+ if(d.confirmed!==true)fail(400);
+ const w=uuid(d.workspace),v=uuid(d.version);
+ const u=await upstream("/auth/v1/user",{token:s.token});if(u.id!==s.actor)fail(401);
+ if(exportBusy)fail(429);exportBusy=true;
+ try{
+  const r=await rpc(s,"palma_preview_original_export",{p_workspace:w,p_version:v});
+  if(r?.workspace!==w||r.version!==v||!uploadMimes.has(r.mime)||!Number.isSafeInteger(r.bytes)||r.bytes<1||r.bytes>MAX_UPLOAD||!Number.isSafeInteger(r.number)||r.number<1)fail(502);
+  const path=w+"/"+uuid(r.document)+"/"+v;
+  const algorithms=[["sha-256","sha256",64],["sha-512","sha512",128],["sha3-512","sha3-512",128]];
+  if(r.integrity?.policy!=="palma.integrity.v1"||r.integrity.source_bytes!==r.bytes||Object.keys(r.integrity.digests??{}).length!==3)fail(502);
+  for(const [key,,size] of algorithms)if(typeof r.integrity.digests[key]!=="string"||!new RegExp("^[0-9a-f]{"+size+"}$").test(r.integrity.digests[key]))fail(502);
+  let upstreamFile;
+  try{upstreamFile=await fetch(BASE+"/storage/v1/object/authenticated/palma-documents/"+path,{headers:{apikey:KEY,Authorization:"Bearer "+s.token},redirect:"error",signal:AbortSignal.timeout(20000)});}catch{fail(502);}
+  if(!upstreamFile.ok){await upstreamFile.body?.cancel();fail([401,403,404].includes(upstreamFile.status)?403:502);}
+  const reader=upstreamFile.body?.getReader();if(!reader)fail(502);
+  let chunks=[],n=0;
+  try{for(;;){const {value,done}=await reader.read();if(done)break;n+=value.byteLength;if(n>r.bytes){await reader.cancel();fail(502);}chunks.push(Buffer.from(value));}}catch(e){if(e instanceof HttpError)throw e;fail(502);}
+  if(n!==r.bytes)fail(502);const data=Buffer.concat(chunks,n);
+  for(const [key,algorithm] of algorithms)if(createHash(algorithm).update(data).digest("hex")!==r.integrity.digests[key])fail(502);
+  if(sessions.get(sid)!==s||s.expires<=Date.now()||res.destroyed)fail(401);
+  const again=await rpc(s,"palma_authorize_original_export",{p_workspace:w,p_version:v,p_manifest:r.integrity});
+  if(again?.workspace!==w||again.version!==v||again.document!==r.document||again.mime!==r.mime||again.bytes!==n||again.number!==r.number)fail(502);
+  if(sessions.get(sid)!==s||s.expires<=Date.now()||res.destroyed)fail(401);
+  // Safe deterministic filename, no client name or untrusted title in HTTP headers.
+  res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="palma-'+v+'-v'+r.number+'.'+exportExt[r.mime]+'"',"Content-Length":n,"X-Palma-Original-Mime":r.mime,"X-Palma-Version":v});
+  res.end(data);
+ }finally{exportBusy=false;}
+}
+
 async function dispatch(req,res,p,d){
  prune();const sid=cookie(req);
  if(p==="/api/login"){
@@ -161,6 +195,7 @@ async function dispatch(req,res,p,d){
  if(p==="/api/create-matter")return rpc(s,"palma_create_matter",{p_workspace:w,p_title:text(d.title,240)});
  if(p==="/api/create-task")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"task",p_title:text(d.title,240),p_assignee:s.actor});
  if(p==="/api/create-document")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"document",p_title:text(d.title,240),p_assignee:null});
+ if(p==="/api/preview-original-export")return rpc(s,"palma_preview_original_export",{p_workspace:w,p_version:uuid(d.version)});
  if(p==="/api/prepare-inbox-filing"){
   if(d.confirmed!==true)fail(400);
   return rpc(s,"palma_prepare_inbox_filing",{p_workspace:w,p_request:uuid(d.request),p_document:uuid(d.document)});
@@ -225,6 +260,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==="GET"&&files.has(p)){const [file,mime]=files.get(p);res.writeHead(200,{"Content-Type":mime});res.end(await readFile(new URL(file,import.meta.url)));return;}
   if(req.method!=="POST"||typeof p!=="string"||!p.startsWith("/api/"))fail(404);
   if(req.headers.origin!==ORIGIN||req.headers["sec-fetch-site"]==="cross-site")fail(403);
+  if(p==="/api/original-export"){await originalExport(req,res,await body(req));return;}
   const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req));reply(res,200,result);
  }catch(e){if(!res.headersSent)reply(res,e instanceof HttpError?e.status:500,{error:"request_failed"});else res.end();}
 });
