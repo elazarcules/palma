@@ -7,3 +7,6 @@ Dates and source references are immutable in the exposed API; verification is a 
 Reads are matter-scoped, not workspace-wide. Explicit denies and live session checks apply. Direct table access is denied. Recording uses an actor/workspace/request UUID and exact normalized payload for retries. UI retry reference is ephemeral; closing/reloading may lose it. Keyset pages show up to 50 entries with an explicit next cursor; not a cross-page snapshot. Reads are canceled on close/context change and late results suppressed. In-flight mutations cannot be recalled. No new public demo, production or DNS changes.
 
 Test paths: tests/matter-deadlines.sql, tests/deadlines-http.mjs. Run disposable local only. Browser/device tests and independent legal/security review remain gates.
+
+## Future date-entry and scheduling context
+[Contextual Time Picker](CONTEXTUAL_TIME_PICKER.md) defines future calendar-aware entry. The existing date-only record stays unchanged; holiday, recess and availability hints are advisory for source-recorded obligations. No new legal computation or migration in this documentation change.
