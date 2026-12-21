@@ -22,3 +22,6 @@ Lunar icons add fixed, stylized crater rings exclusively within the illuminated 
 
 ## Approved Optical Materials 2.0 and Privacy Mosaic
 See [Optical Materials 2.0](OPTICAL_MATERIALS_2_0.md) for approved selective opaque recipes, optical budget, experimental gates and CX-06. Privacy replaces content with synthetic fixed geometry; lock remains separate. Never blur or capture original protected content. Synthetic preview only; real authentication and server security gates unchanged.
+
+## Physics / Sense extension — tactile controls and Peek Lens
+See [Palma Tactile Controls](TACTILE_CONTROLS_4_3.md) for the requested research proposal, PHYS-04/05: occlusion-safe protected field callout, precision wheels, snap/reorder controls and provider comparisons. Candidate dependencies, thresholds and accessibility/security acceptance remain gated; no purchase or runtime dependency added.
