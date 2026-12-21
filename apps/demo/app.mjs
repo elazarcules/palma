@@ -95,7 +95,7 @@ const safe=()=>{let s=ctx.snapshot();return !s.locked&&s.mode==="normal";};
 function heading(root,title,subtitle){root.append(el("h1",title));if(subtitle)root.append(el("p",subtitle,"muted"));}
 function selectOne(kind,id){if(grace.active()){say("יש לבטל או לסיים את הפעולה הממתינה תחילה");return false;}let s=ctx.snapshot();if(!ctx.setSelection([{id,kind,workspace:s.workspace}]))return false;return true;}
 function choose(id){
- if(!safe()||busy||grace.active())return;setOmni(true);let s=ctx.snapshot(),r=propose(id,s),out=$("review");out.replaceChildren();delete out.dataset.mode;
+ if(!safe()||busy||grace.active()||$("focus-review").open)return;const origin=document.activeElement;setOmni(true);let s=ctx.snapshot(),r=propose(id,s),out=$("review");out.replaceChildren();delete out.dataset.mode;
  if(r.type==="blocked"){out.append(el("p","הפעולה אינה זמינה."));return;}
  if(r.type==="select"){
   if(id==="document.compare"||id==="document.extraction"){if(page!=="docs")openPage("docs");setOmni(true);$("review").append(el("p",id==="document.compare"?"בחר שני מסמכים להשוואה.":"בחר גרסת מסמך אחת."));}
@@ -111,18 +111,18 @@ function choose(id){
   labels.forEach((t,i)=>out.append(el("p",(id==="document.compare"?(i===0?"מקור: ":"גרסה חדשה: "):"")+t)));
   const ticket=ctx.ticket(),workspaceKey=key,taskId=r.params.p_resource;const perform=async(userInitiated=true)=>{
    if(busy||!ctx.accepts(ticket)||!ctx.snapshot().review)return;
-   busy=true;confirm.disabled=true;
+   busy=true;confirm.disabled=true;$("focus-review-cancel").disabled=true;
    try{let result=await executeReviewed({id,context:ctx.snapshot(),review:ctx.snapshot().review,confirmed:true},(n,p)=>model.rpc(workspaceKey,n,p));
     if(!ctx.accepts(ticket))return;
     if(result.status!=="accepted")throw Error("not accepted");
-    if(id==="task.complete"&&result.value!==true){say("המשימה כבר הושלמה");return;}
+    if(id==="task.complete"&&result.value!==true){closeFocusReview({invalidate:true});say("המשימה כבר הושלמה");return;}
     if(id==="task.complete")rewind.record(workspaceKey,taskId);
     openPage(id==="document.compare"?"comparison":"tasks",null,id==="document.compare"?result.value:null);say("פעולת דמה בוצעה");sense.emit("success",{userInitiated,confirmed:true});
     if(id==="task.complete")showRecovery("המשימה הושלמה בדמו",[["ביטול",()=>recover("undo")],["היסטוריה",()=>openPage("history")]]);
-   }catch{if(ctx.accepts(ticket))out.append(el("p","הפעולה לא הושלמה."));}
-   finally{busy=false;confirm.disabled=false;}
-  };const confirm=btn("אישור וביצוע בדמו",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&!document.hidden&&key===workspaceKey&&ctx.accepts(ticket),run:()=>perform(false)})){sense.emit("commit",{userInitiated:true});showPending();}return;}perform();},"primary");
-  out.append(confirm);const panel=$("omni");panel.scrollTop=0;const bounds=panel.getBoundingClientRect();if(bounds.top<0||bounds.top>=innerHeight)panel.scrollIntoView({block:"start",behavior:"instant"});title.focus({preventScroll:true});panel.scrollTop=0;$("dock-focus").scrollTop=0;return;
+   }catch{if(ctx.accepts(ticket)){if(out.isConnected&&!out.closest("[hidden]")){const error=el("p","הפעולה לא הושלמה.");error.setAttribute("role","alert");out.append(error);}say("הפעולה לא הושלמה. ניתן לנסות שוב.");}}
+   finally{busy=false;confirm.disabled=false;$("focus-review-cancel").disabled=false;}
+  };const confirm=btn("אישור וביצוע בדמו",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&!document.hidden&&key===workspaceKey&&ctx.accepts(ticket),run:()=>perform(false)})){sense.emit("commit",{userInitiated:true});closeFocusReview({invalidate:false});showPending();}return;}perform();},"primary");
+  out.append(confirm);if(dockMounted){openFocusReview(title,origin);return;}const panel=$("omni");panel.scrollTop=0;const bounds=panel.getBoundingClientRect();if(bounds.top<0||bounds.top>=innerHeight)panel.scrollIntoView({block:"start",behavior:"instant"});title.focus({preventScroll:true});panel.scrollTop=0;$("dock-focus").scrollTop=0;return;
  }
  if(r.type==="step-up-route"){out.append(el("h3","שיתוף מאומת"),el("p","שיתוף חיצוני מצריך אימות מוגבר בצד השרת. לא מתבצע בדמו."));return;}
  const map={"office.today":"today","matter.list":"matters","matter.create":"create","document.list":"docs","document.capture":"inbox","task.list":"tasks","time.open":"time","tools.open":"tools","help.open":"help"};
@@ -210,7 +210,28 @@ $("workspace-name").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key==="
 $("workspace-close").addEventListener("click",closeWorkspaceChooser);
 $("workspace-dialog").addEventListener("cancel",e=>{e.preventDefault();closeWorkspaceChooser();});
 $("workspace-dialog").addEventListener("close",()=>{if(!$("workspace-dialog").open){$("workspace-choices").replaceChildren();$("workspace").setAttribute("aria-expanded","false");}});
-function render(){cancelDockDrag();closeShelf();previewReveal?.hide();previewReveal=null;closeWorkspaceChooser();const state=ctx.snapshot(),allowed=safe(),name=$("workspace-name");if(!allowed){name.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(name.textContent!==WORKSPACE_NAMES[key]){name.textContent=WORKSPACE_NAMES[key];name.scrollLeft=0;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").disabled=!allowed;name.hidden=!allowed;protectedLabel.hidden=allowed;$("reset").disabled=!allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
+function render(){closeFocusReview({invalidate:false,restore:false});cancelDockDrag();closeShelf();previewReveal?.hide();previewReveal=null;closeWorkspaceChooser();const state=ctx.snapshot(),allowed=safe(),name=$("workspace-name");if(!allowed){name.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(name.textContent!==WORKSPACE_NAMES[key]){name.textContent=WORKSPACE_NAMES[key];name.scrollLeft=0;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").disabled=!allowed;name.hidden=!allowed;protectedLabel.hidden=allowed;$("reset").disabled=!allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
+// A native modal provides focus containment and disables background pointer/keyboard interaction.
+let reviewOrigin=null;
+function openFocusReview(title,origin){
+ if(!safe()||!dockMounted)return;
+ cancelDockDrag();closeShelf();setOmni(false);
+ const d=$("focus-review");reviewOrigin=origin;title.id="focus-review-title";
+ $("focus-review-body").append($("review"));d.showModal();d.scrollTop=0;
+ title.focus({preventScroll:true});
+}
+function closeFocusReview({invalidate=true,restore=true}={}){
+ const d=$("focus-review");if(!d.open)return;
+ const origin=reviewOrigin;reviewOrigin=null;
+ const x=window.scrollX,y=window.scrollY;
+ d.close();
+ const out=$("review");out.replaceChildren();delete out.dataset.mode;
+ $("omni").insertBefore(out,$("suggestions"));
+ if(invalidate&&safe()){const state=ctx.snapshot();ctx.setQuery(state.query);}
+ if(restore){const target=origin?.isConnected&&origin.getClientRects().length&&!origin.disabled?origin:$("omni-toggle");target.focus({preventScroll:true});window.scrollTo({left:x,top:y,behavior:"instant"});}
+}
+$("focus-review").addEventListener("cancel",e=>{e.preventDefault();if(!busy)closeFocusReview();});
+$("focus-review-cancel").addEventListener("click",()=>{if(!busy)closeFocusReview();});
 // Keep one live set of controls and the same intent registry in both variants.
 let dockPilot=false,shelfOpen=false,dockMounted=false;
 try{dockPilot=localStorage.getItem("palma-dock-pilot")==="1";}catch{}
@@ -259,7 +280,7 @@ function sizeDock(){
 }
 function mountDock(){
  const next=dockPilot&&dockMedia.matches;
- cancelDockDrag();closeShelf();
+ if(next!==dockMounted)closeFocusReview();cancelDockDrag();closeShelf();
  if(next!==dockMounted){
   dockMounted=next;
   if(next){$("dock-command").prepend($("omni-toggle"));$("dock-focus").append($("omni"));$("dock-navigation").append($("mobile-nav"));$("dock-accessory").append($("recovery"));}
@@ -293,8 +314,8 @@ $("query").addEventListener("input",e=>{if(!safe()){e.target.value="";return;}if
 window.addEventListener("resize",()=>{for(const id of ["desktop-nav","mobile-nav"])glide($(id),{animate:false});});
 document.addEventListener("pointerdown",()=>{if(prefs.sound)tone.prime();},{capture:true});
 document.addEventListener("keydown",()=>{if(prefs.sound)tone.prime();},{capture:true});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelDockDrag();closeShelf();setOmni(false);closeWorkspaceChooser();cancelPending();sense.stop();cancelMotion($("content"));hideBrand();previewReveal?.hide();}});
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&shelfOpen){e.preventDefault();closeShelf();grip.focus();return;}if(e.key==="Escape"&&omniOpen&&($("omni").contains(document.activeElement)||document.activeElement===$("omni-toggle"))){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){closeFocusReview({restore:false});cancelDockDrag();closeShelf();setOmni(false);closeWorkspaceChooser();cancelPending();sense.stop();cancelMotion($("content"));hideBrand();previewReveal?.hide();}});
+document.addEventListener("keydown",e=>{if($("focus-review").open){if((e.ctrlKey||e.metaKey)&&["k","z","y"].includes(e.key.toLowerCase()))e.preventDefault();return;}if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&shelfOpen){e.preventDefault();closeShelf();grip.focus();return;}if(e.key==="Escape"&&omniOpen&&($("omni").contains(document.activeElement)||document.activeElement===$("omni-toggle"))){setOmni(false);$("omni-toggle").focus();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
 mountDock();render();
 document.documentElement.dataset.boot="ready";window.dispatchEvent(new Event("palma:ready"));
 if(!document.hidden)showBrand();

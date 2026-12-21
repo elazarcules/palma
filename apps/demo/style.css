@@ -187,3 +187,16 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
  :root[data-dock=adaptive]{scroll-padding-bottom:var(--dock-reserve,128px)}
 }
 @media(forced-colors:active){#dock-surface,#dock-command .omni-dock,.dock-quick-grid button{background:Canvas;color:CanvasText;border-color:CanvasText}#dock-grip svg{stroke:CanvasText}}
+
+/* Focus Surface: separate confirmation from search, without a second command registry. */
+#focus-review{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,540px);max-width:100%;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 36px #0004}
+#focus-review::backdrop{background:#0008}
+#focus-review-body #review{margin:0;padding:0;border:0}
+#focus-review-body h3{font-size:21px;margin:0 0 12px}
+#focus-review-body h3:focus{outline:none}
+#focus-review-body p{overflow-wrap:anywhere}
+#focus-review-body .primary,#focus-review-cancel{width:100%;min-height:48px}
+#focus-review-description{margin:12px 0 4px;font-size:12px}
+#focus-review-cancel{margin-top:4px}
+html:has(#focus-review[open]){overflow:hidden}
+@media(forced-colors:active){#focus-review{background:Canvas;color:CanvasText;border-color:CanvasText}}
