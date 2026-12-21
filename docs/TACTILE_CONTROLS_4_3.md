@@ -26,3 +26,6 @@ See [Expandable Dock Research](EXPANDABLE_DOCK_RESEARCH.md) for Commit code audi
 
 ## Approved PHYS-06 refinement
 [Adaptive Dock 2.0](ADAPTIVE_DOCK_2_0.md) supersedes the original three-detent concept. Opt-in pilot and quality gates; no dependency purchase.
+
+## Coupled Geometry
+Use the shared Flow inline-size transition for bounded shell controls exchanging space with flexible siblings. See CX-09 in BRAND_APPEARANCE_4_3.md. No scaled typography, no broad layout animation, reduced motion and immediate cancellation supported.

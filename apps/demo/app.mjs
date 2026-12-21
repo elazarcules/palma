@@ -56,7 +56,6 @@ function settings(root){
  appearanceToggle("לוגו דינמי","dynamicLogo");
  const previewRow=el("div",undefined,"display-preview"),preview=btn("",()=>previewReveal?.show({animate:appearance.dynamicLogo}),"palma-brand-preview palma-optical-float");preview.setAttribute("aria-label","הדגמת הלוגו");const previewMark=el("span",undefined,"brand-preview-mark"),previewName=el("span",undefined,"palma-wordmark");previewMark.setAttribute("aria-hidden","true");previewName.setAttribute("aria-hidden","true");previewName.hidden=true;preview.append(previewMark,previewName);previewReveal=createBrandReveal(previewName,{reduced:reduceMotion});previewRow.append(el("p","לחיצה להצגת הלוגוטייפ","muted"),preview);display.append(previewRow);
  appearanceToggle("תנועה עדינה","motion");
- const dockLabel=el("label",undefined,"display-row"),dockCheck=el("input");dockCheck.type="checkbox";dockCheck.checked=dockPilot;dockLabel.append(el("span","סרגל אדפטיבי (ניסוי)"),dockCheck,el("span",undefined,"display-switch"));dockLabel.lastChild.setAttribute("aria-hidden","true");dockCheck.addEventListener("change",()=>{dockPilot=dockCheck.checked;try{localStorage.setItem("palma-dock-pilot",dockPilot?"1":"0");}catch{}mountDock();});display.append(dockLabel);
  const protection=section(root,"פרטיות ואבטחה");protection.classList.add("palma-settings");
  const state=ctx.snapshot(),actions=el("div",undefined,"privacy-actions");
  const privacy=btn(state.mode==="normal"?"הסתרת מידע":"סיום מצב פרטיות",()=>setProtection("privacy"),"quiet");privacy.id="privacy";privacy.disabled=state.locked;
@@ -233,8 +232,9 @@ function closeFocusReview({invalidate=true,restore=true}={}){
 $("focus-review").addEventListener("cancel",e=>{e.preventDefault();if(!busy)closeFocusReview();});
 $("focus-review-cancel").addEventListener("click",()=>{if(!busy)closeFocusReview();});
 // Keep one live set of controls and the same intent registry in both variants.
-let dockPilot=false,shelfOpen=false,dockMounted=false;
-try{dockPilot=localStorage.getItem("palma-dock-pilot")==="1";}catch{}
+let shelfOpen=false,dockMounted=false;
+// Retire the pilot flag; all mobile sessions use Adaptive Dock.
+try{localStorage.removeItem("palma-dock-pilot");}catch{}
 const dockMedia=matchMedia("(max-width:700px)");
 const dockRoot=$("adaptive-dock"),grip=$("dock-grip"),shelf=$("dock-shelf");
 const original={nav:$("mobile-nav").parentNode,omni:$("omni").parentNode,toggle:$("omni-toggle").parentNode,recovery:$("recovery").parentNode};
@@ -279,7 +279,7 @@ function sizeDock(){
  document.documentElement.style.setProperty("--dock-reserve",Math.ceil(dockRoot.getBoundingClientRect().height+12)+"px");
 }
 function mountDock(){
- const next=dockPilot&&dockMedia.matches;
+ const next=dockMedia.matches;
  if(next!==dockMounted)closeFocusReview();cancelDockDrag();closeShelf();
  if(next!==dockMounted){
   dockMounted=next;
@@ -303,7 +303,7 @@ try{const stored=localStorage.getItem("palma-theme");if(["system","light","dark"
 function applyTheme(){dark=themeChoice==="system"?matchMedia("(prefers-color-scheme:dark)").matches:themeChoice==="dark";document.documentElement.dataset.theme=dark?"dark":"light";document.documentElement.style.colorScheme=dark?"dark":"light";try{localStorage.setItem("palma-theme",themeChoice);}catch{}}
 applyTheme();
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{if(themeChoice==="system")applyTheme();});
-const brandReveal=createBrandReveal($("brand-name"),{reduced:reduceMotion});
+const brandReveal=createBrandReveal($("brand-name"),{reduced:reduceMotion,coupled:true});
 function hideBrand(){brandReveal.hide();}
 function showBrand(manual=false){if(document.hidden||(!manual&&!appearance.dynamicLogo))return;brandReveal.show({animate:appearance.dynamicLogo});}
 $("brand").addEventListener("click",()=>{feedback();showBrand(true);});
