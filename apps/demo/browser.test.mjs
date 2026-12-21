@@ -326,8 +326,7 @@ try{
  await names.locator("#workspace").click();
  assert.equal(await choiceName.getAttribute("data-elastic-reveal"),null);
  assert.ok(await choiceName.evaluate(e=>e.scrollWidth>e.clientWidth));
- const edge=choiceName.locator("..");
- await edge.locator("xpath=self::*[@data-edge-left]").waitFor();
+ await names.locator(".workspace-choice .palma-edge[data-edge-left]").waitFor();
  const fullButton=names.getByRole("button",{name:"הצגת השם המלא",exact:true});
  await fullButton.click();assert.equal(await names.locator(".palma-edge-full:visible").innerText(),"משרד עורכי דין להדגמה — מחלקה מסחרית ושותפים");
  await names.getByRole("button",{name:"גלילה שמאלה",exact:true}).click();
