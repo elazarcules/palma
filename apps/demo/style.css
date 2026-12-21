@@ -125,3 +125,31 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 .workspace-choice .workspace-name{cursor:auto}
 @media(max-width:700px){.workspace-name{font-size:13px}}
 @media(max-width:700px) and (max-height:500px){.compact-header .workspace-picker{flex-basis:48px}}
+
+/* CX-08: brand reclaim + unified workspace chip. Fixed icon anchor, inline contraction only. */
+.brand-anchor{width:48px;max-width:100%;flex:0 0 auto}
+.brand-anchor:has(.brand-name:not([hidden])){width:132px}
+.compact-header .brand{padding:0 7px;gap:6px;justify-content:flex-start}
+.compact-header .brand-name{width:78px;height:24px}
+.compact-header .header-workspace{flex:1 1 auto;background:var(--quiet);border:1px solid var(--line);border-radius:12px;padding-inline:3px 8px;min-height:48px;gap:4px}
+:root:not([data-optical=baseline]) .compact-header .header-workspace{background:linear-gradient(180deg,var(--opt-float-top),var(--opt-float-bottom));box-shadow:inset 0 1px 0 var(--opt-rim)}
+.compact-header .workspace-picker{border:0;background:transparent;flex:0 0 48px}
+.compact-header .workspace-name{min-height:46px;align-content:center}
+#review:has(+.suggestions):not(:empty){margin-top:12px;padding-top:14px}
+#review[data-mode=confirmation]:not(:empty)+.suggestions{display:none}
+#review[data-mode=confirmation] h3{scroll-margin-top:12px}
+#review[data-mode=confirmation] h3:focus{outline:none}
+#review[data-mode=confirmation] .primary{margin-block-start:6px}
+.omni-panel .suggestions button{background:transparent;border-bottom:1px solid var(--line);border-radius:0}
+.omni-panel .suggestions button:last-child{border-bottom:0}
+@media(max-width:700px){.brand-anchor:has(.brand-name:not([hidden])){width:108px}.compact-header .brand{padding:0 8px;gap:4px}.compact-header .brand-name{width:64px;height:22px}.compact-header .header-workspace{padding-inline:0 5px}}
+@media(max-width:700px) and (max-height:500px){.brand-anchor:has(.brand-name:not([hidden])){width:100px}.compact-header .brand-name{width:56px}}
+/* Material polish is confined to controls and navigation, not legal content. */
+:root:not([data-optical=baseline]) .display-settings{background:transparent;border:0;box-shadow:none;padding:0;gap:8px}
+:root:not([data-optical=baseline]) .display-settings .display-row,:root:not([data-optical=baseline]) .display-preview{background:var(--elevated);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:inset 0 1px 0 var(--opt-rim)}
+:root:not([data-optical=baseline]) .display-settings .display-row:last-child{border-bottom:1px solid var(--line)}
+:root:not([data-optical=baseline]) .display-settings .display-row input[type=checkbox]{inset-inline-end:10px}
+:root:not([data-optical=baseline]) .display-row input:checked+.display-switch{background:linear-gradient(180deg,var(--opt-accent-top),var(--opt-accent-bottom));border-color:var(--accent)}
+:root:not([data-optical=baseline]) .display-row input:checked+.display-switch::before{background:#fff}
+@media(max-width:700px){:root:not([data-optical=baseline]) .bottom-nav{border-radius:14px 14px 0 0;border-inline:1px solid var(--line);box-shadow:inset 0 1px 0 var(--opt-rim)}}
+@media(forced-colors:active){.compact-header .header-workspace,:root:not([data-optical=baseline]) .display-settings .display-row,:root:not([data-optical=baseline]) .display-preview{background:Canvas;border-color:CanvasText;box-shadow:none}:root:not([data-optical=baseline]) .display-row input:checked+.display-switch{background:Highlight;border-color:Highlight}:root:not([data-optical=baseline]) .display-row input:checked+.display-switch::before{background:HighlightText}}

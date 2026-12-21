@@ -76,7 +76,7 @@ function history(root){
  const log=section(root,"פעילות");for(const t of model.read(key).events.slice(0,30))log.append(el("p",t));
 }
 
-function setOmni(open){omniOpen=Boolean(open)&&safe();$("omni").hidden=!omniOpen;$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));}
+function setOmni(open){const wasOpen=omniOpen;omniOpen=Boolean(open)&&safe();$("omni").hidden=!omniOpen;if(omniOpen&&!wasOpen)$("omni").scrollTop=0;$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));}
 function openPage(p,m=null,c=null){if(!safe()&&p!=="settings"&&p!=="today")return;cancelPending();cancelMotion($("content"));const changed=p!==page;page=p;matterId=m;comparisonId=c;ctx.invalidate();omniOpen=false;render();if(changed&&(safe()||p==="settings"))reveal($("content"));$("main").focus();}
 function section(root,title,action){let h=el("div",undefined,"section-title");h.append(el("h2",title));if(action)h.append(action);root.append(h);let panel=el("section",undefined,"panel");root.append(panel);return panel;}
 function row(parent,title,sub,action,avatar){let r=el("div",undefined,"row-item"),body=el("div",undefined,"row-main");if(avatar)r.append(el("div",avatar,"avatar"));body.append(el("h3",title));if(sub)body.append(el("p",sub,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
@@ -84,7 +84,7 @@ const safe=()=>{let s=ctx.snapshot();return !s.locked&&s.mode==="normal";};
 function heading(root,title,subtitle){root.append(el("h1",title));if(subtitle)root.append(el("p",subtitle,"muted"));}
 function selectOne(kind,id){if(grace.active()){say("יש לבטל או לסיים את הפעולה הממתינה תחילה");return false;}let s=ctx.snapshot();if(!ctx.setSelection([{id,kind,workspace:s.workspace}]))return false;return true;}
 function choose(id){
- if(!safe()||busy||grace.active())return;setOmni(true);let s=ctx.snapshot(),r=propose(id,s),out=$("review");out.replaceChildren();
+ if(!safe()||busy||grace.active())return;setOmni(true);let s=ctx.snapshot(),r=propose(id,s),out=$("review");out.replaceChildren();delete out.dataset.mode;
  if(r.type==="blocked"){out.append(el("p","הפעולה אינה זמינה."));return;}
  if(r.type==="select"){
   if(id==="document.compare"||id==="document.extraction"){if(page!=="docs")openPage("docs");setOmni(true);$("review").append(el("p",id==="document.compare"?"בחר שני מסמכים להשוואה.":"בחר גרסת מסמך אחת."));}
@@ -96,7 +96,7 @@ function choose(id){
  if(r.type==="review"){
   if(!ctx.setReview(r))return;
   const data=model.read(key),labels=s.selection.map(x=>[...data.documents,...data.tasks].find(d=>d.id===x.id)?.title??"פריט דמה");
-  out.append(el("h3",id==="document.compare"?"סקירת השוואה":"אישור השלמת משימה"));
+  clearRecovery();out.dataset.mode="confirmation";const title=el("h3",id==="document.compare"?"סקירת השוואה":"אישור השלמת משימה");title.tabIndex=-1;out.append(title);
   labels.forEach((t,i)=>out.append(el("p",(id==="document.compare"?(i===0?"מקור: ":"גרסה חדשה: "):"")+t)));
   const ticket=ctx.ticket(),workspaceKey=key,taskId=r.params.p_resource;const perform=async(userInitiated=true)=>{
    if(busy||!ctx.accepts(ticket)||!ctx.snapshot().review)return;
@@ -111,7 +111,7 @@ function choose(id){
    }catch{if(ctx.accepts(ticket))out.append(el("p","הפעולה לא הושלמה."));}
    finally{busy=false;confirm.disabled=false;}
   };const confirm=btn("אישור וביצוע בדמו",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&!document.hidden&&key===workspaceKey&&ctx.accepts(ticket),run:()=>perform(false)})){sense.emit("commit",{userInitiated:true});showPending();}return;}perform();},"primary");
-  out.append(confirm);confirm.focus();return;
+  out.append(confirm);const panel=$("omni");panel.scrollTop=0;const bounds=panel.getBoundingClientRect();if(bounds.top<0||bounds.top>=innerHeight)panel.scrollIntoView({block:"start",behavior:"instant"});title.focus({preventScroll:true});panel.scrollTop=0;return;
  }
  if(r.type==="step-up-route"){out.append(el("h3","שיתוף מאומת"),el("p","שיתוף חיצוני מצריך אימות מוגבר בצד השרת. לא מתבצע בדמו."));return;}
  const map={"office.today":"today","matter.list":"matters","matter.create":"create","document.list":"docs","document.capture":"inbox","task.list":"tasks","time.open":"time","tools.open":"tools","help.open":"help"};

@@ -18,11 +18,12 @@ try{
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.equal(await page.locator(".brand").innerText(),"");
  assert.equal(await page.locator("html").getAttribute("data-optical"),"enhanced");
+ await page.locator("#brand-name").waitFor({state:"hidden"});
  const before=await page.locator("#workspace-control").boundingBox();
- await page.locator("#brand-name").waitFor({state:"hidden"});
  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});
- const bb=await page.locator("#brand").boundingBox(),nameBox=await page.locator("#brand-name").boundingBox();assert.ok(nameBox.x>=bb.x-1&&nameBox.x+nameBox.width<=bb.x+bb.width+1);assert.deepEqual(await page.locator("#workspace-control").boundingBox(),before);
+ const bb=await page.locator("#brand").boundingBox(),nameBox=await page.locator("#brand-name").boundingBox();assert.ok(nameBox.x>=bb.x-1&&nameBox.x+nameBox.width<=bb.x+bb.width+1);assert.ok((await page.locator("#workspace-control").boundingBox()).width<before.width-50);
  await page.locator("#brand-name").waitFor({state:"hidden"});
+ assert.equal((await page.locator("#brand").boundingBox()).width,48);assert.deepEqual(await page.locator("#workspace-control").boundingBox(),before);
  assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),32);
  assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes("mark-32.svg"));
  for(const f of ["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","wordmark-he.svg","wordmark-en.svg","brand.css"]){assert.ok((await page.request.get("http://127.0.0.1:4173/packages/design-system/"+f)).ok(),f);}
@@ -162,7 +163,7 @@ try{
   assert.equal(info.text,"משרד עורכי דין להדגמה — מחלקה מסחרית ושותפים");assert.equal(info.wrap,"nowrap");assert.equal(info.overflow,"auto");assert.equal(info.ellipsis,"clip");assert.ok(info.clientWidth>20);if(width===320){assert.ok(info.scrollWidth>info.clientWidth);assert.ok(await page.locator("#workspace-name").evaluate(e=>{e.scrollLeft=-e.scrollWidth;return Math.abs(e.scrollLeft)>0}));}
   await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=personal]").click();
   assert.ok(await page.locator(".compact-header").evaluate(e=>e.getBoundingClientRect().height<=65),"compact header");
-  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});const brandBounds=await page.locator("#brand").boundingBox(),wordBounds=await page.locator("#brand-name").boundingBox(),workspaceBounds=await page.locator("#workspace-control").boundingBox();assert.ok(wordBounds.x>=brandBounds.x-1&&wordBounds.x+wordBounds.width<=brandBounds.x+brandBounds.width+1);assert.ok(brandBounds.x>=workspaceBounds.x+workspaceBounds.width-1);await page.locator("#brand-name").waitFor({state:"hidden"});
+  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});const brandBounds=await page.locator("#brand").boundingBox(),wordBounds=await page.locator("#brand-name").boundingBox(),workspaceBounds=await page.locator("#workspace-control").boundingBox();assert.ok(wordBounds.x>=brandBounds.x-1&&wordBounds.x+wordBounds.width<=brandBounds.x+brandBounds.width+1);assert.ok(brandBounds.x>=workspaceBounds.x+workspaceBounds.width-1);await page.locator("#brand-name").waitFor({state:"hidden"});assert.equal((await page.locator("#brand").boundingBox()).width,48);assert.ok((await page.locator("#workspace-control").boundingBox()).width>workspaceBounds.width+40);
   const nav=page.locator(width<=700?"#mobile-nav":"#desktop-nav");
   assert.equal(await page.locator(".palma-mark").evaluate(e=>e.getBoundingClientRect().width),width<=700?24:32);
   assert.ok((await page.locator(".palma-mark").evaluate(e=>getComputedStyle(e).maskImage)).includes(width<=700?"mark-24.svg":"mark-32.svg"));
@@ -191,5 +192,14 @@ try{
  assert.equal(await darkPage.locator("#omni-toggle").isVisible(),true);
  await darkPage.close();
  assert.deepEqual(errors,[]);
+ const mobileReview=await browser.newPage({viewport:{width:390,height:740},colorScheme:"dark"});
+ mobileReview.on("pageerror",e=>errors.push(e.message));await mobileReview.goto("http://127.0.0.1:4173/");
+ await mobileReview.locator("#omni-toggle").click();await mobileReview.locator("#omni").evaluate(e=>{e.scrollTop=e.scrollHeight});
+ await mobileReview.locator("#omni-toggle").click();await mobileReview.getByRole("button",{name:"סקירה והשלמה"}).first().click();
+ const reviewTitle=mobileReview.getByRole("heading",{name:"אישור השלמת משימה"});await reviewTitle.waitFor();
+ assert.equal(await mobileReview.locator("#omni").evaluate(e=>e.scrollTop),0);assert.equal(await mobileReview.locator("#suggestions").isVisible(),false);
+ assert.equal(await reviewTitle.evaluate(e=>document.activeElement===e),true);
+ const panelBounds=await mobileReview.locator("#omni").boundingBox(),titleBounds=await reviewTitle.boundingBox();assert.ok(titleBounds.y>=panelBounds.y&&titleBounds.y+titleBounds.height<=panelBounds.y+panelBounds.height);
+ await mobileReview.getByRole("button",{name:"אישור וביצוע בדמו"}).click();await mobileReview.getByText("הושלמה",{exact:true}).waitFor();await mobileReview.close();
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}
