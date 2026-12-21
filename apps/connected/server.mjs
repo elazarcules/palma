@@ -175,6 +175,20 @@ async function dispatch(req,res,p,d){
   if(!Array.isArray(ws)||ws.length!==1)fail(403);
   return {workspace:ws[0],matters,resources,versions,intakes,limited:true};
  }
+ // Calendar accepts explicit UTC instants only in this local foundation.
+ const calendarInstant=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/.test(v))fail(400);const x=new Date(v);if(!Number.isFinite(+x)||x.toISOString()!==v)fail(400);return v;};
+ const calendarBuffer=v=>{if(!Number.isInteger(v)||v<0||v>120)fail(400);return v;};
+ if(p==="/api/calendar-list")return rpc(s,"palma_calendar_list",{p_workspace:w,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end)});
+ if(p==="/api/calendar-preview"||p==="/api/calendar-record"){
+  const args={p_workspace:w,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end),p_before:calendarBuffer(d.before),p_after:calendarBuffer(d.after)};
+  if(p==="/api/calendar-preview")return rpc(s,"palma_calendar_preview",args);
+  if(typeof d.revision!=="string"||!/^[a-f0-9]{64}$/.test(d.revision)||typeof d.acceptOverlap!=="boolean")fail(400);
+  return rpc(s,"palma_calendar_record",{...args,p_title:text(d.title,240),p_request:uuid(d.request),p_revision:d.revision,p_accept_overlap:d.acceptOverlap});
+ }
+ if(p==="/api/calendar-cancel"){
+  if(d.confirmed!==true)fail(400);
+  return rpc(s,"palma_calendar_cancel",{p_workspace:w,p_event:uuid(d.event)});
+ }
  if(p==="/api/deadlines"){
   const m=uuid(d.matter),after=d.after??null;
   if(after!==null&&(typeof after!=="object"||Array.isArray(after)||typeof after.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(after.date)))fail(400);
