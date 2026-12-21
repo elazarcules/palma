@@ -266,3 +266,25 @@ html:has(#focus-review[open]){overflow:hidden}
 @media(forced-colors:active) and (min-width:701px){
  #desktop-command .suggestions button:focus-visible{outline:2px solid Highlight;background:Canvas;color:CanvasText}
 }
+
+/* DX-02a: quiet navigation and route-aware desktop canvas. Keep the shared glide geometry. */
+#desktop-nav .palma-glide-marker{background:color-mix(in srgb,var(--soft) 45%,transparent);border-radius:10px}
+#desktop-nav .palma-glide-marker::after{inset-inline-start:4px;top:50%;height:22px;width:2px;transform:translateY(-50%)}
+#desktop-nav .nav-button[aria-current=page],#mobile-nav .nav-button[aria-current=page]{font-weight:600}
+@media(hover:hover){#desktop-nav .nav-button[aria-current=page]:hover{background:transparent}#desktop-nav .nav-button:not([aria-current=page]):not(:disabled):hover{background:color-mix(in srgb,var(--soft) 45%,transparent)}}
+@media(max-width:700px){
+ :root[data-dock=adaptive] #mobile-nav .palma-glide-marker::after{width:36px;height:27px;background:color-mix(in srgb,var(--soft) 70%,var(--elevated))}
+}
+@media(min-width:701px){
+ .workspace-layout:has(main:is([data-page=today],[data-page=tasks],[data-page=people],[data-page=inbox])){max-inline-size:1040px}
+ .workspace-layout:has(main:is([data-page=matters],[data-page=matter],[data-page=docs])){max-inline-size:1160px}
+ .workspace-layout:has(main[data-page=time]){max-inline-size:1200px}
+ .workspace-layout:has(main[data-page=comparison]){max-inline-size:1480px}
+ :root[data-protection]:not([data-protection=normal]) .workspace-layout{max-inline-size:var(--palma-content)}
+}
+@media(forced-colors:active){
+ #desktop-nav .palma-glide-marker{background:transparent}
+ #desktop-nav .palma-glide-marker::after{background:Highlight;forced-color-adjust:none}
+ :root[data-dock=adaptive] #mobile-nav .palma-glide-marker::after{background:transparent;border:1px solid Highlight;forced-color-adjust:none}
+ #desktop-nav .nav-button[aria-current=page],#mobile-nav .nav-button[aria-current=page]{color:CanvasText}
+}

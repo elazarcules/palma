@@ -15,6 +15,10 @@ try{
  const desktop=page.locator("#desktop-nav");
  const initialNav=await desktop.getByRole("button",{name:"היום",exact:true}).elementHandle();
  assert.equal(await desktop.locator(".palma-glide-marker").count(),1);
+ const railIndicator=await desktop.locator(".palma-glide-marker").evaluate(e=>({width:getComputedStyle(e,"::after").width,height:getComputedStyle(e,"::after").height}));
+ assert.deepEqual(railIndicator,{width:"2px",height:"22px"});
+ assert.equal(await desktop.locator('[aria-current="page"]').evaluate(e=>getComputedStyle(e).fontWeight),"600");
+ assert.ok((await page.locator(".workspace-layout").boundingBox()).width>840,"Today expands beyond legacy width");
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.equal(await page.locator("#rail-brand #brand").count(),1);
  const railBrand=await page.locator("#rail-brand").boundingBox(),navBounds=await desktop.boundingBox();
@@ -48,7 +52,7 @@ try{
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.equal(await page.locator("#omni-toggle").evaluate(e=>document.activeElement===e),true);
  await commandInput.click();await commandInput.fill("");
- await page.locator("#rhythm-heading").click();
+ await page.locator(".rail-bottom .sub").click(); // genuinely outside the overlay, without bypassing hit-testing
  assert.equal(await page.locator("#omni").isVisible(),false);
  await commandInput.click();await page.locator("#settings-toggle").focus();
  assert.equal(await page.locator("#omni").isVisible(),false);
@@ -85,6 +89,8 @@ try{
  await page.getByRole("button",{name:"השווה את הנבחרים"}).click();
  await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
  await page.getByRole("heading",{name:"3 שינויים",exact:true}).waitFor();
+ assert.ok((await page.locator(".workspace-layout").boundingBox()).width>1100,"comparison uses available desktop width");
+ assert.equal(await page.locator(".workspace-layout").evaluate(e=>getComputedStyle(e).maxInlineSize),"1480px");
  assert.ok((await page.locator("#content").innerText()).includes("1,950,000"));
  await desktop.getByRole("button",{name:"משימות",exact:true}).click();
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
@@ -235,6 +241,9 @@ try{
  assert.equal(await darkPage.locator("#mobile-nav").getByRole("button",{name:"הלילה",exact:true}).count(),1);
  assert.equal(await darkPage.locator("#mobile-nav [data-page=today] svg").evaluate(e=>getComputedStyle(e).fill),"none");
  assert.equal(await darkPage.locator("#omni-toggle").isVisible(),true);
+ const mobileIndicator=await darkPage.locator("#mobile-nav .palma-glide-marker").evaluate(e=>({width:getComputedStyle(e,"::after").width,height:getComputedStyle(e,"::after").height,background:getComputedStyle(e).backgroundColor}));
+ assert.equal(mobileIndicator.width,"36px");assert.equal(mobileIndicator.height,"27px");assert.equal(mobileIndicator.background,"rgba(0, 0, 0, 0)");
+ assert.equal(await darkPage.locator('#mobile-nav [aria-current="page"]').evaluate(e=>getComputedStyle(e).fontWeight),"600");
  await darkPage.close();
  assert.deepEqual(errors,[]);
  const mobileReview=await browser.newPage({viewport:{width:390,height:740},colorScheme:"dark"});
