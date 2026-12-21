@@ -1,0 +1,27 @@
+/* Palma Flow 4.2 — no layout-animation dependency, no content snapshots. */
+:root{--skeleton:#E2E7E3;--skeleton-glint:#ffffff55;--glide-duration:240ms;--reveal-duration:140ms}
+:root[data-theme=dark]{--skeleton:#191919;--skeleton-glint:#ffffff09}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--skeleton:#191919;--skeleton-glint:#ffffff09}}
+.palma-skeleton{display:grid;gap:12px;min-height:120px;padding:16px;border-radius:var(--palma-card-radius);background:var(--paper)}
+.palma-skeleton span{display:block;height:12px;width:80%;border-radius:5px;background:var(--skeleton);position:relative;overflow:hidden}
+.palma-skeleton span:first-child{height:20px;width:56%}
+.palma-skeleton span:last-child{width:45%}
+.palma-skeleton span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--skeleton-glint),transparent);transform:translateX(-100%);animation:palma-shimmer 1800ms ease-in-out 3}
+[dir=rtl] .palma-skeleton span::after{animation-direction:reverse}
+@keyframes palma-shimmer{to{transform:translateX(100%)}}
+.palma-glide-nav{position:relative;isolation:isolate}
+.palma-glide-nav .nav-button{position:relative;z-index:1}
+.palma-glide-nav .nav-button[aria-current=page]{background:transparent}
+.palma-glide-marker{position:absolute;inset:0 auto auto 0;border-radius:10px;background:var(--soft);pointer-events:none;z-index:0;transform-origin:top left}
+.palma-glide-marker::after{content:"";position:absolute;inset-inline-start:0;top:25%;height:50%;width:3px;border-radius:3px;background:var(--accent)}
+.palma-recovery{position:fixed;z-index:5;inset-inline:12px;bottom:16px;margin-inline:auto;max-width:440px;background:var(--elevated);border:1px solid var(--field);border-radius:16px;padding:12px;box-shadow:var(--shadow);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.palma-recovery>p{flex:1;min-width:120px;margin:0;font-size:14px}
+.palma-recovery button{min-height:48px}
+.palma-recovery progress{width:100%;height:4px;accent-color:var(--accent)}
+.palma-recovery:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.palma-settings label{display:flex;align-items:center;gap:12px;min-height:48px;color:var(--ink);flex-wrap:wrap}
+.palma-settings input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.palma-settings select{max-width:100%}
+@media(max-width:700px){.palma-recovery{bottom:calc(76px + env(safe-area-inset-bottom));}.palma-glide-marker::after{inset-inline:25%;top:auto;bottom:1px;width:50%;height:3px}html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:190px}.workspace-layout:has(~ .palma-recovery:not([hidden])){padding-block-end:190px}}
+@media(max-height:500px){.palma-recovery{position:static;margin:12px auto;max-width:calc(100% - 24px)}}
+@media(prefers-reduced-motion:reduce){.palma-skeleton span::after{display:none}}

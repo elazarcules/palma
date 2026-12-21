@@ -56,6 +56,11 @@ export function createModel(){
    }
    throw Error("Unknown demo action");
   },
+  setTaskDone(key,id,done){
+   const s=get(key),task=s.tasks.find(x=>x.id===id);
+   if(typeof done!=="boolean"||!task||task.done===done)return false;
+   task.done=done;log(s,(done?"בוצעה מחדש משימה: ":"בוטלה השלמת משימה: ")+task.title);return true;
+  },
   reset(key){get(key);stores[key]=initial(key);}
  });
 }

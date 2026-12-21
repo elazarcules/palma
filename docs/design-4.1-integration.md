@@ -11,3 +11,6 @@ The shared web design package is now used by the synthetic demo and the loopback
 Existing browser test extended with asset/identity, dark mode and OmniSurface assertions. CI must pass before merge. Local 4.0 core tests are not evidence of browser integration. No physical devices or screen readers tested here.
 ## Remaining
 Full 4.0 JSON-to-CSS generation, other optical sizes as reusable UI API, Studio integration, complete component registry, native sound/haptics, server-authorized brand settings and broader device/accessibility testing. This PR is an incremental web integration, not full 4.1 production readiness.
+
+## Successor
+[Experience 4.2–4.5](EXPERIENCE_4_2.md) is the approved extension: preserve identity, add Flow, Touch/Sense and Rewind/Grace; subsequent stages cover intelligent loading, PWA and native integration.

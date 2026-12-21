@@ -36,6 +36,9 @@ try{
  const view=await call("/api/workspace",{workspace:w},a.cookie);
  assert.equal(view.status,200);assert.equal(view.data.matters.length,1);
  assert.deepEqual(view.data.intakes,[{matter_id:m,client_name:args.clientName}]);
+ const core=await call("/api/workspace-core",{workspace:w},a.cookie);
+ assert.equal(core.status,200);assert.deepEqual(core.data.intakes,view.data.intakes);
+ assert.equal((await call("/api/workspace-core",{workspace:w},b.cookie)).status,403);
  assert.equal((await call("/api/workspace",{workspace:w},b.cookie)).status,403);
  const task=await call("/api/create-task",{workspace:w,matter:m,title:"סקירת קליטה"},a.cookie);
  assert.equal(task.status,200);

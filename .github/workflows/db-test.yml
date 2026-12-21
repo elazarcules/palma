@@ -34,6 +34,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/recovery.sql
       - name: Run processing lease assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/processing.sql
+      - name: Run task rewind SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/rewind.sql
       - name: Run matter intake SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/matter-intake.sql
       - uses: actions/setup-node@v4

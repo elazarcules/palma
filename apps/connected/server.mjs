@@ -10,7 +10,7 @@ const files=new Map([
  ["/",["index.html","text/html; charset=utf-8"]],
  ["/app.mjs",["app.mjs","text/javascript; charset=utf-8"]],
  ["/style.css",["../demo/style.css","text/css; charset=utf-8"]],
- ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":"image/svg+xml"]]),
+ ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","cascade.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
  ["/packages/omnisurface/engine.mjs",["../../packages/omnisurface/engine.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/registry.mjs",["../../packages/omnisurface/registry.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/context.mjs",["../../packages/omnisurface/context.mjs","text/javascript; charset=utf-8"]]
@@ -106,11 +106,25 @@ async function dispatch(req,res,p,d){
  if(p==="/api/workspaces")return query(s,"workspaces",{select:"id,name,kind",order:"created_at.asc",limit:"50"});
  if(p==="/api/create-workspace")return rpc(s,"palma_create_workspace",{p_name:text(d.name,160),p_kind:"firm"});
  const w=uuid(d.workspace);
+ // Partial reads use the same authenticated actor, RLS and explicit workspace check.
+ if(p==="/api/workspace-core"||p==="/api/workspace-versions"){
+  const ws=await query(s,"workspaces",{select:"id,name,kind",id:"eq."+w,limit:"1"});
+  if(!Array.isArray(ws)||ws.length!==1)fail(403);
+  if(p==="/api/workspace-versions"){
+   const versions=await query(s,"document_versions",{select:"id,document_id,version_no,state",workspace_id:"eq."+w,state:"eq.ready",limit:"100"});
+   return {workspace:ws[0].id,versions,limited:true};
+  }
+  const [matters,resources,intakes]=await Promise.all([
+   query(s,"matters",{select:"id,title",workspace_id:"eq."+w,order:"created_at.desc",limit:"50"}),
+   query(s,"resources",{select:"id,matter_id,kind,title,status,revision",workspace_id:"eq."+w,order:"created_at.desc",limit:"100"}),
+   query(s,"matter_intakes",{select:"matter_id,client_name",workspace_id:"eq."+w,order:"matter_id.asc",limit:"100"})]);
+  return {workspace:ws[0],matters,resources,intakes,limited:true};
+ }
  if(p==="/api/workspace"){
   const [ws,matters,resources,versions,intakes]=await Promise.all([
    query(s,"workspaces",{select:"id,name,kind",id:"eq."+w,limit:"1"}),
    query(s,"matters",{select:"id,title",workspace_id:"eq."+w,order:"created_at.desc",limit:"50"}),
-   query(s,"resources",{select:"id,matter_id,kind,title,status",workspace_id:"eq."+w,order:"created_at.desc",limit:"100"}),
+   query(s,"resources",{select:"id,matter_id,kind,title,status,revision",workspace_id:"eq."+w,order:"created_at.desc",limit:"100"}),
    query(s,"document_versions",{select:"id,document_id,version_no,state",workspace_id:"eq."+w,state:"eq.ready",limit:"100"}),
    query(s,"matter_intakes",{select:"matter_id,client_name",workspace_id:"eq."+w,order:"matter_id.asc",limit:"100"})]);
   if(!Array.isArray(ws)||ws.length!==1)fail(403);
@@ -138,6 +152,12 @@ async function dispatch(req,res,p,d){
   return {version:v,state:"quarantined"};
  }
  if(p==="/api/search")return rpc(s,"palma_search_workspace",{p_workspace:w,p_query:text(d.query,120)});
+ if(p==="/api/task-history")return rpc(s,"palma_task_history",{p_workspace:w});
+ if(p==="/api/task-action"){
+  if(!["complete","undo","redo"].includes(d.command)||!Number.isSafeInteger(d.revision)||d.revision<0)fail(400);
+  if(d.command==="complete"&&d.parent!=null)fail(400);
+  return rpc(s,"palma_task_action",{p_workspace:w,p_resource:uuid(d.task),p_operation:uuid(d.operation),p_command:d.command,p_expected_revision:d.revision,p_parent:d.command==="complete"?null:uuid(d.parent)});
+ }
  if(p==="/api/complete-task")return rpc(s,"palma_complete_task",{p_workspace:w,p_resource:uuid(d.task)});
  if(p==="/api/compare")return rpc(s,"palma_request_comparison_in_workspace",{p_workspace:w,p_old:uuid(d.old),p_new:uuid(d.new)});
  if(p==="/api/comparison"){

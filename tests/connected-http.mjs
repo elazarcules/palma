@@ -1,7 +1,7 @@
 // Run against a disposable LOCAL Supabase stack only. Admin key is fixture-only.
 import assert from "node:assert/strict";
 import {execFileSync,spawn} from "node:child_process";
-import {randomBytes} from "node:crypto";
+import {randomBytes,randomUUID} from "node:crypto";
 const info=execFileSync("supabase",["status","-o","env"],{encoding:"utf8"});
 function val(k){const match=info.match(new RegExp("^"+k+"=(.*)$","m"));if(!match)throw Error("Missing local key "+k);return match[1].trim().replace(/^"|"$/g,"");}
 const anon=val("ANON_KEY"),admin=val("SERVICE_ROLE_KEY"),origin="http://127.0.0.1:4174";
@@ -30,6 +30,15 @@ try{
  const task=await call("/api/create-task",{workspace:w,matter:matter.data,title:"סקירת חוזה"},a.cookie);assert.equal(task.status,200);
  const view=await call("/api/workspace",{workspace:w},a.cookie);assert.equal(view.status,200);assert.equal(view.data.matters.length,1);assert.equal(view.data.resources.length,1);
  assert.equal((await call("/api/workspace",{workspace:w},b.cookie)).status,403);
+ const [core,versions]=await Promise.all([call("/api/workspace-core",{workspace:w},a.cookie),call("/api/workspace-versions",{workspace:w},a.cookie)]);
+ assert.equal(core.status,200);assert.equal(versions.status,200);
+ assert.equal(core.data.workspace.id,w);assert.deepEqual(core.data.matters,view.data.matters);assert.deepEqual(core.data.resources,view.data.resources);
+ assert.equal("versions" in core.data,false);assert.equal(versions.data.workspace,w);assert.deepEqual(versions.data.versions,view.data.versions);
+ for(const path of ["/api/workspace-core","/api/workspace-versions"]){
+  assert.equal((await call(path,{workspace:w},b.cookie)).status,403);
+  assert.equal((await call(path,{workspace:w})).status,401);
+  assert.equal((await call(path,{workspace:"not-a-uuid"},a.cookie)).status,400);
+ }
  assert.equal((await call("/api/complete-task",{workspace:w,task:task.data},b.cookie)).status,403);
  assert.equal((await call("/api/search",{workspace:w,query:"חוזה"},b.cookie)).data.length,0);
  assert.equal((await call("/api/search",{workspace:w,query:"חוזה"},a.cookie)).data.length,2);
@@ -37,6 +46,23 @@ try{
  assert.equal((await call("/api/complete-task",{workspace:w,task:task.data},a.cookie)).data,false);
  assert.equal((await call("/api/compare",{workspace:w,old:task.data,new:matter.data},a.cookie)).status,403);
  
+ // Server-side task rewind: isolated fixture, no automatic mutation replay.
+ const rt=await call("/api/create-task",{workspace:w,matter:matter.data,title:"Reversible task"},a.cookie);
+ assert.equal(rt.status,200);
+ const complete={workspace:w,task:rt.data,operation:randomUUID(),command:"complete",revision:0};
+ assert.equal((await call("/api/task-action",complete,b.cookie)).status,403);
+ const committed=await call("/api/task-action",complete,a.cookie);
+ assert.equal(committed.status,200);assert.equal(committed.data.state,"committed");assert.equal(committed.data.revision,1);
+ assert.equal((await call("/api/task-action",complete,a.cookie)).data.replayed,true);
+ const undo={workspace:w,task:rt.data,operation:randomUUID(),command:"undo",revision:1,parent:complete.operation};
+ assert.equal((await call("/api/task-action",undo,a.cookie)).data.status,"open");
+ const redo={workspace:w,task:rt.data,operation:randomUUID(),command:"redo",revision:2,parent:undo.operation};
+ assert.equal((await call("/api/task-action",redo,a.cookie)).data.status,"completed");
+ assert.equal((await call("/api/task-action",{...undo,operation:randomUUID()},a.cookie)).data.state,"conflict");
+ const history=await call("/api/task-history",{workspace:w},a.cookie);
+ assert.equal(history.status,200);assert.equal(history.data.length,3);
+ assert.equal((await call("/api/task-history",{workspace:w},b.cookie)).status,403);
+ assert.equal((await call("/api/task-action",{...complete,revision:-1},a.cookie)).status,400);
  // Real Storage HTTP round trip, deliberately WITHOUT scan attestation.
  const doc=await call("/api/create-document",{workspace:w,matter:matter.data,title:"Synthetic file"},a.cookie);
  assert.equal(doc.status,200);
