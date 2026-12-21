@@ -122,3 +122,6 @@ Internal dependencies: [Upload gateway](UPLOAD_GATEWAY.md), [Processing worker](
 
 ## Peer review (proposed overlay)
 See [Native experience contract and peer review](PALMA_CONNECT_PEER_REVIEW.md) for required revisions before implementation approval. It preserves this security baseline and proposes thinner native journeys, status semantics and platform-specific acceptance.
+
+## Calendar draft context extension
+[Contextual Time Picker](CONTEXTUAL_TIME_PICKER.md) extends PC-20–23: imported calendar drafts and explicit calendar actions share the same purpose-aware availability and conflict preview, provider freshness, privacy and commit revalidation. Import remains a snapshot unless sync is explicitly authorized; no auto-rescheduling or deadline conversion.
