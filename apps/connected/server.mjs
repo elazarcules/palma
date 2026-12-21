@@ -130,6 +130,22 @@ async function dispatch(req,res,p,d){
   if(!Array.isArray(ws)||ws.length!==1)fail(403);
   return {workspace:ws[0],matters,resources,versions,intakes,limited:true};
  }
+ if(p==="/api/deadlines"){
+  const m=uuid(d.matter),after=d.after??null;
+  if(after!==null&&(typeof after!=="object"||Array.isArray(after)||typeof after.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(after.date)))fail(400);
+  const rows=await rpc(s,"palma_list_deadlines",{p_workspace:w,p_matter:m,p_after_date:after?.date??null,p_after_id:after?uuid(after.id):null});
+  if(!Array.isArray(rows)||rows.length>51)fail(502);
+  const items=rows.slice(0,50),last=items.at(-1);
+  return {items,next:rows.length>50?{date:last.due_date,id:last.id}:null};
+ }
+ if(p==="/api/record-deadline"){
+  if(typeof d.due!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.due))fail(400);
+  return rpc(s,"palma_record_deadline",{p_workspace:w,p_matter:uuid(d.matter),p_title:text(d.title,240),p_due:d.due,p_source:text(d.source,500),p_request:uuid(d.request)});
+ }
+ if(p==="/api/verify-deadline"){
+  if(d.confirmed!==true)fail(400);
+  return rpc(s,"palma_verify_deadline",{p_workspace:w,p_matter:uuid(d.matter),p_deadline:uuid(d.deadline)});
+ }
  if(p==="/api/create-client-matter")return rpc(s,"palma_create_client_matter",{p_workspace:w,p_title:text(d.title,240),p_client_name:text(d.clientName,160),p_request:uuid(d.request)});
  if(p==="/api/create-matter")return rpc(s,"palma_create_matter",{p_workspace:w,p_title:text(d.title,240)});
  if(p==="/api/create-task")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"task",p_title:text(d.title,240),p_assignee:s.actor});

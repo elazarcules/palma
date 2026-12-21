@@ -4,12 +4,13 @@ import {discover,propose,executeReviewed} from "/packages/omnisurface/engine.mjs
 import {createContext} from "/packages/omnisurface/context.mjs";
 const $=id=>document.getElementById(id);
 let ctx=null,active=null,data=null,generation=0,busy=false,readScope=null,stopSkeletons=[],searchAbort=null,pendingIntake=null;
+const deadlineReads=new Set();
 const route={palma_complete_task:"/api/complete-task",palma_request_comparison_in_workspace:"/api/compare"};
 function el(tag,text){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
 function button(t,fn){let b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;}
 function status(t){$("status").textContent=t;}
 async function api(path,p={},signal){const requestGeneration=generation;const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error",signal});if(signal?.aborted)throw new DOMException("Aborted","AbortError");if(!r.ok){if(r.status===401&&path!=="/api/login"&&generation===requestGeneration)clear();throw Error("הבקשה לא אושרה");}return r.json();}
-function stopReads(){readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
+function stopReads(){for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
 function clear(){pendingIntake=null;stopReads();generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email","client-name","intake-title"])$(id).value="";}
 async function workspaces(preferred,known){const t=generation;let list=known??await api("/api/workspaces");if(t!==generation||!ctx)return;const select=$("workspace");select.replaceChildren();for(const w of list){let o=el("option",w.name);o.value=w.id;select.append(o);}if(preferred&&list.some(x=>x.id===preferred))select.value=preferred;if(!select.value)throw Error("אין מרחב זמין");await load(select.value);}
 async function load(w){
@@ -61,6 +62,63 @@ function choose(id){
 }
 function suggestions(){if(!ctx)return;let out=$("suggestions");out.replaceChildren();for(const x of discover(ctx.snapshot().query,ctx.snapshot()))out.append(button(x.label,()=>choose(x.id)));}
 function select(kind,id){if(ctx.setSelection([{kind,id,workspace:active}])){for(const cb of $("versions").querySelectorAll("input[type=checkbox]"))cb.checked=false;suggestions();$("review").replaceChildren();}}
+function deadlinePanel(m){
+ const w=active,g=generation,root=el("details"),summary=el("summary","מועדים — רישום ידני"),content=el("div"),list=el("div"),notice=el("p");
+ root.append(summary,content);notice.setAttribute("role","status");
+ const current=()=>ctx!==null&&generation===g&&active===w&&root.isConnected&&root.open;
+ let controller=null,operation=false,pending=null,cursor=null;
+ const form=el("form");
+ function field(label,type,max){
+  const wrapper=el("label",label+" "),input=el("input");input.type=type;input.required=true;input.autocomplete="off";if(max)input.maxLength=max;wrapper.append(input);const line=el("p");line.append(wrapper);form.append(line);return input;
+ }
+ const title=field("שם המועד","text",240),date=field("תאריך לפי המקור","date"),source=field("הפניה למקור (דמה)","text",500);
+ date.min="1900-01-01";date.max="9999-12-31";
+ const save=el("button","רישום לבדיקה");save.type="submit";form.append(save);
+ content.append(el("p","תאריך ידני בלבד, ללא חישוב משפטי. אימות הוא סימון שבוצעה בדיקה ידנית, לא אישור משפטי או אסמכתה לביצוע."),form,notice,list);
+ async function page(after=null){
+  controller?.abort();const c=new AbortController();controller=c;deadlineReads.add(c);cursor=after;list.replaceChildren(el("p","טוען מועדים"));
+  try{
+   const result=await api("/api/deadlines",{workspace:w,matter:m.id,after},c.signal);
+   if(!current()||c.signal.aborted||controller!==c)return;
+   if(!Array.isArray(result?.items))throw Error();
+   list.replaceChildren();
+   if(!result.items.length)list.append(el("p","אין מועדים בעמוד זה."));
+   for(const row of result.items){
+    const item=el("section"),heading=el("p");heading.append(el("bdi",row.title),document.createTextNode(" · "),el("bdi",row.due_date));item.append(heading);
+    const src=el("p","מקור: ");src.append(el("bdi",row.source_ref));item.append(src,el("p",row.verified_at?"סומן כנבדק ידנית":"ממתין לבדיקה ידנית"));
+    if(!row.verified_at){
+     const label=el("label"),check=el("input");check.type="checkbox";label.append(check,document.createTextNode(" בדקתי את התאריך ואת המקור המוצגים"));
+     const verify=button("אישור בדיקה ידנית",async()=>{
+      if(!current()||operation||!check.checked)return;
+      operation=true;verify.disabled=true;
+      try{await api("/api/verify-deadline",{workspace:w,matter:m.id,deadline:row.id,confirmed:true});if(current()){notice.textContent="הבדיקה נרשמה";await page(cursor);}}
+      catch{if(current())notice.textContent="הבדיקה לא אומתה; טען מחדש לפני ניסיון חוזר.";}
+      finally{operation=false;verify.disabled=!check.checked;}
+     });verify.disabled=true;check.addEventListener("change",()=>verify.disabled=!check.checked||operation);item.append(label,verify);
+    }
+    list.append(item);
+   }
+   if(after)list.append(button("לעמוד הראשון",()=>page()));
+   if(result.next)list.append(button("העמוד הבא — יש מועדים נוספים",()=>page(result.next)));
+  }catch{if(current()&&!c.signal.aborted){list.replaceChildren(el("p","לא ניתן לטעון מועדים."),button("נסה שוב",()=>page(after)));}}
+  finally{deadlineReads.delete(c);}
+ }
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();if(!current()||operation||!form.reportValidity())return;
+  const payload={workspace:w,matter:m.id,title:title.value.trim(),due:date.value,source:source.value.trim()};
+  if(!payload.title||!payload.source)return;
+  const key=JSON.stringify(payload);if(!pending||pending.key!==key)pending={key,request:crypto.randomUUID()};
+  operation=true;save.disabled=true;
+  try{
+   await api("/api/record-deadline",{...payload,request:pending.request});
+   if(!current())return;
+   pending=null;form.reset();notice.textContent="המועד נרשם וממתין לבדיקה.";await page();
+  }catch{if(current())notice.textContent="הרישום לא אומת. ניסיון חוזר עם אותם פרטים ישתמש באותו מזהה בקשה.";}
+  finally{operation=false;save.disabled=false;}
+ });
+ root.addEventListener("toggle",()=>{if(root.open)void page();else{controller?.abort();list.replaceChildren();}});
+ return root;
+}
 function renderMatters(){
  $("matters").replaceChildren(el("h2","תיקים ומשימות"));
  for(const m of data.matters){
@@ -69,7 +127,7 @@ function renderMatters(){
   for(const r of data.resources.filter(r=>r.matter_id===m.id)){let row=el("p",r.title+" · "+(r.status==="completed"?"הושלמה":r.kind==="task"?"משימה":"מסמך"));if(r.kind==="task"&&r.status!=="completed")row.append(button("סקירה והשלמה",()=>{select("task",r.id);choose("task.complete");}));panel.append(row);}
   const input=el("input");input.maxLength=240;input.placeholder="כותרת סינתטית";input.setAttribute("aria-label","כותרת משימה או מסמך בתיק "+m.title);
   const create=kind=>async()=>{if(!input.value.trim()||busy)return;busy=true;const g=generation;try{await api("/api/create-"+kind,{workspace:active,matter:m.id,title:input.value});if(g===generation)await load(active);}catch{status("יצירת הפריט נכשלה");}finally{busy=false;}};
-  panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));$("matters").append(panel);
+  panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));panel.append(deadlinePanel(m));$("matters").append(panel);
  }
 }
 function renderVersions(){
