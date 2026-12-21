@@ -201,6 +201,31 @@ try{
  assert.equal(await reviewTitle.evaluate(e=>document.activeElement===e),true);
  const panelBounds=await mobileReview.locator("#omni").boundingBox(),titleBounds=await reviewTitle.boundingBox();assert.ok(titleBounds.y>=panelBounds.y&&titleBounds.y+titleBounds.height<=panelBounds.y+panelBounds.height);
  await mobileReview.getByRole("button",{name:"אישור וביצוע בדמו"}).click();await mobileReview.getByText("הושלמה",{exact:true}).waitFor();await mobileReview.close();
+ // Regression: actual scrolling on a long route, then fixed bottom navigation.
+ const scrollNav=await browser.newPage({viewport:{width:390,height:600},isMobile:true,hasTouch:true,colorScheme:"dark"});
+ scrollNav.on("pageerror",e=>errors.push(e.message));
+ await scrollNav.goto("http://127.0.0.1:4173/");
+ await scrollNav.locator('html[data-boot="ready"]').waitFor();
+ const bottomNav=scrollNav.locator("#mobile-nav");
+ const scrollBottom=async()=>{await scrollNav.evaluate(()=>window.scrollTo({top:document.scrollingElement.scrollHeight,behavior:"instant"}));assert.ok(await scrollNav.evaluate(()=>window.scrollY>0),"fixture must actually scroll");};
+ const top=async()=>{assert.equal(await scrollNav.evaluate(()=>window.scrollY),0);assert.ok((await scrollNav.locator(".compact-header").boundingBox()).y>=-1);assert.equal(await scrollNav.locator("#main").evaluate(e=>document.activeElement===e),true);};
+ await bottomNav.getByRole("button",{name:"כלים",exact:true}).tap();
+ await scrollNav.getByRole("heading",{name:"כלים",exact:true}).waitFor();
+ await scrollBottom();
+ await bottomNav.getByRole("button",{name:"אנשים",exact:true}).tap();
+ await scrollNav.getByRole("heading",{name:"אנשים",exact:true}).waitFor();
+ await top();
+ await bottomNav.getByRole("button",{name:"כלים",exact:true}).tap();
+ await scrollNav.getByRole("heading",{name:"כלים",exact:true}).waitFor();
+ await scrollBottom();
+ await bottomNav.getByRole("button",{name:"כלים",exact:true}).tap();
+ await top();
+ await scrollBottom();
+ await bottomNav.locator('[data-page="today"]').tap();
+ await scrollNav.locator("#rhythm-heading").waitFor();
+ await top();
+ await scrollNav.close();
+ assert.deepEqual(errors,[]);
  // A stale root module/CSS graph must never be requested by the new entry.
  const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
  const requests=[];
