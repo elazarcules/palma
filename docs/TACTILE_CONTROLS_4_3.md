@@ -29,3 +29,6 @@ See [Expandable Dock Research](EXPANDABLE_DOCK_RESEARCH.md) for Commit code audi
 
 ## Coupled Geometry
 Use the shared Flow inline-size transition for bounded shell controls exchanging space with flexible siblings. See CX-09 in BRAND_APPEARANCE_4_3.md. No scaled typography, no broad layout animation, reduced motion and immediate cancellation supported.
+
+## Context-aware date/time control requirement (CT-01–07)
+[Contextual Time Picker](CONTEXTUAL_TIME_PICKER.md) is the mandatory P1.2 design contract for all date/time controls: purpose-specific semantics, scoped availability, holidays/closures, exact entry, fresh conflict validation and immutable source dates. Wheel motion never performs a calendar write. Physical interaction remains governed by PHYS-05.
