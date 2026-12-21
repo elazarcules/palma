@@ -1,0 +1,14 @@
+/* Connected-only capture surface; shared design tokens, no demo layout overrides. */
+#capture{min-inline-size:0;overflow-wrap:anywhere}
+#capture input[type=file],#capture select{inline-size:100%;max-inline-size:100%;min-block-size:48px}
+#capture input[type=file]::file-selector-button{font:inherit;min-block-size:40px;margin-inline-end:8px}
+.capture-drop{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-block:8px;color:var(--muted)}
+.capture-drop[data-over=true]{border-color:var(--accent);background:var(--soft);color:var(--ink)}
+.capture-actions{display:flex;flex-wrap:wrap;gap:8px}
+.capture-actions button,.capture-item button,#capture>button{min-block-size:48px;max-inline-size:100%;white-space:normal}
+.capture-note{font-size:14px;color:var(--muted)}
+.capture-item{border-block-start:1px solid var(--line);padding-block:12px}
+.capture-item select{margin-block:4px 8px}
+.capture-item button{margin-inline-end:6px;margin-block-end:6px}
+.capture-name{font-weight:600}
+@media(forced-colors:active){.capture-drop{border-color:CanvasText}.capture-drop[data-over=true]{outline:2px solid Highlight}}

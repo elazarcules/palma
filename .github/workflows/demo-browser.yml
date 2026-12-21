@@ -46,3 +46,4 @@ jobs:
           done
           node apps/demo/browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
+          node apps/connected/capture.browser.test.mjs
