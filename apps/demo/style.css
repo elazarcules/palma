@@ -83,18 +83,11 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 .display-settings .display-row:last-child{border-bottom:0}
 .display-settings .display-row>span:first-child{flex:1;min-width:0}
 .display-settings .display-row select{min-width:108px;max-width:50%;font-size:14px}
-.display-settings .display-row input[type=checkbox]{position:absolute;opacity:0;inset-inline-end:0;width:48px;height:48px;margin:0;cursor:pointer}
-.display-switch{position:relative;flex:none;width:46px;height:28px;border:1px solid var(--opt-functional-border);background:var(--quiet);border-radius:20px;pointer-events:none}
-.display-switch::before{content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:var(--muted)}
-.display-row input:checked+.display-switch{background:var(--accent);border-color:var(--accent)}
-.display-row input:checked+.display-switch::before{inset-inline-start:auto;inset-inline-end:3px;background:var(--on-accent)}
-.display-row input:focus-visible+.display-switch{outline:2px solid var(--focus);outline-offset:3px}
 .display-preview{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding-block:8px;border-bottom:1px solid var(--line)}
 .display-preview .muted{margin:0}
 .display-preview button{width:116px;padding:4px 8px}
 @media(max-width:700px){.brand-name{width:68px;height:23px}.compact-header .brand{padding:0 3px;gap:4px}}
 @media(max-width:700px) and (max-height:500px){.brand-name{width:60px}}
-@media(forced-colors:active){.display-row input:checked+.display-switch{background:Highlight;border-color:Highlight}.display-switch::before{background:CanvasText}.display-row input:checked+.display-switch::before{background:HighlightText}}
 
 /* Full names: locally scrollable, never ellipsized or wrapped. */
 .compact-header .workspace-picker{display:flex;align-items:center;justify-content:center;gap:2px;flex:0 0 48px;width:48px;height:48px;min-height:48px;padding:0;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
@@ -134,11 +127,8 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
 :root:not([data-optical=baseline]) .display-settings{background:transparent;border:0;box-shadow:none;padding:0;gap:8px}
 :root:not([data-optical=baseline]) .display-settings .display-row,:root:not([data-optical=baseline]) .display-preview{background:var(--elevated);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:inset 0 1px 0 var(--opt-rim)}
 :root:not([data-optical=baseline]) .display-settings .display-row:last-child{border-bottom:1px solid var(--line)}
-:root:not([data-optical=baseline]) .display-settings .display-row input[type=checkbox]{inset-inline-end:10px}
-:root:not([data-optical=baseline]) .display-row input:checked+.display-switch{background:linear-gradient(180deg,var(--opt-accent-top),var(--opt-accent-bottom));border-color:var(--accent)}
-:root:not([data-optical=baseline]) .display-row input:checked+.display-switch::before{background:#fff}
 
-@media(forced-colors:active){.compact-header .header-workspace,:root:not([data-optical=baseline]) .display-settings .display-row,:root:not([data-optical=baseline]) .display-preview{background:Canvas;border-color:CanvasText;box-shadow:none}:root:not([data-optical=baseline]) .display-row input:checked+.display-switch{background:Highlight;border-color:Highlight}:root:not([data-optical=baseline]) .display-row input:checked+.display-switch::before{background:HighlightText}}
+@media(forced-colors:active){.compact-header .header-workspace,:root:not([data-optical=baseline]) .display-settings .display-row,:root:not([data-optical=baseline]) .display-preview{background:Canvas;border-color:CanvasText;box-shadow:none}}
 
 /* Adaptive Dock: sole mobile shell, one physical surface with independent functions. */
 @media(max-width:700px){
@@ -189,3 +179,11 @@ html:has(#focus-review[open]){overflow:hidden}
 
 /* Native scrolling remains available; no text transform, repeated marquee or ellipsis. */
 .workspace-name{scroll-behavior:auto;overflow-anchor:none}
+
+/* Keep the viewport and action in one stable row; alternate scroll/full-label controls span it. */
+.workspace-choice{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:0}
+.workspace-choice>.palma-edge-actions,.workspace-choice>.palma-edge-full{grid-column:1/-1}
+.workspace-choice>.palma-edge-actions{padding-block-start:2px}
+.palma-edge-actions button:not([data-edge-full]){direction:ltr;font-size:23px;line-height:1}
+.display-settings .display-row>.palma-control{flex:0 0 var(--palma-target);min-inline-size:var(--palma-target)}
+.doc-choice .palma-control>input.palma-control-input,.palma-settings .palma-control>input.palma-control-input{width:100%;height:100%;min-height:0}
