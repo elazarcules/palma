@@ -64,6 +64,11 @@ begin
  j:=public.palma_get_review_anchor(w,r,1);
  if j->'anchor'->>'quote'<>'30 ימים' or j->'context'->>'text'<>'30 ימים' or (j->'context'->>'quote_start')::int<>1 then raise exception 'anchor context mismatch';end if;
  if public.palma_review_source_block(w,source_version,1)->>'text'<>'30 ימים' then raise exception 'block mismatch';end if;
+ j:=public.palma_evidence_reader(w,source_version,'scan',1,1);
+ if jsonb_array_length(j->'items')<>1 or j->'items'->0 ? 'text' then raise exception 'reader index disclosure';end if;
+ j:=public.palma_evidence_reader(w,source_version,'read',1,4);
+ if j->>'text'<>'ימים' or j->>'assurance'<>'extracted_text_not_original' or j->>'extraction_sha256'<>repeat('1',64) then raise exception 'reader text offset or binding';end if;
+ begin perform public.palma_evidence_reader(w,source_version,'read',1,100);raise exception 'invalid offset';exception when invalid_parameter_value then null;end;
  if public.palma_create_review_revision(w,source_version,'76000000-0000-0000-0000-000000000001','[{"text":"תקופת הודעה 30 ימים","block":1,"quote":"30 ימים"},{"text":"הסכם מתחדש אוטומטית"}]'::jsonb)<>r then raise exception 'duplicate candidate';end if;
  begin perform public.palma_create_review_revision(w,source_version,gen_random_uuid(),'[{"text":"wrong","block":1,"quote":"60 ימים"}]');raise exception 'false anchor accepted';exception when invalid_parameter_value then null;end;
  begin perform public.palma_complete_review(w,r,h);raise exception 'unreviewed candidate approved';exception when invalid_parameter_value then null;end;
@@ -108,6 +113,7 @@ do $$ begin
  begin perform public.palma_get_review_revision((select v::uuid from pf where k='w'),(select v::uuid from pf where k='review2'));raise exception 'denied candidate disclosed';exception when insufficient_privilege then null;end;
  if jsonb_array_length(public.palma_explore_case_activity((select pf.v::uuid from pf where k='w'),(select pf.v::uuid from pf where k='m'),'review')->'items')<>0 then raise exception 'denied review audit leak';end if;
  if jsonb_array_length(public.palma_review_inbox((select v::uuid from pf where k='w'))->'items')<>0 then raise exception 'denied queue leak';end if;
+ begin perform public.palma_evidence_reader((select v::uuid from pf where k='w'),(select v::uuid from pf where k='v1'),'read',1,1);raise exception 'denied reader leak';exception when insufficient_privilege then null;end;
 end $$;
 select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"30000000-0000-0000-0000-000000000002","session_id":"90000000-0000-0000-0000-000000000002"}',true);

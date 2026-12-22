@@ -254,6 +254,13 @@ try{
  assert.equal((await call("/api/get-review",rq,b.cookie)).status,403);
  const rv=await call("/api/get-review",rq,a.cookie);assert.equal(rv.status,200);assert.equal(rv.data.origin,"manual_candidate");
  assert.equal("anchor" in rv.data.claims[0],false);
+ const readerArgs={workspace:w,version:fv,mode:"scan",block:1,offset:1};
+ const readerIndex=await call("/api/evidence-reader",readerArgs,a.cookie);
+ assert.equal(readerIndex.status,200);assert.equal(readerIndex.data.items.length,1);assert.equal("text" in readerIndex.data.items[0],false);
+ const readerText=await call("/api/evidence-reader",{...readerArgs,mode:"read",offset:4},a.cookie);
+ assert.equal(readerText.status,200);assert.equal(readerText.data.text,"ימים");assert.equal(readerText.data.assurance,"extracted_text_not_original");
+ assert.equal((await call("/api/evidence-reader",{...readerArgs,mode:"read"},b.cookie)).status,403);
+ assert.equal((await call("/api/evidence-reader",{...readerArgs,mode:"invalid"},a.cookie)).status,400);
  const rd={...rq,claim:1,seq:0,decision:"accept",digest:rv.data.artifact_sha256};
  assert.equal((await call("/api/review-decision",rd,a.cookie)).status,400);
  assert.equal((await call("/api/review-anchor",{...rq,claim:1},b.cookie)).status,403);

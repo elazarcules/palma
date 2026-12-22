@@ -28,6 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test apps/connected/evidence-reader.test.mjs
       - run: node scripts/build-demo.mjs
       - name: Install pinned test-only browser runner
         run: |
