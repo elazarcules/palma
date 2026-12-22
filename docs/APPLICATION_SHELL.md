@@ -17,3 +17,6 @@ Touch on/off (default on), sound on/off (default off), no court-specific mode or
 
 ## Approved Optical Materials 2.0 and Privacy Mosaic
 See [Optical Materials 2.0](OPTICAL_MATERIALS_2_0.md) for approved selective opaque recipes, optical budget, experimental gates and CX-06. Privacy replaces content with synthetic fixed geometry; lock remains separate. Never blur or capture original protected content. Synthetic preview only; real authentication and server security gates unchanged.
+
+## CX-12 — Attention and settings reconciliation
+Settings under Tools and mobile shortcuts; protected mode retains recovery access. Bell and DM are separate from intake and each other. See [Attention conformance](ATTENTION_SHELL_CONFORMANCE.md) for synthetic scope and remaining product gates.
