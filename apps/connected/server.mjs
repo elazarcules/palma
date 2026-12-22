@@ -229,6 +229,7 @@ async function dispatch(req,res,p,d){
   return rpc(s,"palma_export_matter_summary",{p_workspace:w,p_matter:uuid(d.matter)});
  }
  if(p==="/api/professional-events")return rpc(s,"palma_list_professional_events",{p_workspace:w,p_matter:uuid(d.matter)});
+ if(p==="/api/case-activity")return rpc(s,"palma_list_case_activity",{p_workspace:w,p_matter:uuid(d.matter)});
  if(p==="/api/preview-original-export")return rpc(s,"palma_preview_original_export",{p_workspace:w,p_version:uuid(d.version)});
  if(p==="/api/prepare-inbox-filing"){
   if(d.confirmed!==true)fail(400);

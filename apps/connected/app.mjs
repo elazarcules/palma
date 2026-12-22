@@ -136,10 +136,10 @@ function professionalAuditPanel(m){
  const refresh=button("רענון ביקורת מקצועית",async()=>{
   if(!valid()||working)return;working=true;refresh.disabled=true;msg.textContent="טוען ביקורת";
   try{
-   const rows=await api("/api/professional-events",{workspace:w,matter:m.id},controller.signal);
+   const rows=await api("/api/case-activity",{workspace:w,matter:m.id},controller.signal);
    if(!valid())return;if(!Array.isArray(rows))throw Error();
    log.replaceChildren();
-   for(const r of rows)log.append(el("p",(r.kind==="capture.reported"?"דיווח לקוח על צילום מסך (לא אימות צילום)":"תקציר תיק נוצר · לא אישור מסירה")+" · "+new Date(r.received_at).toLocaleString("he-IL")));
+   for(const r of rows)log.append(el("p",(({"capture.reported":"דיווח אפליקציה על צילום מסך (לא אימות צילום)","matter.summary.generated":"תקציר תיק נוצר · לא אישור מסירה","resource.created":"נוצר פריט בתיק","task.completed":"הושלמה משימה","task.completion_undone":"בוטלה השלמת משימה","task.completion_redone":"בוצעה מחדש השלמת משימה"})[r.kind]??"אירוע מערכת")+" · "+new Date(r.received_at).toLocaleString("he-IL")));
    if(!rows.length)log.append(el("p","אין אירועים זמינים"));msg.textContent="מוצגים עד 50 אירועים מורשים.";
   }catch{if(valid())msg.textContent="טעינת הביקורת לא הושלמה";}finally{working=false;if(valid())refresh.disabled=false;}
  });
@@ -149,13 +149,15 @@ function professionalAuditPanel(m){
    if(!valid()||working)return;working=true;confirm.disabled=true;start.disabled=true;
    try{
     const payload=await api("/api/matter-summary",{workspace:w,matter:m.id,confirmed:true},controller.signal);
-    if(!valid())return;if(payload?.schema!=="palma.matter-summary.v1"||payload.matter?.id!==m.id||!payload.receipt)throw Error();
+    if(!valid())return;if(payload?.schema!=="palma.matter-summary.v1"||payload.matter?.id!==m.id||!payload.receipt||typeof payload.export_text!=="string"||!/^([a-f0-9]{64})$/.test(payload.sha256))throw Error();
+    const computed=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(payload.export_text))),x=>x.toString(16).padStart(2,"0")).join("");
+    if(!valid())return;if(computed!==payload.sha256)throw Error("receipt mismatch");
     actions.replaceChildren();const save=button("שמירת JSON",()=>{
      if(!valid())return;
-     const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+     const url=URL.createObjectURL(new Blob([payload.export_text],{type:"application/json"}));
      const link=el("a");link.href=url;link.download="palma-summary-"+payload.receipt+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
      actions.replaceChildren();msg.textContent="נשלחה בקשת שמירה. אין אישור שהקובץ נשמר.";
-    });actions.append(save,button("ביטול",()=>actions.replaceChildren()));msg.textContent="התקציר נוצר ותועד. עותק עדיין לא נמסר.";
+    });actions.append(save,button("ביטול",()=>actions.replaceChildren()));msg.textContent="התקציר נוצר ותועד; SHA-256: "+payload.sha256+". עותק עדיין לא נמסר.";
     setTimeout(()=>{if(valid()&&actions.contains(save))actions.replaceChildren();},60000);
    }catch{if(valid())msg.textContent="הייצוא לא הושלם";}finally{working=false;if(valid())start.disabled=false;}
   });actions.append(confirm,button("ביטול",()=>actions.replaceChildren()));

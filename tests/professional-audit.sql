@@ -33,6 +33,9 @@ do $$ declare x jsonb; begin
  exception when invalid_parameter_value then null; end;
  x:=public.palma_export_matter_summary((select v from af where k='w'),(select v from af where k='m'));
  if jsonb_array_length(x->'resources')<>1 or x->'resources'->0->>'title'<>'Visible' then raise exception 'export leaked denied resource'; end if;
+ if encode(extensions.digest(convert_to(x->>'export_text','UTF8'),'sha256'),'hex') is distinct from x->>'sha256' then raise exception 'receipt digest mismatch'; end if;
+ if (x->>'export_text')::jsonb is distinct from x-'export_text'-'sha256' then raise exception 'export snapshot mismatch'; end if;
+ if (select count(*) from public.palma_list_case_activity((select v from af where k='w'),(select v from af where k='m')) where kind='resource.created')<>1 then raise exception 'denied resource activity leaked'; end if;
  if (select count(*) from public.palma_list_professional_events((select v from af where k='w'),(select v from af where k='m')))<>2 then raise exception 'missing receipts'; end if;
  if exists(select 1 from public.palma_list_professional_events((select v from af where k='w'),(select v from af where k='m2'))) then raise exception 'cross-case leak'; end if;
  begin

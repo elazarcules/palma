@@ -10,3 +10,8 @@ Future integrity: append-only app roles, dedicated write identity and separate r
 Acceptance: all supported OS paths, accessibility, no duplicate prompts, lock/scope change cancels pending, no source data in logs, no real screenshots silently stored, authorized read/export and denial, cross-case/tenant isolation, revoked auditor, offline reconciliation and no false delivery; platform tests on physical devices, trusted logging and independent review still required.
 
 Connected HTTP regression checks confirm explicit intent, current-user export, audit receipt and outsider denial. Browser keeps the prepared summary only in a short-lived view and never claims successful save. No live data.
+
+## Review 2
+Nonmodal case notice replaces blocking report dialog. Demo exception scoped per workspace, 15 minutes, explicit two-step confirmation; on protection change restores immediately, expiry evaluated on access. Demo policy changes are visible in workspace history (not server policy enforcement). Actual native policy audit remains pending. No production deployment.
+
+Connected summary returns exact UTF-8 JSON string and SHA-256 stored in receipt; browser verifies and saves exactly that string. Digest proves consistency with the receipt, not provenance against a privileged attacker or delivery. Case activity projection includes existing committed resource creation and task complete/undo/redo only, with current resource access checked. No broad audit projection of other action types until their scope can be resolved safely.
