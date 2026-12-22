@@ -32,3 +32,6 @@ See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md)
 
 ## Proposed native interchange track (2026-12-21)
 [Palma Connect architecture](PALMA_CONNECT.md) proposes shared capture/export/handoff contracts, native OS adapters, Temporal ICS intake, OAuth/MCP integrations and staged verification. Planning only; no runtime or release status changes. Reconcile PC requirements with the private register before approval.
+
+## Proposed personal-first collaboration track (2026-12-21)
+[Welcome, People & Messages](WELCOME_PEOPLE_MESSAGES.md) proposes verified low-friction signup, profiles, consensual connections, scoped DM, guarded canonical legal-object references and expressive messaging. Architecture only; no runtime or release status changes. Reconcile WPM IDs with private register before approval.
