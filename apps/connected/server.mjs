@@ -241,6 +241,29 @@ async function dispatch(req,res,p,d){
   return rpc(s,"palma_ingest_capture_report",{p_workspace:w,p_matter:d.matter===null?null:uuid(d.matter),p_request:uuid(d.request),p_source:d.source,p_reported_at:d.reportedAt});
  }
  if(p==="/api/unassigned-capture-reports")return rpc(s,"palma_list_unassigned_capture_reports",{p_workspace:w});
+ // P0 review: authenticated user JWT, no model execution or external action.
+ if(p==="/api/review-source-block"){
+  if(!Number.isSafeInteger(d.block)||d.block<1||d.block>10000)fail(400);
+  return rpc(s,"palma_review_source_block",{p_workspace:w,p_version:uuid(d.version),p_block:d.block});
+ }
+ if(p==="/api/create-review"){
+  if(!Array.isArray(d.claims)||d.claims.length<1||d.claims.length>8)fail(400);
+  return rpc(s,"palma_create_review_revision",{p_workspace:w,p_version:uuid(d.version),p_request:uuid(d.request),p_claims:d.claims,p_previous:d.previous==null?null:uuid(d.previous)});
+ }
+ if(p==="/api/list-reviews")return rpc(s,"palma_list_review_revisions",{p_workspace:w,p_version:uuid(d.version)});
+ if(p==="/api/get-review")return rpc(s,"palma_get_review_revision",{p_workspace:w,p_revision:uuid(d.revision)});
+ if(p==="/api/review-anchor"){
+  if(!Number.isSafeInteger(d.claim)||d.claim<1||d.claim>8)fail(400);
+  return rpc(s,"palma_get_review_anchor",{p_workspace:w,p_revision:uuid(d.revision),p_claim:d.claim});
+ }
+ if(p==="/api/review-decision"){
+  if(!Number.isSafeInteger(d.claim)||d.claim<1||d.claim>8||!Number.isSafeInteger(d.seq)||d.seq<0||d.seq>99||!["accept","correct","reject","needs_source","defer"].includes(d.decision)||typeof d.digest!=="string"||! /^[a-f0-9]{64}$/.test(d.digest))fail(400);
+  return rpc(s,"palma_decide_review_claim",{p_workspace:w,p_revision:uuid(d.revision),p_claim:d.claim,p_expected_seq:d.seq,p_decision:d.decision,p_digest:d.digest});
+ }
+ if(p==="/api/complete-review"){
+  if(d.confirmed!==true||typeof d.digest!=="string"||! /^[a-f0-9]{64}$/.test(d.digest))fail(400);
+  return rpc(s,"palma_complete_review",{p_workspace:w,p_revision:uuid(d.revision),p_digest:d.digest});
+ }
  if(p==="/api/document-evidence")return rpc(s,"palma_document_evidence",{p_workspace:w,p_version:uuid(d.version)});
  if(p==="/api/capture-policy")return rpc(s,"palma_capture_policy",{p_workspace:w});
  if(p==="/api/request-capture-exception"){
