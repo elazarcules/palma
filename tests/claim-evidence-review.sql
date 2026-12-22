@@ -58,6 +58,7 @@ insert into pf values('review',public.palma_create_review_revision((select v::uu
 do $$ declare w uuid:=(select v::uuid from pf where k='w');source_version uuid:=(select pf.v::uuid from pf where k='v1');r uuid:=(select v::uuid from pf where k='review');h text; j jsonb;
 begin
  j:=public.palma_get_review_revision(w,r);h:=j->>'artifact_sha256';
+ if not exists(select 1 from jsonb_array_elements(public.palma_review_inbox(w)->'items') x where x->>'id'=r::text and x->>'status'='pending' and not (x ? 'claims')) then raise exception 'queue missing or disclosed content';end if;
  if j->>'origin'<>'manual_candidate' or j->'claims'->0 ? 'anchor' or j->'claims'->0->>'has_anchor'<>'true' then raise exception 'incorrect candidate disclosure';end if;
  begin perform public.palma_decide_review_claim(w,r,1,0,'accept',h);raise exception 'accept without source request';exception when invalid_parameter_value then null;end;
  j:=public.palma_get_review_anchor(w,r,1);
@@ -70,6 +71,7 @@ begin
  if public.palma_decide_review_claim(w,r,1,0,'accept',h)<>1 then raise exception 'decision failed';end if;
  begin perform public.palma_decide_review_claim(w,r,1,0,'reject',h);raise exception 'stale decision accepted';exception when invalid_parameter_value then null;end;
  if public.palma_decide_review_claim(w,r,2,0,'needs_source',h)<>1 then raise exception 'decision failed';end if;
+ if not exists(select 1 from jsonb_array_elements(public.palma_review_inbox(w)->'items') x where x->>'id'=r::text and x->>'status'='needs_revision' and (x->>'next_claim')::int=2) then raise exception 'queue decision missing';end if;
  begin perform public.palma_complete_review(w,r,h);raise exception 'unresolved claim approved';exception when invalid_parameter_value then null;end;
 end $$;
 -- Corrected immutable revision with the unsupported claim removed.
@@ -82,7 +84,9 @@ begin
  perform public.palma_get_review_anchor(w,r,1);
  perform public.palma_decide_review_claim(w,r,1,0,'accept',h);
  begin perform public.palma_complete_review(w,r,repeat('0',64));raise exception 'wrong digest approved';exception when invalid_parameter_value then null;end;
+ if not exists(select 1 from jsonb_array_elements(public.palma_review_inbox(w)->'items') x where x->>'id'=r::text and x->>'status'='ready_for_completion') then raise exception 'completion queue missing';end if;
  perform public.palma_complete_review(w,r,h);
+ if exists(select 1 from jsonb_array_elements(public.palma_review_inbox(w)->'items') x where x->>'id' in (r::text,(select pf.v from pf where k='review'))) then raise exception 'completed or superseded review in queue';end if;
  if not (public.palma_get_review_revision(w,r)->>'approval_current')::boolean then raise exception 'approval missing';end if;
  if not exists(select 1 from jsonb_array_elements(public.palma_explore_case_activity(w,(select pf.v::uuid from pf where k='m'),'review')->'items') e where e->>'kind'='review.internal.completed') then raise exception 'review audit missing';end if;
  begin perform public.palma_decide_review_claim(w,r,1,1,'reject',h);raise exception 'approved review mutable';exception when invalid_parameter_value then null;end;
@@ -93,6 +97,7 @@ do $$ declare w uuid:=(select v::uuid from pf where k='w');r uuid:=(select v::uu
 begin
  j:=public.palma_get_review_revision(w,r);
  if (j->>'approval_current')::boolean or j->'approval'='null'::jsonb then raise exception 'historical approval missing or not stale';end if;
+ if not exists(select 1 from jsonb_array_elements(public.palma_review_inbox(w)->'items') x where x->>'id'=r::text and x->>'status'='source_changed') then raise exception 'stale approval not surfaced';end if;
  begin perform public.palma_complete_review(w,r,j->>'artifact_sha256');raise exception 'stale approval allowed';exception when invalid_parameter_value then null;end;
 end $$;
 reset role;
@@ -102,11 +107,13 @@ do $$ begin
  begin perform public.palma_get_review_anchor((select v::uuid from pf where k='w'),(select v::uuid from pf where k='review2'),1);raise exception 'denied anchor disclosed';exception when insufficient_privilege then null;end;
  begin perform public.palma_get_review_revision((select v::uuid from pf where k='w'),(select v::uuid from pf where k='review2'));raise exception 'denied candidate disclosed';exception when insufficient_privilege then null;end;
  if jsonb_array_length(public.palma_explore_case_activity((select pf.v::uuid from pf where k='w'),(select pf.v::uuid from pf where k='m'),'review')->'items')<>0 then raise exception 'denied review audit leak';end if;
+ if jsonb_array_length(public.palma_review_inbox((select v::uuid from pf where k='w'))->'items')<>0 then raise exception 'denied queue leak';end if;
 end $$;
 select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"30000000-0000-0000-0000-000000000002","session_id":"90000000-0000-0000-0000-000000000002"}',true);
 do $$ begin
  begin perform public.palma_get_review_revision((select v::uuid from pf where k='w'),(select v::uuid from pf where k='review2'));raise exception 'outsider candidate';exception when insufficient_privilege then null;end;
+ begin perform public.palma_review_inbox((select v::uuid from pf where k='w'));raise exception 'outsider queue';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
 do $$ begin

@@ -250,6 +250,11 @@ async function dispatch(req,res,p,d){
   if(!Array.isArray(d.claims)||d.claims.length<1||d.claims.length>8)fail(400);
   return rpc(s,"palma_create_review_revision",{p_workspace:w,p_version:uuid(d.version),p_request:uuid(d.request),p_claims:d.claims,p_previous:d.previous==null?null:uuid(d.previous)});
  }
+ if(p==="/api/review-inbox"){
+  const before=d.before??null;
+  if(before!==null&&(typeof before!=="object"||Array.isArray(before)||typeof before.at!=="string"||before.at.length>64||!Number.isFinite(Date.parse(before.at))))fail(400);
+  return rpc(s,"palma_review_inbox",{p_workspace:w,p_before:before?.at??null,p_before_id:before===null?null:uuid(before.id)});
+ }
  if(p==="/api/list-reviews")return rpc(s,"palma_list_review_revisions",{p_workspace:w,p_version:uuid(d.version)});
  if(p==="/api/get-review")return rpc(s,"palma_get_review_revision",{p_workspace:w,p_revision:uuid(d.revision)});
  if(p==="/api/review-anchor"){
