@@ -56,6 +56,16 @@ try{
  assert.equal((await call("/api/request-capture-exception",{workspace:w,acknowledged:true},a.cookie)).status,403);
  assert.equal((await call("/api/confirm-capture-exception",{workspace:w,exception:randomUUID(),confirmed:false},a.cookie)).status,400);
  assert.equal((await call("/api/revoke-capture-exception",{workspace:w},a.cookie)).data,0);
+ // Authenticated native metadata intake; no real OS event or network-enabled native app.
+ const report={workspace:w,matter:null,request:randomUUID(),source:"android_callback_report",reportedAt:new Date(Date.now()-60000).toISOString()};
+ const nativeReceipt=await call("/api/native-capture-report",report,a.cookie);
+ assert.equal(nativeReceipt.status,200);assert.equal(nativeReceipt.data.assurance,"client_report_only");assert.equal(nativeReceipt.data.matter,null);
+ assert.deepEqual((await call("/api/native-capture-report",report,a.cookie)).data,nativeReceipt.data);
+ assert.equal((await call("/api/native-capture-report",{...report,matter:matter.data},a.cookie)).status,400);
+ assert.equal((await call("/api/native-capture-report",{...report,source:"server"},a.cookie)).status,400);
+ assert.equal((await call("/api/native-capture-report",report,b.cookie)).status,403);
+ assert.equal((await call("/api/unassigned-capture-reports",{workspace:w},a.cookie)).data.length,1);
+ assert.equal((await call("/api/unassigned-capture-reports",{workspace:w},b.cookie)).status,403);
  const [core,versions]=await Promise.all([call("/api/workspace-core",{workspace:w},a.cookie),call("/api/workspace-versions",{workspace:w},a.cookie)]);
  assert.equal(core.status,200);assert.equal(versions.status,200);
  assert.equal(core.data.workspace.id,w);assert.deepEqual(core.data.matters,view.data.matters);assert.deepEqual(core.data.resources,view.data.resources);

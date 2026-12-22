@@ -236,6 +236,11 @@ async function dispatch(req,res,p,d){
   if(after!==null&&(typeof after!=="object"||Array.isArray(after)||typeof after.at!=="string"||after.at.length>64||!Number.isFinite(Date.parse(after.at))||typeof after.id!=="string"||after.id.length>64))fail(400);
   return rpc(s,"palma_explore_case_activity",{p_workspace:w,p_matter:uuid(d.matter),p_category:c,p_before:after?.at??null,p_before_id:after?.id??null});
  }
+ if(p==="/api/native-capture-report"){
+  if(!["android_callback_report","ios_callback_report"].includes(d.source)||typeof d.reportedAt!=="string"||d.reportedAt.length>40||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?Z$/.test(d.reportedAt)||!Number.isFinite(Date.parse(d.reportedAt)))fail(400);
+  return rpc(s,"palma_ingest_capture_report",{p_workspace:w,p_matter:d.matter===null?null:uuid(d.matter),p_request:uuid(d.request),p_source:d.source,p_reported_at:d.reportedAt});
+ }
+ if(p==="/api/unassigned-capture-reports")return rpc(s,"palma_list_unassigned_capture_reports",{p_workspace:w});
  if(p==="/api/capture-policy")return rpc(s,"palma_capture_policy",{p_workspace:w});
  if(p==="/api/request-capture-exception"){
   if(d.acknowledged!==true)fail(400);
