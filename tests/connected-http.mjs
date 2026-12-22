@@ -30,6 +30,14 @@ try{
  const task=await call("/api/create-task",{workspace:w,matter:matter.data,title:"סקירת חוזה"},a.cookie);assert.equal(task.status,200);
  const view=await call("/api/workspace",{workspace:w},a.cookie);assert.equal(view.status,200);assert.equal(view.data.matters.length,1);assert.equal(view.data.resources.length,1);
  assert.equal((await call("/api/workspace",{workspace:w},b.cookie)).status,403);
+ const summaryArgs={workspace:w,matter:matter.data,confirmed:true};
+ assert.equal((await call("/api/matter-summary",{...summaryArgs,confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/matter-summary",summaryArgs,b.cookie)).status,403);
+ const summary=await call("/api/matter-summary",summaryArgs,a.cookie);
+ assert.equal(summary.status,200);assert.equal(summary.data.matter.id,matter.data);assert.equal(summary.data.resources.length,1);assert.ok(summary.data.receipt);
+ const audit=await call("/api/professional-events",{workspace:w,matter:matter.data},a.cookie);
+ assert.equal(audit.status,200);assert.ok(audit.data.some(x=>x.id===summary.data.receipt&&x.kind==="matter.summary.generated"));
+ assert.equal((await call("/api/professional-events",{workspace:w,matter:matter.data},b.cookie)).status,403);
  const [core,versions]=await Promise.all([call("/api/workspace-core",{workspace:w},a.cookie),call("/api/workspace-versions",{workspace:w},a.cookie)]);
  assert.equal(core.status,200);assert.equal(versions.status,200);
  assert.equal(core.data.workspace.id,w);assert.deepEqual(core.data.matters,view.data.matters);assert.deepEqual(core.data.resources,view.data.resources);
