@@ -36,7 +36,7 @@ function configure(){sense.configure(prefs);try{localStorage.setItem("palma-expe
 configure();
 let toastTimer=null,countdown=null;
 const grace=createGrace({onChange:()=>{if(!grace.active())clearRecovery();}});
-function clearRecovery(){clearTimeout(toastTimer);clearInterval(countdown);const root=$("recovery"),focused=root.contains(document.activeElement);cancelEnter(root);root.hidden=true;root.replaceChildren();if(focused)$("main").focus({preventScroll:true});}
+function clearRecovery(){clearTimeout(toastTimer);clearInterval(countdown);const root=$("recovery"),focused=root.contains(document.activeElement);cancelEnter(root);root.hidden=true;root.replaceChildren();if(focused){const retry=!dockMounted&&omniOpen&&safe()?$("review").querySelector("button.primary:not(:disabled)"):null;(retry??$("main")).focus({preventScroll:true});}}
 function cancelPending({announce=false}={}){if(grace.cancel()&&announce){say("הפעולה הממתינה בוטלה בדמו");sense.emit("cancel",{userInitiated:true,confirmed:true});}clearRecovery();}
 function showRecovery(text,actions,{pending=false,success=false}={}){
  clearRecovery();const root=$("recovery");if(!safe())return;
@@ -153,7 +153,7 @@ function desktopResultKeys(e){
  buttons[next].focus({preventScroll:true});buttons[next].scrollIntoView({block:"nearest",inline:"nearest"});
 }
 function dismissDesktopOmni(){
- if(dockMounted||!omniOpen||busy)return;
+ if(dockMounted||!omniOpen||busy||grace.active())return;
  // Dismiss only the unconfirmed review; never cancel an already approved Grace action.
  if(safe()&&!grace.active()&&ctx.snapshot().review)ctx.setQuery(ctx.snapshot().query);
  const out=$("review");out.replaceChildren();delete out.dataset.mode;setOmni(false);
@@ -362,8 +362,8 @@ document.querySelector(".desktop-shortcut").textContent=appleShortcut?"⌘ K":"C
 $("omni-toggle").setAttribute("aria-keyshortcuts","Control+K Meta+K");
 $("omni-toggle").addEventListener("click",()=>{feedback();if(!dockMounted&&omniOpen){dismissDesktopOmni();return;}setOmni(!omniOpen);if(omniOpen)$("query").focus();});
 $("desktop-command").addEventListener("keydown",desktopResultKeys);
-document.addEventListener("pointerdown",e=>{if(!dockMounted&&omniOpen&&!$("desktop-command").contains(e.target))dismissDesktopOmni();},{capture:true});
-document.addEventListener("focusin",e=>{if(!dockMounted&&omniOpen&&!$("desktop-command").contains(e.target))dismissDesktopOmni();});
+document.addEventListener("pointerdown",e=>{if(!dockMounted&&omniOpen&&!$("desktop-command").contains(e.target)&&!$("recovery").contains(e.target))dismissDesktopOmni();},{capture:true});
+document.addEventListener("focusin",e=>{if(!dockMounted&&omniOpen&&!$("desktop-command").contains(e.target)&&!$("recovery").contains(e.target))dismissDesktopOmni();});
 $("reset").addEventListener("click",()=>{if(safe()){cancelPending();rewind.clear(key);model.reset(key);openPage("today");}});
 $("query").addEventListener("focus",()=>{if(!dockMounted&&safe()&&!omniOpen)setOmni(true);});
 $("query").addEventListener("click",()=>{if(!dockMounted&&safe()&&!omniOpen)setOmni(true);});
