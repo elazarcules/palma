@@ -149,7 +149,7 @@ function professionalAuditPanel(m){
    for(const e of r.items){
     const label=({"capture.reported":"דיווח אפליקציה על צילום (לא אימות צילום)","matter.summary.generated":"תקציר תיק נוצר · לא אישור מסירה","resource.created":"נוצר פריט בתיק","task.completed":"הושלמה משימה","task.completion_undone":"בוטלה השלמת משימה","task.completion_redone":"בוצעה מחדש השלמת משימה"})[e.kind]??"אירוע מערכת";
     const detail=el("details"),summary=el("summary",label+" · "+new Date(e.received_at).toLocaleString("he-IL"));detail.append(summary,el("p","מזהה: "+e.id),el("p","גורם: "+e.actor),el("p","מקור: "+e.source));
-    if(e.content_sha256)detail.append(el("p","SHA-256: "+e.content_sha256));log.append(detail);
+    detail.append(el("p","זמן קליטה בשרת: "+new Date(e.received_at).toLocaleString("he-IL")));if(e.kind==="capture.reported")detail.append(el("p",e.reported_at?"זמן צילום מדווח (שעון המכשיר): "+new Date(e.reported_at).toLocaleString("he-IL"):"זמן צילום מדווח: לא זמין"));if(e.content_sha256)detail.append(el("p","SHA-256: "+e.content_sha256));log.append(detail);
    }
    if(reset&&!r.items.length)log.append(el("p","אין אירועים זמינים"));
    next=r.next??null;more.hidden=!next;msg.textContent="הוצגו "+log.querySelectorAll("details").length+" אירועים מורשים.";

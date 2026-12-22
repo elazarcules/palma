@@ -50,3 +50,46 @@ begin
 end $$;
 revoke all on function public.palma_list_unassigned_capture_reports(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.palma_list_unassigned_capture_reports(uuid) to authenticated;
+
+-- Preserve both clocks in the authorized case explorer; sorting remains by receipt time.
+create or replace function public.palma_explore_case_activity(p_workspace uuid,p_matter uuid,p_category text default 'all',
+ p_before timestamptz default null,p_before_id text default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=palma_private.actor(); reviewer boolean; result jsonb; n int; next_cursor jsonb;
+begin
+ if u is null or not palma_private.is_participant(p_workspace,p_matter) then raise exception 'Access denied' using errcode='42501'; end if;
+ if p_category is null or p_category not in ('all','capture','export','tasks','resources')
+ or (p_before is null)<>(p_before_id is null)
+ or (p_before_id is not null and (length(p_before_id)>64 or p_before_id !~ '^(capture:[0-9a-f-]{36}|core:[0-9]{1,20})$'))
+ then raise exception 'Invalid audit filter or cursor' using errcode='22023'; end if;
+ select exists(select 1 from palma_private.professional_auditors a where a.workspace_id=p_workspace and a.matter_id=p_matter and a.user_id=u) into reviewer;
+ -- A page read is a privacy-sensitive action, not a productivity measure.
+ perform pg_advisory_xact_lock(hashtextextended(u::text,320));
+ if (select count(*) from palma_private.audit_access_events a where a.actor=u and a.received_at>clock_timestamp()-interval '1 minute')>=120
+ then raise exception 'Audit read rate limit' using errcode='22023'; end if;
+ with candidates as (
+  select 'capture:'||e.id::text id,e.actor,e.kind,e.source,e.received_at,e.content_sha256,e.reported_at,
+   case when e.kind='capture.reported' then 'capture' else 'export' end category
+  from palma_private.professional_events e where e.workspace_id=p_workspace and e.matter_id=p_matter and (reviewer or e.actor=u)
+  union all
+  select 'core:'||a.id::text,a.actor,a.action,'server',a.created_at,null::text,null::timestamptz,
+   case when a.action='resource.created' then 'resources' else 'tasks' end
+  from palma_private.audit_events a join public.resources r on r.workspace_id=a.workspace_id and r.id=a.object_id
+  where a.workspace_id=p_workspace and r.matter_id=p_matter and (reviewer or a.actor=u)
+  and a.action in ('resource.created','task.completed','task.completion_undone','task.completion_redone')
+  and palma_private.can_resource(p_workspace,r.id,'read')
+ ), page as (
+  select * from candidates q where (p_category='all' or q.category=p_category)
+  and (p_before is null or (q.received_at,q.id)<(p_before,p_before_id))
+  order by q.received_at desc,q.id desc limit 51
+ )
+ select coalesce(jsonb_agg(to_jsonb(page) order by received_at desc,id desc),'[]'::jsonb) into result from page;
+ n:=jsonb_array_length(result);
+ if n>50 then
+  next_cursor:=jsonb_build_object('at',result->49->'received_at','id',result->49->'id');
+  result:=result-50;n:=50;
+ end if;
+ insert into palma_private.audit_access_events(workspace_id,matter_id,actor,session_id,category,returned_count)
+ values(p_workspace,p_matter,u,(auth.jwt()->>'session_id')::uuid,p_category,n);
+ return jsonb_build_object('items',result,'next',next_cursor);
+end $$;

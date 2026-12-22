@@ -25,7 +25,9 @@ do $$ declare r jsonb; begin
  begin perform public.palma_ingest_capture_report((select v from bf where k='w'),null,gen_random_uuid(),'ios_callback_report',now()+interval '1 day');raise exception 'future timestamp accepted';exception when invalid_parameter_value then null;end;
  perform public.palma_ingest_capture_report((select v from bf where k='w'),null,gen_random_uuid(),'ios_callback_report',now());
  if (select count(*) from public.palma_list_unassigned_capture_reports((select v from bf where k='w')))<>1 then raise exception 'missing unassigned report';end if;
- if jsonb_array_length(public.palma_explore_case_activity((select v from bf where k='w'),(select v from bf where k='m'),'capture')->'items')<>1 then raise exception 'unassigned attributed to case';end if;
+ r:=public.palma_explore_case_activity((select v from bf where k='w'),(select v from bf where k='m'),'capture');
+ if jsonb_array_length(r->'items')<>1 then raise exception 'unassigned attributed to case';end if;
+ if (r->'items'->0->>'reported_at')::timestamptz is distinct from now()-interval '1 hour' then raise exception 'reported timestamp omitted';end if;
 end $$;
 select set_config('request.jwt.claim.sub','74000000-0000-0000-0000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"74000000-0000-0000-0000-000000000002","session_id":"74100000-0000-0000-0000-000000000003"}',true);
