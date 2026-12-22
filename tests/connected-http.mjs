@@ -35,6 +35,9 @@ try{
  assert.equal((await call("/api/matter-summary",summaryArgs,b.cookie)).status,403);
  const summary=await call("/api/matter-summary",summaryArgs,a.cookie);
  assert.equal(summary.status,200);assert.equal(summary.data.matter.id,matter.data);assert.equal(summary.data.resources.length,1);assert.ok(summary.data.receipt);
+ assert.equal(createHash("sha256").update(summary.data.export_text,"utf8").digest("hex"),summary.data.sha256);
+ assert.equal(JSON.parse(summary.data.export_text).receipt,summary.data.receipt);
+ assert.equal((await call("/api/case-activity",{workspace:w,matter:matter.data},b.cookie)).status,403);
  const audit=await call("/api/professional-events",{workspace:w,matter:matter.data},a.cookie);
  assert.equal(audit.status,200);assert.ok(audit.data.some(x=>x.id===summary.data.receipt&&x.kind==="matter.summary.generated"));
  assert.equal((await call("/api/professional-events",{workspace:w,matter:matter.data},b.cookie)).status,403);
@@ -71,6 +74,7 @@ try{
  assert.equal(history.status,200);assert.equal(history.data.length,3);
  assert.equal((await call("/api/task-history",{workspace:w},b.cookie)).status,403);
  assert.equal((await call("/api/task-action",{...complete,revision:-1},a.cookie)).status,400);
+ const activity=await call("/api/case-activity",{workspace:w,matter:matter.data},a.cookie);assert.equal(activity.status,200);for(const kind of ["task.completed","task.completion_undone","task.completion_redone","matter.summary.generated"])assert.ok(activity.data.some(x=>x.kind===kind),kind);
  // Real Storage HTTP round trip, deliberately WITHOUT scan attestation.
  const doc=await call("/api/create-document",{workspace:w,matter:matter.data,title:"Synthetic file"},a.cookie);
  assert.equal(doc.status,200);

@@ -10,9 +10,11 @@ create table palma_private.professional_events (
  kind text not null check(kind in ('capture.reported','matter.summary.generated')),
  source text not null check(source in ('android_callback_report','ios_callback_report','server')),
  received_at timestamptz not null default clock_timestamp(),
+ content_sha256 text check(content_sha256 is null or content_sha256 ~ '^[0-9a-f]{64}$'),
  unique(actor,request_id),
  foreign key(workspace_id,matter_id) references public.matters(workspace_id,id),
- check((kind='matter.summary.generated')=(source='server'))
+ check((kind='matter.summary.generated')=(source='server')),
+ check((kind='matter.summary.generated')=(content_sha256 is not null))
 );
 create index professional_events_case_idx on palma_private.professional_events(workspace_id,matter_id,received_at desc,id);
 create index professional_events_actor_idx on palma_private.professional_events(actor,received_at);
@@ -54,7 +56,7 @@ end $$;
 -- A server receipt attests generation, not saving or delivery. Retry produces a new receipt; no false idempotent snapshot claim.
 create function public.palma_export_matter_summary(p_workspace uuid,p_matter uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare u uuid:=palma_private.actor(); s uuid; result uuid; at_time timestamptz; summary jsonb; items jsonb; n bigint;
+declare u uuid:=palma_private.actor(); s uuid; result uuid; at_time timestamptz; summary jsonb; items jsonb; payload jsonb; export_text text; digest_hex text;
 begin
  if u is null or not palma_private.is_participant(p_workspace,p_matter) then raise exception 'Access denied' using errcode='42501'; end if;
  -- Export authority explicitly requires a participant with share authority.
@@ -63,13 +65,18 @@ begin
  s:=(auth.jwt()->>'session_id')::uuid;
  select jsonb_build_object('id',m.id,'title',m.title) into summary from public.matters m where m.workspace_id=p_workspace and m.id=p_matter;
  if summary is null then raise exception 'Access denied' using errcode='42501'; end if;
- select count(*) into n from public.resources r where r.workspace_id=p_workspace and r.matter_id=p_matter and palma_private.can_resource(p_workspace,r.id,'read');
- if n>500 then raise exception 'Summary limit exceeded' using errcode='22023'; end if;
- select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'kind',r.kind,'title',r.title,'status',r.status) order by r.id),'[]'::jsonb)
- into items from public.resources r where r.workspace_id=p_workspace and r.matter_id=p_matter and palma_private.can_resource(p_workspace,r.id,'read');
- insert into palma_private.professional_events(workspace_id,matter_id,actor,session_id,request_id,kind,source)
- values(p_workspace,p_matter,u,s,gen_random_uuid(),'matter.summary.generated','server') returning id,received_at into result,at_time;
- return jsonb_build_object('schema','palma.matter-summary.v1','receipt',result,'generated_at',at_time,'matter',summary,'resources',items);
+ select coalesce(jsonb_agg(q.item order by q.id),'[]'::jsonb) into items
+ from (select r.id,jsonb_build_object('id',r.id,'kind',r.kind,'title',r.title,'status',r.status) as item
+ from public.resources r where r.workspace_id=p_workspace and r.matter_id=p_matter
+ and palma_private.can_resource(p_workspace,r.id,'read') order by r.id limit 501) q;
+ if jsonb_array_length(items)>500 then raise exception 'Summary limit exceeded' using errcode='22023'; end if;
+ result:=gen_random_uuid();at_time:=clock_timestamp();
+ payload:=jsonb_build_object('schema','palma.matter-summary.v1','receipt',result,'generated_at',at_time,'matter',summary,'resources',items);
+ export_text:=payload::text;
+ digest_hex:=encode(extensions.digest(convert_to(export_text,'UTF8'),'sha256'),'hex');
+ insert into palma_private.professional_events(id,workspace_id,matter_id,actor,session_id,request_id,kind,source,received_at,content_sha256)
+ values(result,p_workspace,p_matter,u,s,gen_random_uuid(),'matter.summary.generated','server',at_time,digest_hex);
+ return payload||jsonb_build_object('export_text',export_text,'sha256',digest_hex);
 end $$;
 
 -- Own activity by default. Reviewer assignment is privileged/manual until governance UI exists.
@@ -89,3 +96,27 @@ end $$;
 revoke all on function public.palma_report_screen_capture(uuid,uuid,uuid,text),public.palma_export_matter_summary(uuid,uuid),public.palma_list_professional_events(uuid,uuid,timestamptz,uuid)
 from public,anon,authenticated,service_role;
 grant execute on function public.palma_report_screen_capture(uuid,uuid,uuid,text),public.palma_export_matter_summary(uuid,uuid),public.palma_list_professional_events(uuid,uuid,timestamptz,uuid) to authenticated;
+
+-- Read-only case activity projection. Existing server audit is not copied or rewritten.
+-- Do not expose arbitrary legacy event object IDs or denied resource metadata.
+create function public.palma_list_case_activity(p_workspace uuid,p_matter uuid)
+returns table(id text,actor uuid,kind text,source text,received_at timestamptz,content_sha256 text)
+language plpgsql stable security definer set search_path='' as $$
+declare u uuid:=palma_private.actor(); reviewer boolean;
+begin
+ if u is null or not palma_private.is_participant(p_workspace,p_matter) then raise exception 'Access denied' using errcode='42501'; end if;
+ select exists(select 1 from palma_private.professional_auditors a where a.workspace_id=p_workspace and a.matter_id=p_matter and a.user_id=u) into reviewer;
+ return query
+ select q.id,q.actor,q.kind,q.source,q.received_at,q.content_sha256 from (
+  select 'capture:'||e.id::text id,e.actor,e.kind,e.source,e.received_at,e.content_sha256
+  from palma_private.professional_events e where e.workspace_id=p_workspace and e.matter_id=p_matter and (reviewer or e.actor=u)
+  union all
+  select 'core:'||a.id::text,a.actor,a.action,'server',a.created_at,null::text
+  from palma_private.audit_events a join public.resources r on r.workspace_id=a.workspace_id and r.id=a.object_id
+  where a.workspace_id=p_workspace and r.matter_id=p_matter and (reviewer or a.actor=u)
+  and a.action in ('resource.created','task.completed','task.completion_undone','task.completion_redone')
+  and palma_private.can_resource(p_workspace,r.id,'read')
+ ) q order by q.received_at desc,q.id desc limit 50;
+end $$;
+revoke all on function public.palma_list_case_activity(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.palma_list_case_activity(uuid,uuid) to authenticated;

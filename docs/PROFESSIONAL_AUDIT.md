@@ -13,3 +13,5 @@ Connected HTTP regression checks confirm explicit intent, current-user export, a
 
 ## Review 2
 Nonmodal case notice replaces blocking report dialog. Demo exception scoped per workspace, 15 minutes, explicit two-step confirmation; on protection change restores immediately, expiry evaluated on access. Demo policy changes are visible in workspace history (not server policy enforcement). Actual native policy audit remains pending. No production deployment.
+
+Connected summary returns exact UTF-8 JSON string and SHA-256 stored in receipt; browser verifies and saves exactly that string. Digest proves consistency with the receipt, not provenance against a privileged attacker or delivery. Case activity projection includes existing committed resource creation and task complete/undo/redo only, with current resource access checked. No broad audit projection of other action types until their scope can be resolved safely.
