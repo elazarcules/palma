@@ -11,4 +11,15 @@
 <string name="empty">No local test fixture.</string>
 <string name="failed">Test fixture could not be saved or verified. No server upload occurred.</string>
 <string name="invalid">This share is not supported. Select the supplied test PDF.</string>
+<string name="capture_settings">Screenshot protection settings</string>
+<string name="capture_enable">Restore screenshot protection now</string>
+<string name="capture_first">Disable protection — 1 of 2</string>
+<string name="capture_risk">Test screen only. Screenshots can leave Palma and cannot be recalled.</string>
+<string name="capture_continue">Continue</string>
+<string name="capture_second">Confirm — 2 of 2</string>
+<string name="capture_confirm_text">Allow screenshots for up to 15 minutes or until you leave this activity. This is not biometric verification.</string>
+<string name="capture_disable">Allow test screenshots</string>
+<string name="capture_reported">Screenshot callback received</string>
+<string name="capture_report_message">Android reported a screenshot. Not all captures are detectable. Export the test metadata receipt instead of copying screen content.</string>
+<string name="capture_export">Share test receipt</string>
 </resources>

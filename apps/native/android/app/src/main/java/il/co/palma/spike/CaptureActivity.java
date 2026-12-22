@@ -1,5 +1,10 @@
 package il.co.palma.spike;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import java.time.Instant;
 import android.content.*;
 import android.net.Uri;
 import android.os.Bundle;
@@ -14,6 +19,15 @@ public final class CaptureActivity extends Activity {
     private TextView status;
     private Button save,clear,close;
     private boolean busy;
+    private boolean protectedCapture=true;
+    private boolean foreground=false;
+    private Button protection;
+    private AlertDialog captureDialog;
+    private int observedCount=0;
+    private String latestObserved="";
+    private final Handler captureTimer=new Handler(Looper.getMainLooper());
+    private final Runnable restoreProtection=()->setCaptureProtection(true);
+    private Activity.ScreenCaptureCallback captureCallback;
     private volatile boolean dead;
     private Uri source;
     private FixtureStore store;
@@ -31,6 +45,9 @@ public final class CaptureActivity extends Activity {
         save=new Button(this);save.setText(R.string.save);content.addView(save);
         clear=new Button(this);clear.setText(R.string.clear);content.addView(clear);
         close=new Button(this);close.setText(R.string.close);content.addView(close);
+        protection=new Button(this);content.addView(protection);
+        protection.setOnClickListener(v->captureSettings());
+        setCaptureProtection(true);
         source=source(getIntent());
         save.setOnClickListener(v->run(true,false));
         clear.setOnClickListener(v->run(false,true));close.setOnClickListener(v->finish());
@@ -74,5 +91,70 @@ public final class CaptureActivity extends Activity {
             final int message=result;runOnUiThread(()->{if(dead)return;busy=false;status.setText(message);save.setEnabled(source!=null);clear.setEnabled(true);});
         });
     }
-    @Override protected void onDestroy(){dead=true;super.onDestroy();}
+    private void setCaptureProtection(boolean enabled){
+        protectedCapture=enabled;
+        captureTimer.removeCallbacks(restoreProtection);
+        if(enabled)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else {
+            if(!foreground){protectedCapture=true;getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);}
+            else{getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                captureTimer.postDelayed(restoreProtection,15*60*1000L);}
+        }
+        if(protection!=null)protection.setText(protectedCapture?R.string.capture_settings:R.string.capture_enable);
+    }
+    private void dismissCaptureDialog(){
+        if(captureDialog!=null){captureDialog.dismiss();captureDialog=null;}
+    }
+    private void captureSettings(){
+        if(!foreground)return;
+        if(!protectedCapture){setCaptureProtection(true);return;}
+        dismissCaptureDialog();
+        captureDialog=new AlertDialog.Builder(this).setTitle(R.string.capture_first)
+            .setMessage(R.string.capture_risk).setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(R.string.capture_continue,(d,w)->{
+                if(!foreground)return;
+                captureDialog=new AlertDialog.Builder(this).setTitle(R.string.capture_second)
+                    .setMessage(R.string.capture_confirm_text).setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(R.string.capture_disable,(dialog,which)->{if(foreground)setCaptureProtection(false);}).create();
+                captureDialog.show();
+            }).create();
+        captureDialog.show();
+    }
+    private void observedCapture(){
+        if(!foreground||dead)return;
+        observedCount++;
+        latestObserved=Instant.now().toString();
+        // OS callback report only. No image pixels, case attribution or server receipt.
+        dismissCaptureDialog();
+        AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(R.string.capture_reported)
+            .setMessage(R.string.capture_report_message)
+            .setPositiveButton(R.string.capture_export,(d,w)->exportTestReceipt())
+            .setNegativeButton(android.R.string.cancel,null);
+        if(protectedCapture)b.setNeutralButton(R.string.capture_settings,(d,w)->captureSettings());
+        captureDialog=b.create();captureDialog.show();
+    }
+    private void exportTestReceipt(){
+        if(!foreground||observedCount==0)return;
+        // The explicit share action hands off a synthetic metadata receipt, not the screenshot.
+        String receipt="Palma native test fixture / client-reported screenshot callback\n"
+            +"Count: "+observedCount+"\nLast observed (device clock): "+latestObserved
+            +"\nNo case, image, server receipt or delivery confirmation.";
+        Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,receipt);
+        startActivity(Intent.createChooser(i,getString(R.string.capture_export)));
+    }
+    @Override protected void onStart(){
+        super.onStart();foreground=true;
+        if(Build.VERSION.SDK_INT>=34){
+            captureCallback=()->observedCapture();
+            registerScreenCaptureCallback(getMainExecutor(),captureCallback);
+        }
+    }
+    @Override protected void onStop(){
+        foreground=false;dismissCaptureDialog();setCaptureProtection(true);
+        if(Build.VERSION.SDK_INT>=34&&captureCallback!=null){
+            unregisterScreenCaptureCallback(captureCallback);captureCallback=null;
+        }
+        super.onStop();
+    }
+    @Override protected void onDestroy(){dead=true;captureTimer.removeCallbacks(restoreProtection);super.onDestroy();}
 }

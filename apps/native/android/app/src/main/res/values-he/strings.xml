@@ -11,4 +11,15 @@
 <string name="empty">אין קובץ בדיקה מקומי.</string>
 <string name="failed">לא ניתן לשמור או לאמת את קובץ הבדיקה. לא התבצעה העלאה לשרת.</string>
 <string name="invalid">השיתוף אינו נתמך. יש לבחור את קובץ הבדיקה המצורף.</string>
+<string name="capture_settings">הגדרות הגנת צילומי מסך</string>
+<string name="capture_enable">הפעלת ההגנה מחדש עכשיו</string>
+<string name="capture_first">כיבוי ההגנה — 1 מתוך 2</string>
+<string name="capture_risk">מסך בדיקה בלבד. צילום מסך עשוי להישמר מחוץ לפאלמה ולא ניתן להחזירו.</string>
+<string name="capture_continue">המשך</string>
+<string name="capture_second">אישור סופי — 2 מתוך 2</string>
+<string name="capture_confirm_text">אפשר צילום למשך 15 דקות לכל היותר או עד יציאה מהמסך. אין זה אימות ביומטרי.</string>
+<string name="capture_disable">אפשר צילומי בדיקה</string>
+<string name="capture_reported">התקבל דיווח צילום מסך</string>
+<string name="capture_report_message">Android דיווח על צילום. לא ניתן לזהות כל צילום. אפשר לייצא קבלת בדיקה עם מטא־דאטה במקום להעתיק תוכן.</string>
+<string name="capture_export">שיתוף קבלת בדיקה</string>
 </resources>
