@@ -21,7 +21,10 @@ public final class CaptureActivity extends Activity {
     private boolean busy;
     private boolean protectedCapture=true;
     private boolean foreground=false;
-    private Button protection;
+    private Button protection,noticeSettings;
+    private LinearLayout captureNotice;
+    private TextView noticeText;
+    private final java.util.ArrayDeque<String> policyEvents=new java.util.ArrayDeque<>();
     private AlertDialog captureDialog;
     private int observedCount=0;
     private String latestObserved="";
@@ -47,6 +50,12 @@ public final class CaptureActivity extends Activity {
         close=new Button(this);close.setText(R.string.close);content.addView(close);
         protection=new Button(this);content.addView(protection);
         protection.setOnClickListener(v->captureSettings());
+        captureNotice=new LinearLayout(this);captureNotice.setOrientation(LinearLayout.VERTICAL);
+        noticeText=new TextView(this);noticeText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);captureNotice.addView(noticeText);
+        Button exportNotice=new Button(this);exportNotice.setText(R.string.capture_export);exportNotice.setOnClickListener(v->exportTestReceipt());captureNotice.addView(exportNotice);
+        noticeSettings=new Button(this);noticeSettings.setText(R.string.capture_settings);noticeSettings.setOnClickListener(v->captureSettings());captureNotice.addView(noticeSettings);
+        Button dismissNotice=new Button(this);dismissNotice.setText(android.R.string.cancel);dismissNotice.setOnClickListener(v->captureNotice.setVisibility(View.GONE));captureNotice.addView(dismissNotice);
+        captureNotice.setVisibility(View.GONE);content.addView(captureNotice);
         setCaptureProtection(true);
         source=source(getIntent());
         save.setOnClickListener(v->run(true,false));
@@ -92,6 +101,7 @@ public final class CaptureActivity extends Activity {
         });
     }
     private void setCaptureProtection(boolean enabled){
+        boolean previous=protectedCapture;
         protectedCapture=enabled;
         captureTimer.removeCallbacks(restoreProtection);
         if(enabled)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -100,7 +110,12 @@ public final class CaptureActivity extends Activity {
             else{getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 captureTimer.postDelayed(restoreProtection,15*60*1000L);}
         }
+        if(previous!=protectedCapture){
+            policyEvents.addLast(Instant.now()+" policy."+(protectedCapture?"enabled":"disabled"));
+            while(policyEvents.size()>100)policyEvents.removeFirst();
+        }
         if(protection!=null)protection.setText(protectedCapture?R.string.capture_settings:R.string.capture_enable);
+        if(noticeSettings!=null)noticeSettings.setVisibility(protectedCapture?View.VISIBLE:View.GONE);
     }
     private void dismissCaptureDialog(){
         if(captureDialog!=null){captureDialog.dismiss();captureDialog=null;}
@@ -124,20 +139,17 @@ public final class CaptureActivity extends Activity {
         if(!foreground||dead)return;
         observedCount++;
         latestObserved=Instant.now().toString();
-        // OS callback report only. No image pixels, case attribution or server receipt.
-        dismissCaptureDialog();
-        AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(R.string.capture_reported)
-            .setMessage(R.string.capture_report_message)
-            .setPositiveButton(R.string.capture_export,(d,w)->exportTestReceipt())
-            .setNegativeButton(android.R.string.cancel,null);
-        if(protectedCapture)b.setNeutralButton(R.string.capture_settings,(d,w)->captureSettings());
-        captureDialog=b.create();captureDialog.show();
+        // OS callback report only. Reuse one inline notice; never interrupt a confirmation or steal focus.
+        noticeText.setText(R.string.capture_report_message);
+        noticeSettings.setVisibility(protectedCapture?View.VISIBLE:View.GONE);
+        captureNotice.setVisibility(View.VISIBLE);
     }
     private void exportTestReceipt(){
         if(!foreground||observedCount==0)return;
         // The explicit share action hands off a synthetic metadata receipt, not the screenshot.
         String receipt="Palma native test fixture / client-reported screenshot callback\n"
             +"Count: "+observedCount+"\nLast observed (device clock): "+latestObserved
+            +"\nLocal policy changes (bounded test history):\n"+String.join("\n",policyEvents)
             +"\nNo case, image, server receipt or delivery confirmation.";
         Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,receipt);
         startActivity(Intent.createChooser(i,getString(R.string.capture_export)));
@@ -151,6 +163,7 @@ public final class CaptureActivity extends Activity {
     }
     @Override protected void onStop(){
         foreground=false;dismissCaptureDialog();setCaptureProtection(true);
+        if(captureNotice!=null)captureNotice.setVisibility(View.GONE);
         if(Build.VERSION.SDK_INT>=34&&captureCallback!=null){
             unregisterScreenCaptureCallback(captureCallback);captureCallback=null;
         }
