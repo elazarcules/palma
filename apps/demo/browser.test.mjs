@@ -13,6 +13,24 @@ try{
  await page.reload();
  await page.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  const desktop=page.locator("#desktop-nav");
+ // PT-A: shared demo state and separate attendance/activity.
+ await page.getByRole("button",{name:"Palma Time · שעון עבודה",exact:true}).click();
+ const time=page.locator(".pt-shell");
+ await time.getByRole("button",{name:"התחל יום",exact:true}).click();
+ await time.getByRole("button",{name:"התחל פעילות",exact:true}).click();
+ await time.getByRole("button",{name:"סיים יום",exact:true}).click();
+ assert.equal(await time.getByRole("button",{name:"עצור פעילות",exact:true}).count(),1);
+ await time.getByRole("button",{name:"עצור פעילות",exact:true}).click();
+ await time.getByLabel("משך פעילות בדקות").fill("25");
+ await time.getByRole("button",{name:"שמור טיוטה",exact:true}).click();
+ await time.getByRole("button",{name:"סקירה",exact:true}).click();
+ await time.getByRole("button",{name:"אשר סקירה",exact:true}).click();
+ await time.getByText(/נסקר/).waitFor();
+ await time.getByRole("button",{name:"חזרה לפאלמה",exact:true}).click();
+ await page.getByRole("button",{name:"פתיחת Palma Time",exact:true}).click();
+ await time.getByRole("button",{name:"דוחות",exact:true}).click();
+ await time.getByText("00:25:00",{exact:true}).first().waitFor();
+ await desktop.getByRole("button",{name:"היום",exact:true}).click();
  const initialNav=await desktop.getByRole("button",{name:"היום",exact:true}).elementHandle();
  assert.equal(await desktop.locator(".palma-glide-marker").count(),1);
  const railIndicator=await desktop.locator(".palma-glide-marker").evaluate(e=>({width:getComputedStyle(e,"::after").width,height:getComputedStyle(e,"::after").height}));
