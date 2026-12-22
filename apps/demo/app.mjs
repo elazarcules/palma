@@ -1,3 +1,4 @@
+import {attentionRoute,queueEvents} from "./packages/design-system/attention-policy.mjs";
 import {createAttention,attentionCount} from "./packages/design-system/attention.mjs";
 import {bindPullLadder} from "./packages/design-system/pull-ladder.mjs";
 import {createWorktime} from "./packages/design-system/worktime.mjs";
@@ -118,6 +119,7 @@ function captureMatterActions(panel,m,data){
  },"quiet"),notice);
  function showNotice(){
   if(!context()||captureNotice?.scope!==scope||captureNotice?.id!==id)return;
+  if(attentionRoute({kind:"capture.reported",workspace:scope},{workspace:scope,authorized:context(),inContext:true}).channel!=="inline")return;
   notice.replaceChildren(el("h3","אפשר לשמור עותק מסודר"),el("p","דיווח צילום בהדגמה בלבד. אפשר להמשיך לעבוד או להפיק תקציר מתועד.","muted"),btn("ייצוא תקציר תיק",exportMatter,"primary"));
   if(captureAudit.enabled(scope))notice.append(btn("הגדרות הגנת צילומי מסך",()=>{
    if(!context())return;captureNotice=null;openPage("settings");
@@ -275,7 +277,8 @@ function renderContent(){
  if(page==="today"){
   heading(root,currentRhythm.title,"מקום אחד לפעולות החשובות הבאות.");root.querySelector("h1").id="rhythm-heading";renderRhythmHeading();
   const scope=key;disposeWorktime=mountTimeDial(root,{model:worktime,scope,allowed:()=>safe()&&key===scope,open:()=>openPage("worktime"),feedback});
-  const pending=data.tasks.filter(t=>!t.done),incoming=data.inbox.filter(i=>!i.read);
+  const queue=queueEvents([...data.tasks.filter(t=>!t.done).map(t=>({...t,kind:"task.pending",workspace:scope})),...data.inbox.filter(i=>!i.read).map(i=>({...i,kind:"inbox.pending",workspace:scope}))],{workspace:scope,authorized:safe()});
+  const pending=queue.filter(t=>t.kind==="task.pending"),incoming=queue.filter(i=>i.kind==="inbox.pending");
   if(pending.length){const first=pending[0],p=el("section",undefined,"panel");p.append(el("p","הפעולה הבאה","muted"),el("h2",first.title),btn("סקירה והשלמה",()=>{if(selectOne("task",first.id)){renderSuggestions();choose("task.complete");}},"primary"));root.append(p);}
   else {const p=el("section",undefined,"panel");p.append(el("h2","אין משימות פתוחות"),btn("לכל המשימות",()=>openPage("tasks"),"quiet"));root.append(p);}
   const q=section(root,"דורש תשומת לב");q.classList.add("today-queue");
