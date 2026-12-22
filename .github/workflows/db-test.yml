@@ -50,6 +50,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/original-export.sql
       - name: Run calendar core SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calendar-core.sql
+      - name: Run professional audit SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/professional-audit.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
