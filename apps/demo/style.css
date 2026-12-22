@@ -312,3 +312,22 @@ html:has(#focus-review[open]){overflow:hidden}
 /* Never show the desktop-only control during the mobile media-query transition. */
 @media(max-width:700px){#rail-view{display:none}}
 #rail-view[hidden]{display:none}
+
+/* DX-03a: contextual matter workspace, disclosure not a persistent third rail. */
+.matter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-block-end:12px}
+#matter-context-toggle[aria-expanded=true]{background:var(--soft);color:var(--accent)}
+.matter-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.matter-work{min-inline-size:0}
+.matter-context{min-inline-size:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--palma-card-radius,12px);padding:16px;overflow-wrap:anywhere;grid-row:1}
+.matter-context[hidden]{display:none}
+.matter-context h2{margin-block-end:14px}
+.matter-facts{display:grid;gap:10px;margin:0 0 16px}
+.matter-facts>div{display:grid;gap:2px;border-block-end:1px solid var(--line);padding-block-end:8px}
+.matter-facts dt{color:var(--muted);font-size:12px}
+.matter-facts dd{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+@media(min-width:1200px){
+ .workspace-layout:has(.matter-context:not([hidden])){max-inline-size:1320px}
+ .matter-workspace:has(.matter-context:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:24px}
+ .matter-context{grid-row:1;grid-column:2;position:sticky;inset-block-start:88px;max-block-size:calc(100dvh - 104px);overflow:auto;overscroll-behavior:contain}
+}
+@media(forced-colors:active){.matter-context{border-color:CanvasText}#matter-context-toggle[aria-expanded=true]{outline:2px solid Highlight}}
