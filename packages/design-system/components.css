@@ -110,3 +110,22 @@ button[aria-busy=true]{cursor:progress}
 .palma-time-dial-attendance{border-block-start:1px solid var(--hairline);padding-block-start:6px}
 .palma-time-dial-notice{font-size:13px;color:var(--muted);margin:0;min-height:1.4em}
 @media(forced-colors:active){.palma-time-dial-face line{stroke:CanvasText}.palma-time-dial-face .elapsed{stroke:Highlight}}
+
+/* MOT-11.1: a compact instrument, not a dashboard. Keep 48px action targets. */
+.palma-time-dial-compact{padding:8px 10px 4px;gap:2px;margin-block-end:10px}
+.palma-time-dial-compact .palma-time-dial-main{display:flex;align-items:center;gap:6px;min-inline-size:0}
+.palma-time-dial-compact .palma-time-dial-entry{flex:1 1 auto;min-inline-size:0;width:auto;padding:2px 0;gap:7px;border:0;background:transparent;color:var(--ink);min-block-size:56px;text-align:start}
+.palma-time-dial-compact .palma-time-dial-bezel{flex:none;display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--hairline);border-radius:50%;background:var(--quiet)}
+.palma-time-dial-compact .palma-time-dial-face{width:42px;height:42px}
+.palma-time-dial-compact .palma-time-dial-readout{gap:0;min-width:0}
+.palma-time-dial-compact .palma-time-dial-label{font-size:11px;color:var(--muted);line-height:1.25}
+.palma-time-dial-compact .palma-time-dial-clock{font-size:clamp(1.1rem,4.8vw,1.5rem);line-height:1.2;letter-spacing:-.025em}
+.palma-time-dial-compact .palma-time-dial-state{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.palma-time-dial-compact .palma-time-dial-actions{flex:none;gap:4px;flex-wrap:nowrap}
+.palma-time-dial-compact .palma-time-dial-actions button{flex:none;min-width:48px;min-height:48px;padding:3px 5px;display:grid;place-items:center;align-content:center;gap:0;font-size:10px;line-height:1.2;border-radius:12px}
+.palma-time-dial-compact .palma-time-dial-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.palma-time-dial-compact .palma-time-dial-attendance{padding-block-start:0;gap:4px;flex-wrap:nowrap;min-width:0}
+.palma-time-dial-compact .palma-time-dial-attendance span{font-size:12px;line-height:1.3;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.palma-time-dial-compact .palma-time-dial-attendance button{flex:none;font-size:12px;padding:4px 8px;min-block-size:48px}
+.palma-time-dial-compact .palma-time-dial-notice:not(.sr){min-height:0;margin:0;color:var(--muted)}
+@media(max-width:340px){.palma-time-dial-compact{padding-inline:6px}.palma-time-dial-compact .palma-time-dial-bezel{width:38px;height:38px}.palma-time-dial-compact .palma-time-dial-face{width:34px;height:34px}.palma-time-dial-compact .palma-time-dial-entry{gap:4px}.palma-time-dial-compact .palma-time-dial-clock{font-size:17px}}
