@@ -210,6 +210,11 @@ async function dispatch(req,res,p,d){
  if(p==="/api/create-matter")return rpc(s,"palma_create_matter",{p_workspace:w,p_title:text(d.title,240)});
  if(p==="/api/create-task")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"task",p_title:text(d.title,240),p_assignee:s.actor});
  if(p==="/api/create-document")return rpc(s,"palma_create_resource",{p_workspace:w,p_matter:uuid(d.matter),p_kind:"document",p_title:text(d.title,240),p_assignee:null});
+ if(p==="/api/matter-summary"){
+  if(d.confirmed!==true)fail(400);
+  return rpc(s,"palma_export_matter_summary",{p_workspace:w,p_matter:uuid(d.matter)});
+ }
+ if(p==="/api/professional-events")return rpc(s,"palma_list_professional_events",{p_workspace:w,p_matter:uuid(d.matter)});
  if(p==="/api/preview-original-export")return rpc(s,"palma_preview_original_export",{p_workspace:w,p_version:uuid(d.version)});
  if(p==="/api/prepare-inbox-filing"){
   if(d.confirmed!==true)fail(400);
