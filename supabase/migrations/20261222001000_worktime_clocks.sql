@@ -7,6 +7,7 @@ create table palma_private.worktime_clocks (
  state text not null default 'idle' check(state in ('idle','running','paused')),
  session_id uuid, matter_id uuid, started_at timestamptz, running_since timestamptz,
  elapsed_us bigint not null default 0 check(elapsed_us>=0),
+ last_transition_at timestamptz,
  primary key(workspace_id,actor_id,kind),
  foreign key(workspace_id,actor_id) references public.memberships(workspace_id,user_id),
  foreign key(workspace_id,matter_id) references public.matters(workspace_id,id),
@@ -86,7 +87,7 @@ begin
   result:=jsonb_build_object('status','other_activity','revision',c.revision);
  else
   t:=clock_timestamp();
-  if c.started_at is not null and (t<c.started_at or (c.running_since is not null and t<c.running_since)) then
+  if c.last_transition_at is not null and t<c.last_transition_at then
    raise exception 'Clock regression' using errcode='22023';end if;
   total:=c.elapsed_us+case when c.running_since is null then 0 else floor(extract(epoch from (t-c.running_since))*1000000)::bigint end;
   if p_command='start' then
@@ -102,7 +103,7 @@ begin
    c.state:='idle';c.session_id:=null;c.started_at:=null;c.running_since:=null;c.elapsed_us:=0;c.matter_id:=null;
   end if;
   update palma_private.worktime_clocks x set state=c.state,session_id=c.session_id,matter_id=c.matter_id,started_at=c.started_at,
-   running_since=c.running_since,elapsed_us=c.elapsed_us,revision=c.revision+1
+   running_since=c.running_since,elapsed_us=c.elapsed_us,last_transition_at=t,revision=c.revision+1
    where x.workspace_id=p_workspace and x.actor_id=u and x.kind=p_kind;
   result:=jsonb_build_object('status','applied','revision',c.revision+1,'state',c.state,'session',coalesce(finished,c.session_id));
   perform palma_private.record_event(p_workspace,'worktime.'||p_kind||'.'||p_command,coalesce(finished,c.session_id));
