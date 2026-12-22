@@ -531,6 +531,39 @@ try{
  await failed.locator('html[data-boot="ready"]').waitFor();
  assert.equal(await failed.locator("#startup-status").isVisible(),false);
  await failed.close();
+ // MOT-10: pending boot keeps the crown incomplete; readiness immediately releases the shell.
+ const growth=await browser.newPage({viewport:{width:390,height:740},colorScheme:"dark",reducedMotion:"no-preference"});
+ let releaseGrowth;const gate=new Promise(resolve=>{releaseGrowth=resolve;});
+ await growth.route("**/releases/*/app.mjs",async r=>{await gate;await r.continue();});
+ await growth.goto("http://127.0.0.1:4173/",{waitUntil:"commit"});
+ await growth.locator("#startup-status").waitFor();
+ for(let attempt=0;attempt<60;attempt++){
+  if(await growth.locator(".palma-growth-upper").first().evaluate(e=>Math.abs(parseFloat(getComputedStyle(e).strokeDashoffset)-.5)<.001))break;
+  await new Promise(resolve=>setTimeout(resolve,50));
+ }
+ assert.ok(await growth.locator(".palma-growth-upper").first().evaluate(e=>Math.abs(parseFloat(getComputedStyle(e).strokeDashoffset)-.5)<.001));
+ assert.equal(await growth.locator("html").getAttribute("data-boot"),"loading");
+ assert.equal(await growth.locator(".shell").isVisible(),false);
+ assert.equal(await growth.locator("#startup-status").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(0, 0, 0)");
+ assert.equal(await growth.locator("#startup-status .palma-growth-mark path").count(),5);
+ assert.equal(await growth.locator(".palma-growth-finish").count(),0);
+ releaseGrowth();
+ await growth.locator('html[data-boot="ready"]').waitFor();
+ assert.equal(await growth.locator("#startup-status").isVisible(),false);
+ assert.equal(await growth.locator(".shell").isVisible(),true);
+ await growth.locator(".palma-growth-finish").waitFor({state:"detached"});
+ await growth.close();
+ const staticGrowth=await browser.newPage({viewport:{width:390,height:740},reducedMotion:"reduce"});
+ let releaseStatic;const staticGate=new Promise(resolve=>{releaseStatic=resolve;});
+ await staticGrowth.route("**/releases/*/app.mjs",async r=>{await staticGate;await r.continue();});
+ await staticGrowth.goto("http://127.0.0.1:4173/",{waitUntil:"commit"});
+ await staticGrowth.locator("#startup-status").waitFor();
+ assert.equal(await staticGrowth.locator(".palma-growth-upper").first().evaluate(e=>getComputedStyle(e).animationName),"none");
+ assert.equal(await staticGrowth.locator("#startup-status .palma-growth-mark").evaluate(e=>e.getAnimations({subtree:true}).length),0);
+ releaseStatic();
+ await staticGrowth.locator('html[data-boot="ready"]').waitFor();
+ assert.equal(await staticGrowth.locator(".palma-growth-finish").count(),0);
+ await staticGrowth.close();
  // DX-02b: independent desktop preference test; all original flows above remain unchanged.
  const railPage=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
  railPage.on("pageerror",e=>errors.push(e.message));await railPage.goto("http://127.0.0.1:4173/");
