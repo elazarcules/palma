@@ -221,7 +221,7 @@ try{
  async function trusted(name,p){const r=await fetch("http://127.0.0.1:54321/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:admin,Authorization:"Bearer "+admin,"Content-Type":"application/json"},body:JSON.stringify(p)});assert.equal(r.ok,true,name);return r.json();}
  async function attest(version,digests){
   assert.equal(await trusted("palma_record_scan_v2",{p_version:version,p_clean:true,p_sha256:digests["sha-256"],p_sha512:digests["sha-512"],p_sha3_512:digests["sha3-512"],p_bytes:file.length,p_mime:"application/pdf"}),true);
-  assert.equal(await trusted("palma_publish_extraction",{p_version:version,p_payload:{schema:"palma.extraction.v2",integrity:{...manifest,digests},source_sha256:digests["sha-256"],source_bytes:file.length,mime:"application/pdf",requires_review:true,blocks:[]},p_artifact_sha256:"1".repeat(64)}),true);
+  assert.equal(await trusted("palma_publish_extraction",{p_version:version,p_payload:{schema:"palma.extraction.v2",integrity:{...manifest,digests},source_sha256:digests["sha-256"],source_bytes:file.length,mime:"application/pdf",requires_review:true,blocks:[{page:1,method:"synthetic_fixture",text:"30 ימים"}]},p_artifact_sha256:"1".repeat(64)}),true);
  }
  await attest(v,hashes);
  const preview=await call("/api/preview-original-export",exportSpec,a.cookie);
@@ -241,6 +241,26 @@ try{
  await attest(cv,{...hashes,"sha-256":"0".repeat(64)});
  assert.equal((await original({workspace:w,version:cv,confirmed:true})).status,502);
  console.log("Original export HTTP: exact bytes, explicit confirmation, scope, quarantine, no-store and digest mismatch verified.");
+ // Latest filed version; synthetic claim fixture, not actual extraction or legal advice.
+ await attest(fv,hashes);
+ const rc={workspace:w,version:fv,request:randomUUID(),claims:[{text:"תקופת הודעה 30 ימים",block:1,quote:"30 ימים"}]};
+ assert.equal((await call("/api/create-review",rc,b.cookie)).status,403);
+ const cr=await call("/api/create-review",rc,a.cookie);assert.equal(cr.status,200);
+ assert.equal((await call("/api/create-review",rc,a.cookie)).data,cr.data);
+ const rq={workspace:w,revision:cr.data};
+ assert.equal((await call("/api/get-review",rq,b.cookie)).status,403);
+ const rv=await call("/api/get-review",rq,a.cookie);assert.equal(rv.status,200);assert.equal(rv.data.origin,"manual_candidate");
+ assert.equal("anchor" in rv.data.claims[0],false);
+ const rd={...rq,claim:1,seq:0,decision:"accept",digest:rv.data.artifact_sha256};
+ assert.equal((await call("/api/review-decision",rd,a.cookie)).status,400);
+ assert.equal((await call("/api/review-anchor",{...rq,claim:1},b.cookie)).status,403);
+ const ra=await call("/api/review-anchor",{...rq,claim:1},a.cookie);assert.equal(ra.status,200);assert.equal(ra.data.anchor.quote,"30 ימים");
+ assert.equal((await call("/api/review-decision",rd,a.cookie)).status,200);
+ assert.equal((await call("/api/review-decision",rd,a.cookie)).status,400);
+ assert.equal((await call("/api/complete-review",{...rq,digest:rd.digest,confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/complete-review",{...rq,digest:rd.digest,confirmed:true},a.cookie)).status,200);
+ assert.equal((await call("/api/get-review",rq,a.cookie)).data.approval_current,true);
+ console.log("Claim review HTTP: source request gate, scope, immutable revision, explicit internal approval.");
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/workspaces",{},a.cookie)).status,401);
  assert.equal((await call("/api/workspaces",{},b.cookie)).status,200);
