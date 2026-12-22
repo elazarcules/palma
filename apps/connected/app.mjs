@@ -241,11 +241,39 @@ function exportControl(v){
  root.append(open,msg,controls);return root;
 }
 
+// Evidence projection: lazy load, scope-bound and discarded on workspace/logout.
+function evidenceControl(v){
+ const root=el("section"),w=active,g=generation,controller=new AbortController();
+ const valid=()=>!controller.signal.aborted&&g===generation&&active===w&&ctx!==null&&root.isConnected;
+ const details=el("div"),notice=el("p");notice.setAttribute("role","status");
+ const open=button("שרשרת מקור וגרסאות",async()=>{
+  if(!valid()||open.disabled)return;
+  if(details.childNodes.length){details.replaceChildren();notice.textContent="";return;}
+  open.disabled=true;notice.textContent="טוען תיעוד מקור";
+  try{
+   const r=await api("/api/document-evidence",{workspace:w,version:v.id},controller.signal);
+   if(!valid())return;
+   if(r?.schema!=="palma.evidence.timeline.v1"||r.workspace!==w||r.version!==v.id||r.document!==v.document_id||!Array.isArray(r.events)||!Array.isArray(r.digests)||r.events.length>100)throw Error();
+   details.append(el("p","גרסה "+r.version_no+" · תיעוד קיים בלבד, לא אישור משפטי"));
+   for(const e of r.events){
+    const name=({"version.reserved":"נפתחה גרסת מסמך","version.finalized":"גרסה נקלטה","scan.accepted":"בדיקת קובץ דווחה כתקינה","scan.rejected":"הקובץ נדחה בבדיקה","scan.finished":"בדיקה הסתיימה","extraction.published":"פורסם תוצר חילוץ","original_export.authorized":"אושר ייצוא מקור (לא אישור מסירה)"})[e.kind]??"אירוע";
+    const d=el("details");d.append(el("summary",name+" · "+new Date(e.at).toLocaleString("he-IL")),el("p","מקור: "+e.assurance));
+    if(e.artifact_sha256)d.append(el("p","SHA-256 תוצר: "+e.artifact_sha256));details.append(d);
+   }
+   const hashes=el("details");hashes.append(el("summary","טביעות אצבע של המקור"));
+   for(const h of r.digests)hashes.append(el("p",h.algorithm+" · "+h.digest));details.append(hashes);
+   notice.textContent="עד 100 אירועים. ייצוא של המשתמש הנוכחי בלבד; ללא תוכן מסמך.";
+  }catch{if(valid())notice.textContent="לא ניתן לטעון את שרשרת המקור";}finally{if(valid())open.disabled=false;}
+ });
+ disposeExports.push(()=>{controller.abort();details.replaceChildren();root.replaceChildren();});
+ root.append(open,notice,details);return root;
+}
+
 function renderVersions(){
  for(const dispose of disposeExports)dispose();disposeExports=[];
  const versions=$("versions");versions.replaceChildren(el("h2","גרסאות מאושרות להשוואה"));
  if(!data.versions.length)versions.append(el("p","אין גרסאות מוכנות. אפשר לקלוט ולתייק קובץ; עיבוד מתבצע בנפרד ב־Worker המקומי."));
- for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.classList.add("palma-select-row");label.append(motionControl(cb,"checkbox"),document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));versions.append(label,exportControl(v),el("p"));}
+ for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.classList.add("palma-select-row");label.append(motionControl(cb,"checkbox"),document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));versions.append(label,exportControl(v),evidenceControl(v),el("p"));}
 }
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;try{let a=await api("/api/login",{email:$("email").value,password:$("password").value});$("password").value="";let list=await api("/api/workspaces");if(!list.length)throw Error();ctx=createContext({actor:a.actor,session:crypto.randomUUID(),workspace:list[0].id});$("login").hidden=true;$("app").hidden=false;await workspaces(undefined,list);}catch{clear();status("ההתחברות נכשלה");}finally{busy=false;}});
 $("logout").addEventListener("click",async()=>{clear();try{let x=await api("/api/logout");status(x.upstream?"נותקת":"החיבור המקומי נותק; יציאת Auth לא אומתה");}catch{status("התנתקות מקומית בלבד");}});

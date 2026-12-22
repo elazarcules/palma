@@ -241,6 +241,7 @@ async function dispatch(req,res,p,d){
   return rpc(s,"palma_ingest_capture_report",{p_workspace:w,p_matter:d.matter===null?null:uuid(d.matter),p_request:uuid(d.request),p_source:d.source,p_reported_at:d.reportedAt});
  }
  if(p==="/api/unassigned-capture-reports")return rpc(s,"palma_list_unassigned_capture_reports",{p_workspace:w});
+ if(p==="/api/document-evidence")return rpc(s,"palma_document_evidence",{p_workspace:w,p_version:uuid(d.version)});
  if(p==="/api/capture-policy")return rpc(s,"palma_capture_policy",{p_workspace:w});
  if(p==="/api/request-capture-exception"){
   if(d.acknowledged!==true)fail(400);
