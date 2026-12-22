@@ -232,7 +232,7 @@ async function dispatch(req,res,p,d){
  if(p==="/api/case-activity")return rpc(s,"palma_list_case_activity",{p_workspace:w,p_matter:uuid(d.matter)});
  if(p==="/api/audit-explorer"){
   const c=d.category??"all",after=d.before??null;
-  if(!["all","capture","export","tasks","resources"].includes(c))fail(400);
+  if(!["all","capture","export","tasks","resources","review"].includes(c))fail(400);
   if(after!==null&&(typeof after!=="object"||Array.isArray(after)||typeof after.at!=="string"||after.at.length>64||!Number.isFinite(Date.parse(after.at))||typeof after.id!=="string"||after.id.length>64))fail(400);
   return rpc(s,"palma_explore_case_activity",{p_workspace:w,p_matter:uuid(d.matter),p_category:c,p_before:after?.at??null,p_before_id:after?.id??null});
  }

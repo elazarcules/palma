@@ -134,7 +134,7 @@ function professionalAuditPanel(m){
  const log=el("div"),msg=el("p"),actions=el("div");
  msg.setAttribute("role","status");let working=false;
  const filter=el("select");filter.setAttribute("aria-label","סינון ביקורת מקצועית");
- for(const [value,label] of [["all","כל האירועים"],["capture","צילומי מסך מדווחים"],["export","ייצוא"],["tasks","משימות וביטול"],["resources","יצירת פריטים"]]){const o=el("option",label);o.value=value;filter.append(o);}
+ for(const [value,label] of [["all","כל האירועים"],["capture","צילומי מסך מדווחים"],["export","ייצוא"],["tasks","משימות וביטול"],["resources","יצירת פריטים"],["review","ביקורת טענות ומקורות"]]){const o=el("option",label);o.value=value;filter.append(o);}
  let next=null;
  const more=button("אירועים קודמים",()=>readPage(false));more.hidden=true;
  const refresh=button("רענון ביקורת מקצועית",()=>readPage(true));
@@ -147,7 +147,7 @@ function professionalAuditPanel(m){
    const r=await api("/api/audit-explorer",{workspace:w,matter:m.id,category:selected,before},controller.signal);
    if(!valid())return;if(!Array.isArray(r?.items)||r.items.length>50)throw Error();
    for(const e of r.items){
-    const label=({"capture.reported":"דיווח אפליקציה על צילום (לא אימות צילום)","matter.summary.generated":"תקציר תיק נוצר · לא אישור מסירה","resource.created":"נוצר פריט בתיק","task.completed":"הושלמה משימה","task.completion_undone":"בוטלה השלמת משימה","task.completion_redone":"בוצעה מחדש השלמת משימה"})[e.kind]??"אירוע מערכת";
+    const label=({"capture.reported":"דיווח אפליקציה על צילום (לא אימות צילום)","matter.summary.generated":"תקציר תיק נוצר · לא אישור מסירה","resource.created":"נוצר פריט בתיק","task.completed":"הושלמה משימה","task.completion_undone":"בוטלה השלמת משימה","task.completion_redone":"בוצעה מחדש השלמת משימה","review.candidate.created":"נוצרה טיוטת ביקורת","review.source.opened":"התבקש מקור לבדיקה","review.claim.decided":"נרשמה החלטת ביקורת","review.internal.completed":"הושלמה ביקורת פנימית"})[e.kind]??"אירוע מערכת";
     const detail=el("details"),summary=el("summary",label+" · "+new Date(e.received_at).toLocaleString("he-IL"));detail.append(summary,el("p","מזהה: "+e.id),el("p","גורם: "+e.actor),el("p","מקור: "+e.source));
     detail.append(el("p","זמן קליטה בשרת: "+new Date(e.received_at).toLocaleString("he-IL")));if(e.kind==="capture.reported")detail.append(el("p",e.reported_at?"זמן צילום מדווח (שעון המכשיר): "+new Date(e.reported_at).toLocaleString("he-IL"):"זמן צילום מדווח: לא זמין"));if(e.content_sha256)detail.append(el("p","SHA-256: "+e.content_sha256));log.append(detail);
    }
@@ -283,6 +283,7 @@ function claimReviewControl(v){
   finally{working=false;}
  }
  async function list(){
+  selected=null;position=0;
   const rows=await call("/api/list-reviews",{version:v.id});if(!valid()||body.hidden)return;
   if(!Array.isArray(rows))throw Error();body.replaceChildren(el("p","סקירה יזומה של טענות על בסיס חילוץ טקסט. אין כאן מנוע AI פעיל או אישור משפטי."));
   body.append(button("טיוטת ביקורת חדשה",()=>editor(null)));
@@ -342,7 +343,17 @@ function claimReviewControl(v){
    if(!valid()||body.hidden||epoch!==local)return;
    if(x.revision!==id||x.claim!==n||x.version!==v.id)throw Error();
    source.replaceChildren(el("h5","מקטע מחולץ · לא בדיקת המקור החזותי"),el("p",x.anchor?.quote??"אין מקור מקושר"));
-   if(x.anchor)source.append(el("p","מקטע "+x.anchor.block+(x.anchor.page?" · עמוד "+x.anchor.page:x.anchor.paragraph?" · פסקה "+x.anchor.paragraph:"")));
+   if(x.anchor){
+    source.append(el("p","מקטע "+x.anchor.block+(x.anchor.page?" · עמוד "+x.anchor.page:x.anchor.paragraph?" · פסקה "+x.anchor.paragraph:"")));
+    if(x.context&&typeof x.context.text==="string"){
+     const chars=Array.from(x.context.text),start=x.context.quote_start-1,end=start+x.context.quote_length;
+     if(Number.isInteger(start)&&Number.isInteger(end)&&start>=0&&end<=chars.length&&chars.slice(start,end).join("")===x.anchor.quote){
+      const p=el("p"),highlight=el("mark",chars.slice(start,end).join(""));p.dir="auto";
+      p.append(document.createTextNode((x.context.before_truncated?"…":"")+chars.slice(0,start).join("")),highlight,document.createTextNode(chars.slice(end).join("")+(x.context.after_truncated?"…":"")));
+      const context=el("details");context.append(el("summary","הקשר סביב הציטוט · טקסט מחולץ"),p);source.append(context);
+     }
+    }
+   }
    decisions(Boolean(x.anchor));
   })));
   if(!c.has_anchor)decisions(false);
@@ -356,8 +367,9 @@ function claimReviewControl(v){
   body.append(button("חזרה לרשימה",()=>run(list)));
  }
  const open=button("ביקורת טענות ומקורות",()=>{
-  if(body.hidden){body.hidden=false;void run(list);}
-  else{epoch++;body.hidden=true;body.replaceChildren();notice.textContent="";pending=null;}
+  if(working||!valid())return;
+  if(body.hidden){body.hidden=false;void run(()=>selected?show(selected,position):list());}
+  else{epoch++;body.hidden=true;body.replaceChildren();notice.textContent=selected?"ניתן להמשיך מהטענה האחרונה שנפתחה.":"";pending=null;}
  });
  disposeExports.push(()=>{controller.abort();pending=null;root.replaceChildren();});
  root.append(open,notice,body);return root;

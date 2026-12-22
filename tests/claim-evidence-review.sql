@@ -60,7 +60,8 @@ begin
  j:=public.palma_get_review_revision(w,r);h:=j->>'artifact_sha256';
  if j->>'origin'<>'manual_candidate' or j->'claims'->0 ? 'anchor' or j->'claims'->0->>'has_anchor'<>'true' then raise exception 'incorrect candidate disclosure';end if;
  begin perform public.palma_decide_review_claim(w,r,1,0,'accept',h);raise exception 'accept without source request';exception when invalid_parameter_value then null;end;
- if public.palma_get_review_anchor(w,r,1)->'anchor'->>'quote'<>'30 ימים' then raise exception 'anchor mismatch';end if;
+ j:=public.palma_get_review_anchor(w,r,1);
+ if j->'anchor'->>'quote'<>'30 ימים' or j->'context'->>'text'<>'30 ימים' or (j->'context'->>'quote_start')::int<>1 then raise exception 'anchor context mismatch';end if;
  if public.palma_review_source_block(w,source_version,1)->>'text'<>'30 ימים' then raise exception 'block mismatch';end if;
  if public.palma_create_review_revision(w,source_version,'76000000-0000-0000-0000-000000000001','[{"text":"תקופת הודעה 30 ימים","block":1,"quote":"30 ימים"},{"text":"הסכם מתחדש אוטומטית"}]'::jsonb)<>r then raise exception 'duplicate candidate';end if;
  begin perform public.palma_create_review_revision(w,source_version,gen_random_uuid(),'[{"text":"wrong","block":1,"quote":"60 ימים"}]');raise exception 'false anchor accepted';exception when invalid_parameter_value then null;end;
@@ -83,6 +84,7 @@ begin
  begin perform public.palma_complete_review(w,r,repeat('0',64));raise exception 'wrong digest approved';exception when invalid_parameter_value then null;end;
  perform public.palma_complete_review(w,r,h);
  if not (public.palma_get_review_revision(w,r)->>'approval_current')::boolean then raise exception 'approval missing';end if;
+ if not exists(select 1 from jsonb_array_elements(public.palma_explore_case_activity(w,(select pf.v::uuid from pf where k='m'),'review')->'items') e where e->>'kind'='review.internal.completed') then raise exception 'review audit missing';end if;
  begin perform public.palma_decide_review_claim(w,r,1,1,'reject',h);raise exception 'approved review mutable';exception when invalid_parameter_value then null;end;
 end $$;
 -- New reserved version makes even an approved old candidate stale, conservatively.
@@ -99,6 +101,7 @@ set local role authenticated;
 do $$ begin
  begin perform public.palma_get_review_anchor((select v::uuid from pf where k='w'),(select v::uuid from pf where k='review2'),1);raise exception 'denied anchor disclosed';exception when insufficient_privilege then null;end;
  begin perform public.palma_get_review_revision((select v::uuid from pf where k='w'),(select v::uuid from pf where k='review2'));raise exception 'denied candidate disclosed';exception when insufficient_privilege then null;end;
+ if jsonb_array_length(public.palma_explore_case_activity((select pf.v::uuid from pf where k='w'),(select pf.v::uuid from pf where k='m'),'review')->'items')<>0 then raise exception 'denied review audit leak';end if;
 end $$;
 select set_config('request.jwt.claim.sub','30000000-0000-0000-0000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"30000000-0000-0000-0000-000000000002","session_id":"90000000-0000-0000-0000-000000000002"}',true);

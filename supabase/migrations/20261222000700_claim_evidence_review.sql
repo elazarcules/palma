@@ -171,18 +171,25 @@ end $$;
 
 create function public.palma_get_review_anchor(p_workspace uuid,p_revision uuid,p_claim integer)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare r palma_private.review_revisions%rowtype;
+declare r palma_private.review_revisions%rowtype; a jsonb; block_text text; start_at integer; context_start integer; excerpt text;
 begin
  select * into r from palma_private.review_revisions where id=p_revision and workspace_id=p_workspace and actor=palma_private.actor();
  if not found or not palma_private.review_allowed(p_workspace,r.document_id) then raise exception 'Access denied' using errcode='42501';end if;
  if p_claim is null or p_claim not between 1 and jsonb_array_length(r.claims) then raise exception 'Claim unavailable' using errcode='22023';end if;
- if jsonb_typeof(r.claims->(p_claim-1)->'anchor')='object' then
+ a:=r.claims->(p_claim-1)->'anchor';
+ if jsonb_typeof(a)='object' then
+  select e.payload->'blocks'->((a->>'block')::int-1)->>'text' into block_text
+  from palma_private.extractions e where e.version_id=r.version_id and e.artifact_sha256=r.extraction_sha256;
+  start_at:=(a->>'start_char')::int;
+  if block_text is null or substring(block_text from start_at for (a->>'length')::int) is distinct from a->>'quote' then raise exception 'Anchor unavailable' using errcode='22023';end if;
+  context_start:=greatest(1,start_at-500);
+  excerpt:=substring(block_text from context_start for (a->>'length')::int+1000);
   insert into palma_private.review_source_views(revision_id,claim_no,actor,session_id)
   values(r.id,p_claim,palma_private.actor(),(auth.jwt()->>'session_id')::uuid)
   on conflict do nothing;
  end if;
  perform palma_private.record_event(p_workspace,'review.source.opened',r.id);
- return jsonb_build_object('revision',r.id,'claim',p_claim,'version',r.version_id,'anchor',r.claims->(p_claim-1)->'anchor','assurance','extracted_text_not_original');
+ return jsonb_build_object('revision',r.id,'claim',p_claim,'version',r.version_id,'anchor',a,'context',case when excerpt is not null then jsonb_build_object('text',excerpt,'start_char',context_start,'quote_start',start_at-context_start+1,'quote_length',(a->>'length')::int,'before_truncated',context_start>1,'after_truncated',context_start+length(excerpt)-1<length(block_text)) else null end,'assurance','extracted_text_not_original');
 end $$;
 
 create function public.palma_decide_review_claim(p_workspace uuid,p_revision uuid,p_claim integer,p_expected_seq integer,p_decision text,p_digest text)
@@ -226,3 +233,55 @@ begin
 end $$;
 revoke all on function public.palma_review_source_block(uuid,uuid,integer),public.palma_create_review_revision(uuid,uuid,uuid,jsonb,uuid),public.palma_list_review_revisions(uuid,uuid),public.palma_get_review_revision(uuid,uuid),public.palma_get_review_anchor(uuid,uuid,integer),public.palma_decide_review_claim(uuid,uuid,integer,integer,text,text),public.palma_complete_review(uuid,uuid,text) from public,anon,authenticated,service_role;
 grant execute on function public.palma_review_source_block(uuid,uuid,integer),public.palma_create_review_revision(uuid,uuid,uuid,jsonb,uuid),public.palma_list_review_revisions(uuid,uuid),public.palma_get_review_revision(uuid,uuid),public.palma_get_review_anchor(uuid,uuid,integer),public.palma_decide_review_claim(uuid,uuid,integer,integer,text,text),public.palma_complete_review(uuid,uuid,text) to authenticated;
+
+-- Extend the existing case audit projection, not a second ledger. Own review events only.
+alter table palma_private.audit_access_events drop constraint audit_access_events_category_check;
+alter table palma_private.audit_access_events add constraint audit_access_events_category_check check(category in ('all','capture','export','tasks','resources','review'));
+create or replace function public.palma_explore_case_activity(p_workspace uuid,p_matter uuid,p_category text default 'all',
+ p_before timestamptz default null,p_before_id text default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=palma_private.actor(); reviewer boolean; result jsonb; n int; next_cursor jsonb;
+begin
+ if u is null or not palma_private.is_participant(p_workspace,p_matter) then raise exception 'Access denied' using errcode='42501'; end if;
+ if p_category is null or p_category not in ('all','capture','export','tasks','resources','review')
+ or (p_before is null)<>(p_before_id is null)
+ or (p_before_id is not null and (length(p_before_id)>64 or p_before_id !~ '^(capture:[0-9a-f-]{36}|core:[0-9]{1,20})$'))
+ then raise exception 'Invalid audit filter or cursor' using errcode='22023'; end if;
+ select exists(select 1 from palma_private.professional_auditors a where a.workspace_id=p_workspace and a.matter_id=p_matter and a.user_id=u) into reviewer;
+ -- A page read is a privacy-sensitive action, not a productivity measure.
+ perform pg_advisory_xact_lock(hashtextextended(u::text,320));
+ if (select count(*) from palma_private.audit_access_events a where a.actor=u and a.received_at>clock_timestamp()-interval '1 minute')>=120
+ then raise exception 'Audit read rate limit' using errcode='22023'; end if;
+ with candidates as (
+  select 'capture:'||e.id::text id,e.actor,e.kind,e.source,e.received_at,e.content_sha256,e.reported_at,
+   case when e.kind='capture.reported' then 'capture' else 'export' end category
+  from palma_private.professional_events e where e.workspace_id=p_workspace and e.matter_id=p_matter and (reviewer or e.actor=u)
+  union all
+  select 'core:'||a.id::text,a.actor,a.action,'server',a.created_at,null::text,null::timestamptz,
+   case when a.action='resource.created' then 'resources' else 'tasks' end
+  from palma_private.audit_events a join public.resources r on r.workspace_id=a.workspace_id and r.id=a.object_id
+  where a.workspace_id=p_workspace and r.matter_id=p_matter and (reviewer or a.actor=u)
+  and a.action in ('resource.created','task.completed','task.completion_undone','task.completion_redone')
+  and palma_private.can_resource(p_workspace,r.id,'read')
+  union all
+  -- Own review actions only. A case auditor is not automatically a reviewer.
+  select 'core:'||a.id::text,a.actor,a.action,'server',a.created_at,null::text,null::timestamptz,'review'
+  from palma_private.audit_events a join palma_private.review_revisions rr on rr.workspace_id=a.workspace_id and rr.id=a.object_id
+  where a.workspace_id=p_workspace and rr.matter_id=p_matter and rr.actor=u and a.actor=u
+  and a.action in ('review.candidate.created','review.source.opened','review.claim.decided','review.internal.completed')
+  and palma_private.review_allowed(p_workspace,rr.document_id)
+ ), page as (
+  select * from candidates q where (p_category='all' or q.category=p_category)
+  and (p_before is null or (q.received_at,q.id)<(p_before,p_before_id))
+  order by q.received_at desc,q.id desc limit 51
+ )
+ select coalesce(jsonb_agg(to_jsonb(page) order by received_at desc,id desc),'[]'::jsonb) into result from page;
+ n:=jsonb_array_length(result);
+ if n>50 then
+  next_cursor:=jsonb_build_object('at',result->49->'received_at','id',result->49->'id');
+  result:=result-50;n:=50;
+ end if;
+ insert into palma_private.audit_access_events(workspace_id,matter_id,actor,session_id,category,returned_count)
+ values(p_workspace,p_matter,u,(auth.jwt()->>'session_id')::uuid,p_category,n);
+ return jsonb_build_object('items',result,'next',next_cursor);
+end $$;
