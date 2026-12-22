@@ -537,7 +537,11 @@ try{
  await growth.route("**/releases/*/app.mjs",async r=>{await gate;await r.continue();});
  await growth.goto("http://127.0.0.1:4173/",{waitUntil:"commit"});
  await growth.locator("#startup-status").waitFor();
- await growth.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector(".palma-growth-upper")).strokeDashoffset)===.5);
+ for(let attempt=0;attempt<60;attempt++){
+  if(await growth.locator(".palma-growth-upper").first().evaluate(e=>Math.abs(parseFloat(getComputedStyle(e).strokeDashoffset)-.5)<.001))break;
+  await new Promise(resolve=>setTimeout(resolve,50));
+ }
+ assert.ok(await growth.locator(".palma-growth-upper").first().evaluate(e=>Math.abs(parseFloat(getComputedStyle(e).strokeDashoffset)-.5)<.001));
  assert.equal(await growth.locator("html").getAttribute("data-boot"),"loading");
  assert.equal(await growth.locator(".shell").isVisible(),false);
  assert.equal(await growth.locator("#startup-status").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(0, 0, 0)");
@@ -554,7 +558,7 @@ try{
  await staticGrowth.route("**/releases/*/app.mjs",async r=>{await staticGate;await r.continue();});
  await staticGrowth.goto("http://127.0.0.1:4173/",{waitUntil:"commit"});
  await staticGrowth.locator("#startup-status").waitFor();
- await staticGrowth.waitForFunction(()=>getComputedStyle(document.querySelector(".palma-growth-upper")).animationName==="none");
+ assert.equal(await staticGrowth.locator(".palma-growth-upper").first().evaluate(e=>getComputedStyle(e).animationName),"none");
  assert.equal(await staticGrowth.locator("#startup-status .palma-growth-mark").evaluate(e=>e.getAnimations({subtree:true}).length),0);
  releaseStatic();
  await staticGrowth.locator('html[data-boot="ready"]').waitFor();
