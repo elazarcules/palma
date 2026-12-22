@@ -464,6 +464,28 @@ try{
  assert.equal(await picker.locator(".time-alternatives button").count(),0);
  assert.ok(await picker.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  await tp.close();assert.deepEqual(errors,[]);
+ // Capture controls: explicit synthetic report, nonmodal notice and double confirmation.
+ const cp=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
+ cp.on("pageerror",e=>errors.push(e.message));await cp.goto("http://127.0.0.1:4173/");
+ await cp.locator('#desktop-nav button[data-page=matters]').click();
+ await cp.getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ await cp.getByRole("button",{name:"הדמיית דיווח צילום מסך"}).click();
+ const cn=cp.getByRole("region",{name:"פעולות לאחר דיווח צילום"});
+ await cn.waitFor();assert.equal(await cp.locator("dialog[open]").count(),0);
+ await cn.getByRole("button",{name:"הגדרות הגנת צילומי מסך"}).click();
+ await cp.getByRole("button",{name:"כיבוי הגנת צילומי מסך (דמו)",exact:true}).click();
+ await cp.getByRole("button",{name:"המשך",exact:true}).click();
+ const confirm=cp.getByRole("button",{name:"כבה הגנה בהדגמה",exact:true});
+ assert.equal(await confirm.isDisabled(),true);
+ await cp.getByRole("checkbox",{name:"הבנתי שהמידע עשוי להיחשף ושאירועים מזוהים יתועדו."}).check();
+ await confirm.click();
+ await cp.getByRole("button",{name:"הפעלת הגנת צילומי מסך (דמו)",exact:true}).waitFor();
+ await cp.locator('#desktop-nav button[data-page=matters]').click();
+ await cp.getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ await cp.getByRole("button",{name:"הדמיית דיווח צילום מסך"}).click();
+ await cn.waitFor();assert.equal(await cn.getByRole("button",{name:"הגדרות הגנת צילומי מסך"}).count(),0);
+ await cn.getByRole("button",{name:"סגירת הודעה"}).click();assert.equal(await cn.isVisible(),false);
+ await cp.close();assert.deepEqual(errors,[]);
  // A stale root module/CSS graph must never be requested by the new entry.
  const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
  const requests=[];

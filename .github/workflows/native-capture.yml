@@ -22,6 +22,10 @@ jobs:
           mkdir -p /tmp/palma-java
           javac -d /tmp/palma-java apps/native/android/app/src/main/java/il/co/palma/spike/FixtureCheck.java apps/native/android/tests/FixtureCheckTest.java
           java -cp /tmp/palma-java FixtureCheckTest apps/native/fixtures/palma-test.pdf
+      - name: Durable capture report fixture queue
+        run: |
+          javac -d /tmp/palma-java apps/native/android/app/src/main/java/il/co/palma/spike/CaptureReportQueue.java apps/native/android/tests/CaptureReportQueueTest.java
+          java -cp /tmp/palma-java CaptureReportQueueTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'

@@ -30,6 +30,42 @@ try{
  const task=await call("/api/create-task",{workspace:w,matter:matter.data,title:"סקירת חוזה"},a.cookie);assert.equal(task.status,200);
  const view=await call("/api/workspace",{workspace:w},a.cookie);assert.equal(view.status,200);assert.equal(view.data.matters.length,1);assert.equal(view.data.resources.length,1);
  assert.equal((await call("/api/workspace",{workspace:w},b.cookie)).status,403);
+ const summaryArgs={workspace:w,matter:matter.data,confirmed:true};
+ assert.equal((await call("/api/matter-summary",{...summaryArgs,confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/matter-summary",summaryArgs,b.cookie)).status,403);
+ const summary=await call("/api/matter-summary",summaryArgs,a.cookie);
+ assert.equal(summary.status,200);assert.equal(summary.data.matter.id,matter.data);assert.equal(summary.data.resources.length,1);assert.ok(summary.data.receipt);
+ assert.equal(createHash("sha256").update(summary.data.export_text,"utf8").digest("hex"),summary.data.sha256);
+ assert.equal(JSON.parse(summary.data.export_text).receipt,summary.data.receipt);
+ assert.equal((await call("/api/case-activity",{workspace:w,matter:matter.data},b.cookie)).status,403);
+ const audit=await call("/api/professional-events",{workspace:w,matter:matter.data},a.cookie);
+ assert.equal(audit.status,200);assert.ok(audit.data.some(x=>x.id===summary.data.receipt&&x.kind==="matter.summary.generated"));
+ assert.equal((await call("/api/professional-events",{workspace:w,matter:matter.data},b.cookie)).status,403);
+ // Audit Explorer HTTP boundary and default office capture policy.
+ const explorerArgs={workspace:w,matter:matter.data,category:"export"};
+ const xp=await call("/api/audit-explorer",explorerArgs,a.cookie);
+ assert.equal(xp.status,200);assert.equal(xp.data.items.length,1);assert.equal(xp.data.items[0].content_sha256,summary.data.sha256);
+ assert.equal(xp.data.next,null);
+ assert.equal((await call("/api/audit-explorer",explorerArgs,b.cookie)).status,403);
+ assert.equal((await call("/api/audit-explorer",{...explorerArgs,category:"invalid"},a.cookie)).status,400);
+ assert.equal((await call("/api/audit-explorer",{...explorerArgs,before:{at:"invalid",id:"core:1"}},a.cookie)).status,400);
+ const policy=await call("/api/capture-policy",{workspace:w},a.cookie);
+ assert.equal(policy.status,200);assert.equal(policy.data.allow_exception,false);assert.equal(policy.data.os_state,"unknown");
+ assert.equal((await call("/api/capture-policy",{workspace:w},b.cookie)).status,403);
+ assert.equal((await call("/api/request-capture-exception",{workspace:w,acknowledged:false},a.cookie)).status,400);
+ assert.equal((await call("/api/request-capture-exception",{workspace:w,acknowledged:true},a.cookie)).status,403);
+ assert.equal((await call("/api/confirm-capture-exception",{workspace:w,exception:randomUUID(),confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/revoke-capture-exception",{workspace:w},a.cookie)).data,0);
+ // Authenticated native metadata intake; no real OS event or network-enabled native app.
+ const report={workspace:w,matter:null,request:randomUUID(),source:"android_callback_report",reportedAt:new Date(Date.now()-60000).toISOString()};
+ const nativeReceipt=await call("/api/native-capture-report",report,a.cookie);
+ assert.equal(nativeReceipt.status,200);assert.equal(nativeReceipt.data.assurance,"client_report_only");assert.equal(nativeReceipt.data.matter,null);
+ assert.deepEqual((await call("/api/native-capture-report",report,a.cookie)).data,nativeReceipt.data);
+ assert.equal((await call("/api/native-capture-report",{...report,matter:matter.data},a.cookie)).status,400);
+ assert.equal((await call("/api/native-capture-report",{...report,source:"server"},a.cookie)).status,400);
+ assert.equal((await call("/api/native-capture-report",report,b.cookie)).status,403);
+ assert.equal((await call("/api/unassigned-capture-reports",{workspace:w},a.cookie)).data.length,1);
+ assert.equal((await call("/api/unassigned-capture-reports",{workspace:w},b.cookie)).status,403);
  const [core,versions]=await Promise.all([call("/api/workspace-core",{workspace:w},a.cookie),call("/api/workspace-versions",{workspace:w},a.cookie)]);
  assert.equal(core.status,200);assert.equal(versions.status,200);
  assert.equal(core.data.workspace.id,w);assert.deepEqual(core.data.matters,view.data.matters);assert.deepEqual(core.data.resources,view.data.resources);
@@ -63,6 +99,7 @@ try{
  assert.equal(history.status,200);assert.equal(history.data.length,3);
  assert.equal((await call("/api/task-history",{workspace:w},b.cookie)).status,403);
  assert.equal((await call("/api/task-action",{...complete,revision:-1},a.cookie)).status,400);
+ const activity=await call("/api/case-activity",{workspace:w,matter:matter.data},a.cookie);assert.equal(activity.status,200);for(const kind of ["task.completed","task.completion_undone","task.completion_redone","matter.summary.generated"])assert.ok(activity.data.some(x=>x.kind===kind),kind);
  // Real Storage HTTP round trip, deliberately WITHOUT scan attestation.
  const doc=await call("/api/create-document",{workspace:w,matter:matter.data,title:"Synthetic file"},a.cookie);
  assert.equal(doc.status,200);
