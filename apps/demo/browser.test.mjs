@@ -491,5 +491,32 @@ try{
  await failed.locator('html[data-boot="ready"]').waitFor();
  assert.equal(await failed.locator("#startup-status").isVisible(),false);
  await failed.close();
+ // DX-02b: independent desktop preference test; all original flows above remain unchanged.
+ const railPage=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
+ railPage.on("pageerror",e=>errors.push(e.message));await railPage.goto("http://127.0.0.1:4173/");
+ await railPage.locator("html[data-boot=ready]").waitFor();
+ const railControl=railPage.locator("#rail-view");
+ assert.equal(await railPage.locator("html").getAttribute("data-rail"),"full");
+ await railControl.click();assert.equal(await railPage.locator("html").getAttribute("data-rail"),"compact");
+ assert.equal((await railPage.locator(".rail").boundingBox()).width,72);
+ assert.equal(await railPage.locator("#desktop-nav button[data-page=matters]").evaluate(e=>e.getAttribute("aria-current")),null);
+ await railPage.locator("#desktop-nav").getByRole("button",{name:"תיקים",exact:true}).click();
+ await railPage.getByRole("heading",{name:"תיקים",exact:true}).waitFor();
+ assert.equal(await railPage.locator("#desktop-nav button[data-page=matters]").getAttribute("aria-current"),"page");
+ await railControl.click();assert.equal(await railPage.locator("html").getAttribute("data-rail"),"focus");
+ assert.equal(await railPage.locator(".rail").isVisible(),false);assert.equal(await railPage.locator("#query").isVisible(),true);
+ await railPage.reload();await railPage.locator("html[data-boot=ready]").waitFor();
+ assert.equal(await railPage.locator("html").getAttribute("data-rail"),"focus");
+ await railPage.setViewportSize({width:390,height:844});
+ assert.equal(await railControl.isVisible(),false);assert.equal(await railPage.locator("#mobile-nav").isVisible(),true);
+ await railPage.setViewportSize({width:768,height:900});
+ assert.equal(await railControl.isVisible(),true);assert.equal(await railPage.locator(".rail").isVisible(),false);
+ await railControl.click();assert.equal(await railPage.locator("html").getAttribute("data-rail"),"full");
+ assert.equal(await railPage.locator(".rail").isVisible(),true);
+ assert.ok(await railPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await railPage.locator("#settings-toggle").click();await railPage.locator("#lock").click();
+ assert.equal(await railControl.isVisible(),false);
+ await railPage.locator("#resume").click();assert.equal(await railControl.isVisible(),true);
+ await railPage.close();assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}
