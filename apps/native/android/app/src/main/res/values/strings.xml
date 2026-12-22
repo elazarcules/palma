@@ -1,0 +1,14 @@
+<resources>
+<string name="app_name">Palma test capture</string>
+<string name="title">Save to Palma — test</string>
+<string name="scope">Test fixture only · on this device · no account or server</string>
+<string name="explanation">Only the exact supplied Palma test PDF is accepted. Do not share client files.</string>
+<string name="save">Save test fixture</string>
+<string name="clear">Discard local test fixture</string>
+<string name="close">Close</string>
+<string name="working">Checking test fixture…</string>
+<string name="stored">Test fixture saved on this device. Not uploaded.</string>
+<string name="empty">No local test fixture.</string>
+<string name="failed">Test fixture could not be saved or verified. No server upload occurred.</string>
+<string name="invalid">This share is not supported. Select the supplied test PDF.</string>
+</resources>
