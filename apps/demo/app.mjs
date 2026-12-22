@@ -48,6 +48,7 @@ function recover(direction){if(!safe()||busy||grace.active())return;if(!rewind.c
 function showPending(){showRecovery("המשימה ממתינה לביצוע בדמו",[["ביטול",()=>cancelPending({announce:true})],["בצע עכשיו",()=>grace.execute()]],{pending:true});const root=$("recovery"),time=el("p","");time.setAttribute("aria-live","off");root.append(time);const update=()=>{const remaining=grace.remaining();time.textContent=remaining===null?"ממתינה לאישור מפורש": "ביצוע בעוד "+Math.ceil(remaining/1000)+" שניות";};update();countdown=setInterval(update,250);say("פעולה ממתינה. אפשר לבטל או לבצע עכשיו.");}
 function feedback(){sense.emit("selection",{userInitiated:true});}
 function setProtection(action){
+ captureNotice=null;captureAudit.enable(key,"protection_changed");
  hideBrand();previewReveal?.hide();cancelPending();sense.stop();cancelMotion($("content"));cancelMotion($("omni"));
  const state=ctx.snapshot();
  if(action==="lock"){if(state.locked)ctx.unlockDemo();else ctx.lock();}
@@ -57,6 +58,7 @@ function setProtection(action){
 }
 // Synthetic preview only. No screenshot detection, prevention or server audit in web demo.
 const captureAudit=createCaptureAudit();
+let captureNotice=null;
 let captureDialog=null;
 function closeCaptureDialog(){if(captureDialog){captureDialog.close();captureDialog.remove();captureDialog=null;}}
 function captureModal(title,fill){
@@ -65,18 +67,18 @@ function captureModal(title,fill){
 }
 function captureSettings(panel){
  if(!safe())return;
- const on=captureAudit.enabled();
- panel.append(el("h3","הגנת צילומי מסך"),el("p","הדגמה בלבד: הדפדפן אינו יכול לחסום או לזהות באופן אמין צילום מסך. באפליקציה מקורית ההגדרה תחול רק על תוכן המותר לפי מדיניות המשרד.","muted"));
+ const on=captureAudit.enabled(key);
+ panel.id="capture-protection-settings";panel.append(el("h3","הגנת צילומי מסך"),el("p","הדגמה בלבד: הדפדפן אינו יכול לחסום או לזהות באופן אמין צילום מסך. באפליקציה מקורית ההגדרה תחול רק על תוכן המותר לפי מדיניות המשרד.","muted"));
  const control=btn(on?"כיבוי הגנת צילומי מסך (דמו)":"הפעלת הגנת צילומי מסך (דמו)",()=>{
   if(!safe())return;
-  if(!captureAudit.enabled()){captureAudit.enable();render();return;}
-  const ticket=captureAudit.beginDisable();
+  if(!captureAudit.enabled(key)){captureAudit.enable(key);render();return;}
+  const scope=key,ticket=captureAudit.beginDisable(scope);
   captureModal("כיבוי הגנת צילומי מסך — 1 מתוך 2",d=>{
-   d.append(el("p","צילומים עשויים להישמר מחוץ לפאלמה. אין אפשרות להחזיר עותקים שכבר נוצרו."),
+   d.append(el("p","צילומים עשויים להישמר מחוץ לפאלמה. אין אפשרות להחזיר עותקים שכבר נוצרו. בהדגמה ההגנה תכובה במרחב זה ל־15 דקות לכל היותר."),
     btn("המשך",()=>{if(!safe()||!captureAudit.acknowledge(ticket)){closeCaptureDialog();return;}
      captureModal("אישור סופי — 2 מתוך 2",second=>{
       const label=el("label"),check=el("input");check.type="checkbox";label.append(check,el("span","הבנתי שהמידע עשוי להיחשף ושאירועים מזוהים יתועדו."));
-      const confirm=btn("כבה הגנה בהדגמה",()=>{if(safe()&&check.checked&&captureAudit.disable(ticket)){closeCaptureDialog();render();}else closeCaptureDialog();},"primary");confirm.disabled=true;check.addEventListener("change",()=>confirm.disabled=!check.checked);
+      const confirm=btn("כבה הגנה בהדגמה",()=>{if(safe()&&key===scope&&check.checked&&captureAudit.disable(ticket,scope)){closeCaptureDialog();render();}else closeCaptureDialog();},"primary");confirm.disabled=true;check.addEventListener("change",()=>confirm.disabled=!check.checked);
       second.append(label,confirm,btn("ביטול",closeCaptureDialog,"quiet"));
      });
     },"primary"),btn("ביטול",closeCaptureDialog,"quiet"));
@@ -102,19 +104,29 @@ function captureMatterActions(panel,m,data){
     },"primary"),btn("ביטול",closeCaptureDialog,"quiet"));
   });
  }
+ const notice=el("div",undefined,"capture-notice");notice.hidden=true;notice.setAttribute("role","region");notice.setAttribute("aria-label","פעולות לאחר דיווח צילום");
  panel.append(btn("ייצוא תקציר תיק",exportMatter,"quiet"),btn("הדמיית דיווח צילום מסך",()=>{
-  if(!context())return;const enabled=captureAudit.enabled();
+  if(!context())return;const enabled=captureAudit.enabled(scope);
   captureAudit.record(scope,id,enabled?"capture.simulated_blocked":"capture.simulated_observed");
-  captureModal(enabled?"צילום מסך — הדמיית חסימה":"צילום מסך — הדמיית זיהוי",d=>{
-   d.append(el("p","זהו אירוע דמה, לא זיהוי של צילום אמיתי. ניתן לייצא את נתוני התיק בצורה מסודרת."),
-    btn("ייצוא תקציר תיק",exportMatter,"primary"));
-   if(enabled)d.append(btn("הגדרות הגנת צילומי מסך",()=>{closeCaptureDialog();if(context())openPage("settings");},"quiet"));
-   d.append(btn("סגירה",()=>{closeCaptureDialog();if(context())render();},"quiet"));
-  });
- },"quiet"));
+  captureNotice={scope,id};renderLog();showNotice();
+ },"quiet"),notice);
+ function showNotice(){
+  if(!context()||captureNotice?.scope!==scope||captureNotice?.id!==id)return;
+  notice.replaceChildren(el("h3","אפשר לשמור עותק מסודר"),el("p","דיווח צילום בהדגמה בלבד. אפשר להמשיך לעבוד או להפיק תקציר מתועד.","muted"),btn("ייצוא תקציר תיק",exportMatter,"primary"));
+  if(captureAudit.enabled(scope))notice.append(btn("הגדרות הגנת צילומי מסך",()=>{
+   if(!context())return;captureNotice=null;openPage("settings");
+   const target=$("capture-protection-settings");if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:"nearest"});}
+  },"quiet"));
+  notice.append(btn("סגירת הודעה",()=>{captureNotice=null;notice.hidden=true;notice.replaceChildren();},"quiet"));notice.hidden=false;
+ }
+
  const log=section(panel,"ביקורת מקצועית · דמו");
- for(const e of captureAudit.list(scope,id))log.append(el("p",({"capture.simulated_blocked":"הדמיית ניסיון צילום שנחסם","capture.simulated_observed":"הדמיית צילום מדווח","export.generated":"נוצר תקציר לייצוא (לא אישור שמירה)"})[e.kind]+" · "+new Date(e.at).toLocaleString("he-IL")));
- if(!captureAudit.list(scope,id).length)log.append(el("p","אין אירועי צילום או ייצוא בדמו.","muted"));
+ function renderLog(){
+  log.replaceChildren();const entries=captureAudit.list(scope,id);
+  for(const e of entries)log.append(el("p",({"capture.simulated_blocked":"הדמיית ניסיון צילום שנחסם","capture.simulated_observed":"הדמיית צילום מדווח","export.generated":"נוצר תקציר לייצוא (לא אישור שמירה)"})[e.kind]+" · "+new Date(e.at).toLocaleString("he-IL")));
+  if(!entries.length)log.append(el("p","אין אירועי צילום או ייצוא בדמו.","muted"));
+ }
+ renderLog();showNotice();
 }
 
 function settings(root){
@@ -149,12 +161,13 @@ function history(root){
  const state=rewind.state(key),p=section(root,"ביטול וביצוע מחדש");
  const u=btn("ביטול פעולה אחרונה",()=>recover("undo")),d=btn("ביצוע מחדש",()=>recover("redo"));u.disabled=!state.undo;d.disabled=!state.redo;p.append(u,d);
  const log=section(root,"פעילות");for(const t of model.read(key).events.slice(0,30))log.append(el("p",t));
+ const policy=section(root,"שינויים בהגנת צילום · דמו");for(const e of captureAudit.policyHistory(key))policy.append(el("p",(e.kind==="policy.disabled"?"ההגנה כובתה":"ההגנה הופעלה מחדש")+" · "+new Date(e.at).toLocaleString("he-IL")));
 }
 
 function setOmni(open){if(open){cancelDockDrag();closeShelf();}const panel=$("omni"),wasOpen=omniOpen;omniOpen=Boolean(open)&&safe();if(!omniOpen){cancelEnter(panel);cancelEnter($("review"));}panel.hidden=!omniOpen;if(omniOpen&&!wasOpen){panel.scrollTop=0;$("dock-focus").scrollTop=0;}$("query").disabled=!safe();$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));syncDock();if(omniOpen&&!wasOpen)motionEnter(panel,"context");}
 // Explicit route navigation starts at the top; ordinary in-page rerenders retain position.
 function openPage(p,m=null,c=null){
- closeCaptureDialog();captureAudit.cancelDisable();
+ captureNotice=null;closeCaptureDialog();captureAudit.cancelDisable();
  if(!safe()&&p!=="settings"&&p!=="today")return;
  cancelPending();cancelMotion($("content"));
  closeShelf();const changed=p!==page;page=p;matterId=m;comparisonId=c;ctx.invalidate();omniOpen=false;
@@ -436,7 +449,7 @@ $("query").addEventListener("input",e=>{if(!safe()){e.target.value="";return;}if
 window.addEventListener("resize",()=>{workspaceReveal.stop({reset:true});clearChooserReveals();for(const id of ["desktop-nav","mobile-nav"])glide($(id),{animate:false});});
 document.addEventListener("pointerdown",()=>{if(prefs.sound)tone.prime();},{capture:true});
 document.addEventListener("keydown",()=>{if(prefs.sound)tone.prime();},{capture:true});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){closeCaptureDialog();captureAudit.cancelDisable();workspaceReveal.stop({reset:true});closeFocusReview({restore:false});cancelDockDrag();closeShelf();setOmni(false);closeWorkspaceChooser();cancelPending();sense.stop();cancelMotion($("content"));hideBrand();previewReveal?.hide();}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){captureNotice=null;closeCaptureDialog();captureAudit.cancelDisable();workspaceReveal.stop({reset:true});closeFocusReview({restore:false});cancelDockDrag();closeShelf();setOmni(false);closeWorkspaceChooser();cancelPending();sense.stop();cancelMotion($("content"));hideBrand();previewReveal?.hide();}});
 document.addEventListener("keydown",e=>{if($("focus-review").open){if((e.ctrlKey||e.metaKey)&&["k","z","y"].includes(e.key.toLowerCase()))e.preventDefault();return;}if((e.ctrlKey||e.metaKey)&&!e.altKey&&["z","y"].includes(e.key.toLowerCase())&&safe()&&!e.target.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])")){const dir=e.shiftKey||e.key.toLowerCase()==="y"?"redo":"undo";if(rewind.state(key)[dir]&&!grace.active()){e.preventDefault();recover(dir);}return;}if(e.key==="Escape"&&shelfOpen){e.preventDefault();closeShelf();grip.focus();return;}if(e.key==="Escape"&&omniOpen&&($("omni").contains(document.activeElement)||document.activeElement===$("omni-toggle")||document.activeElement===$("query"))){if(busy)return;e.preventDefault();if(dockMounted)setOmni(false);else dismissDesktopOmni();$("omni-toggle").focus({preventScroll:true});return;}if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==="k"&&safe()){e.preventDefault();setOmni(true);$("query").focus();}});
 mountDock();render();
 document.documentElement.dataset.boot="ready";window.dispatchEvent(new Event("palma:ready"));

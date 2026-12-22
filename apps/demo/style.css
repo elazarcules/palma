@@ -288,3 +288,5 @@ html:has(#focus-review[open]){overflow:hidden}
  :root[data-dock=adaptive] #mobile-nav .palma-glide-marker::after{background:transparent;border:1px solid Highlight;forced-color-adjust:none}
  #desktop-nav .nav-button[aria-current=page],#mobile-nav .nav-button[aria-current=page]{color:CanvasText}
 }
+
+.capture-notice{border:1px solid var(--line);background:var(--paper);border-radius:var(--palma-radius);padding:12px;margin-block:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.capture-notice[hidden]{display:none}.capture-notice h3,.capture-notice p{flex-basis:100%;margin:0}.capture-notice button{max-inline-size:100%}
