@@ -326,7 +326,7 @@ $("workspace-name").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key==="
 $("workspace-close").addEventListener("click",closeWorkspaceChooser);
 $("workspace-dialog").addEventListener("cancel",e=>{e.preventDefault();closeWorkspaceChooser();});
 $("workspace-dialog").addEventListener("close",()=>{if(!$("workspace-dialog").open){clearChooserReveals();clearChooserEdges();$("workspace-choices").replaceChildren();$("workspace").setAttribute("aria-expanded","false");}});
-function render(){closeCaptureDialog();captureAudit.cancelDisable();closeFocusReview({invalidate:false,restore:false});cancelDockDrag();closeShelf();previewReveal?.hide();previewReveal=null;closeWorkspaceChooser();const state=ctx.snapshot(),allowed=safe(),name=$("workspace-name"),changed=allowed&&name.textContent!==WORKSPACE_NAMES[key];if(!allowed){workspaceReveal.stop({reset:true});name.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(name.textContent!==WORKSPACE_NAMES[key]){name.textContent=WORKSPACE_NAMES[key];name.scrollLeft=0;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").disabled=!allowed;name.hidden=!allowed;workspaceEdge.refresh();if(changed)workspaceReveal.play({delay:$("brand-name").hidden?350:1500});protectedLabel.hidden=allowed;$("reset").disabled=!allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);renderContent();renderSuggestions();}
+function render(){closeCaptureDialog();captureAudit.cancelDisable();closeFocusReview({invalidate:false,restore:false});cancelDockDrag();closeShelf();previewReveal?.hide();previewReveal=null;closeWorkspaceChooser();const state=ctx.snapshot(),allowed=safe(),name=$("workspace-name"),changed=allowed&&name.textContent!==WORKSPACE_NAMES[key];if(!allowed){workspaceReveal.stop({reset:true});name.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(name.textContent!==WORKSPACE_NAMES[key]){name.textContent=WORKSPACE_NAMES[key];name.scrollLeft=0;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").disabled=!allowed;name.hidden=!allowed;workspaceEdge.refresh();if(changed)workspaceReveal.play({delay:$("brand-name").hidden?350:1500});protectedLabel.hidden=allowed;$("reset").disabled=!allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);applyRailMode();renderContent();renderSuggestions();}
 // A native modal provides focus containment and disables background pointer/keyboard interaction.
 let reviewOrigin=null;
 function openFocusReview(title,origin){
@@ -353,6 +353,20 @@ let shelfOpen=false,dockMounted=false;
 // Retire the pilot flag; all mobile sessions use Adaptive Dock.
 try{localStorage.removeItem("palma-dock-pilot");}catch{}
 const dockMedia=matchMedia("(max-width:700px)");
+// Persist only a nonsensitive view preference, never workspace content.
+const railModes=["full","compact","focus"],railLabels={full:"מלאה",compact:"קומפקטית",focus:"מיקוד"};
+let railMode="full";
+try{const stored=localStorage.getItem("palma-desktop-rail-v1");if(railModes.includes(stored))railMode=stored;}catch{}
+function applyRailMode(){
+ document.documentElement.dataset.rail=railMode;
+ const next=railModes[(railModes.indexOf(railMode)+1)%railModes.length],control=$("rail-view");
+ control.hidden=dockMedia.matches||!safe();
+ const label="תצוגת ניווט: "+railLabels[railMode]+". מעבר לתצוגה "+railLabels[next];
+ control.setAttribute("aria-label",label);control.title=label;
+ $("rail-view-line").setAttribute("d",railMode==="full"?"M16 4v16":railMode==="compact"?"M19 4v16":"");
+ glide($("desktop-nav"),{animate:false});
+}
+
 const dockRoot=$("adaptive-dock"),grip=$("dock-grip"),shelf=$("dock-shelf");
 const brandAnchor=$("brand").parentNode, mobileBrandHome=brandAnchor.parentNode, query=$("query"), mobileQueryHome=query.parentNode;
 const original={nav:$("mobile-nav").parentNode,omni:$("omni").parentNode,toggle:$("omni-toggle").parentNode,recovery:$("recovery").parentNode};
@@ -413,7 +427,7 @@ function mountDock(){
  const panelHome=next?$("dock-focus"):$("desktop-command");
  if($("omni").parentNode!==panelHome)panelHome.append($("omni"));
  query.placeholder=next?"השווה, סרוק, פתח תיק…":"מה תרצה לעשות? חיפוש ופעולות";
- dockRoot.hidden=!next;document.documentElement.dataset.dock=next?"adaptive":"baseline";
+ dockRoot.hidden=!next;document.documentElement.dataset.dock=next?"adaptive":"baseline";applyRailMode();
  syncDock();sizeDock();glide($("mobile-nav"),{animate:false});
 }
 dockMedia.addEventListener("change",mountDock);
@@ -421,6 +435,7 @@ window.visualViewport?.addEventListener("resize",sizeDock);
 window.visualViewport?.addEventListener("scroll",sizeDock);
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(sizeDock).observe(dockRoot);
 window.addEventListener("resize",()=>{cancelDockDrag();sizeDock();});
+$("rail-view").addEventListener("click",()=>{if(dockMedia.matches||!safe()||busy)return;hideBrand();railMode=railModes[(railModes.indexOf(railMode)+1)%railModes.length];try{localStorage.setItem("palma-desktop-rail-v1",railMode);}catch{}applyRailMode();feedback();say("תצוגת ניווט "+railLabels[railMode]);});
 $("settings-toggle").addEventListener("click",()=>{feedback();openPage(page==="settings"?"today":"settings");});
 try{appearance=appearancePreferences(JSON.parse(localStorage.getItem("palma-appearance-v1")??"null"));}catch{}
 function reduceMotion(){return !appearance.motion||matchMedia("(prefers-reduced-motion: reduce)").matches;}
@@ -432,7 +447,7 @@ applyTheme();
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{if(themeChoice==="system")applyTheme();});
 const brandReveal=createBrandReveal($("brand-name"),{reduced:reduceMotion,coupled:true});
 function hideBrand(){brandReveal.hide();}
-function showBrand(manual=false){if(document.hidden||(!manual&&!appearance.dynamicLogo))return;workspaceReveal.stop({reset:true});brandReveal.show({animate:appearance.dynamicLogo});}
+function showBrand(manual=false){if(document.hidden||(!dockMedia.matches&&railMode==="focus")||(!manual&&!appearance.dynamicLogo))return;workspaceReveal.stop({reset:true});brandReveal.show({animate:appearance.dynamicLogo});}
 $("brand").addEventListener("click",()=>{feedback();showBrand(true);});
 matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(reduceMotion())cancelMotion(document.documentElement);hideBrand();previewReveal?.hide();workspaceReveal.stop({reset:true});clearChooserReveals();});
 const appleShortcut=/Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform||navigator.platform||"");
