@@ -314,3 +314,15 @@ html:has(#focus-review[open]){overflow:hidden}
 /* Never show the desktop-only control during the mobile media-query transition. */
 @media(max-width:700px){#rail-view{display:none}}
 #rail-view[hidden]{display:none}
+
+/* PT-A, shared Palma tokens, no persistent animation or extra mobile tab. */
+.pt-shell{display:grid;gap:12px;max-width:680px;margin-inline:auto;min-width:0}
+.pt-head,.pt-card{background:var(--paper);border:1px solid var(--hairline);border-radius:var(--palma-card-radius);padding:16px;display:grid;gap:10px;min-width:0}
+.pt-head h2,.pt-card h3,.pt-card p,.pt-head p{margin:0}
+.pt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pt-tabs button[aria-current=page]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+.pt-shell button,.pt-shell input,.pt-shell select{min-height:48px;max-width:100%;min-width:0}
+.pt-shell select,.pt-shell input{width:100%;border:1px solid var(--field);background:var(--paper);color:var(--ink);border-radius:var(--palma-radius);padding:8px;font:inherit}
+.pt-clock{font-size:clamp(1.8rem,7vw,2.6rem);font-variant-numeric:tabular-nums;text-align:center}
+.pt-entry{display:grid;gap:8px;padding-block:12px;border-block-start:1px solid var(--hairline);overflow-wrap:anywhere}
+.pt-stat{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}

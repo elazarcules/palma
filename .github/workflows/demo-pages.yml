@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test packages/omnisurface/engine.test.mjs packages/omnisurface/context.test.mjs apps/demo/model.test.mjs packages/design-system/experience.test.mjs packages/design-system/cascade.test.mjs packages/design-system/rhythm.test.mjs packages/design-system/materials.test.mjs packages/design-system/appearance.test.mjs packages/design-system/dock.test.mjs packages/design-system/elastic-reveal.test.mjs packages/design-system/capture-audit.test.mjs
+      - run: node --test packages/omnisurface/engine.test.mjs packages/omnisurface/context.test.mjs apps/demo/model.test.mjs packages/design-system/experience.test.mjs packages/design-system/cascade.test.mjs packages/design-system/rhythm.test.mjs packages/design-system/materials.test.mjs packages/design-system/appearance.test.mjs packages/design-system/dock.test.mjs packages/design-system/elastic-reveal.test.mjs packages/design-system/capture-audit.test.mjs packages/design-system/worktime.test.mjs
       - run: node --check apps/demo/app.mjs
       - run: node scripts/build-demo.mjs
       - uses: actions/upload-artifact@v4
