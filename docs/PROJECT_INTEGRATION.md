@@ -38,3 +38,6 @@ See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md)
 
 ## Proposed worktime and billing track (2026-12-22)
 [Palma Time](PALMA_TIME_WORK_AND_BILLING.md) defines PT-01–20: distinct attendance, professional activity and billing ledgers; shared clock, reviewable capture, quiet reminders, rate versions and approval; standalone companion with the same canonical timer and identity. Integrate with Calendar Core without modifying binding deadlines. Research and staged acceptance plan only; private register reconciliation required.
+
+## CX-12 conformance review (2026-12-22)
+[Attention & shell conformance](ATTENTION_SHELL_CONFORMANCE.md) records public-plan contradictions, scope boundaries, UX and test evidence for mobile settings, attention, DM and intake. Full private register and native/connected conformance remain open.
