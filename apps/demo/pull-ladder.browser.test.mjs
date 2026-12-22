@@ -21,13 +21,13 @@ try{
   await page.locator("#pull-preview strong").getByText(expected,{exact:true}).waitFor();
   await cdp.send("Input.dispatchTouchEvent",{type:cancel?"touchCancel":"touchEnd",touchPoints:[]});await page.locator("#pull-preview").waitFor({state:"hidden"});
  }
- await pull(90,"שחרר לרענון העמוד");assert.equal(await page.locator("#main").getAttribute("data-page"),"matters");
- await pull(250,"רענון מלא אינו זמין");assert.equal(await page.locator("#main").getAttribute("data-page"),"matters");
- await pull(170,"שחרר לחזרה להיום",{cancel:true});assert.equal(await page.locator("#main").getAttribute("data-page"),"matters");
- await pull(170,"שחרר לחזרה להיום");await dial.getByText("מדידה פעילה",{exact:true}).waitFor();
+ await pull(90,"רענון");assert.equal(await page.locator("#main").getAttribute("data-page"),"matters");
+ await pull(250,"טעינה מחדש");await page.locator("#reload-dialog").waitFor();await page.locator("#reload-cancel").click();assert.equal(await page.locator("#main").getAttribute("data-page"),"matters");
+ await pull(170,"היום",{cancel:true});assert.equal(await page.locator("#main").getAttribute("data-page"),"matters");
+ await pull(170,"היום");await dial.getByText("מדידה פעילה",{exact:true}).waitFor();
  await page.locator("#dock-grip").click();await page.locator("#dock-shelf").getByRole("button",{name:"רענון העמוד הנוכחי",exact:true}).click();await dial.getByText("מדידה פעילה",{exact:true}).waitFor();
  await page.setViewportSize({width:320,height:700});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await dial.getByRole("button",{name:"השהה פעילות",exact:true}).click();await dial.getByText("בהשהיה",{exact:true}).waitFor();
- await page.locator("#mobile-nav button[data-page=matters]").click();await page.reload();await page.getByRole("heading",{name:"תיקים",exact:true}).waitFor();
+ await page.locator("#mobile-nav button[data-page=matters]").click();await pull(250,"טעינה מחדש");await page.locator("#reload-dialog").waitFor();await Promise.all([page.waitForNavigation(),page.locator("#reload-confirm").click()]);await page.getByRole("heading",{name:"תיקים",exact:true}).waitFor();await page.locator("#mobile-nav button[data-page=today]").click();await dial.getByText("מוכן למדידה",{exact:true}).waitFor();
  assert.deepEqual(errors,[]);console.log("Compact Time / Pull Ladder: touch thresholds, cancel, same-route refresh, retained clock, narrow and browser reload route");
 }finally{await browser.close();}
