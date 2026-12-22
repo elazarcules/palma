@@ -23,7 +23,8 @@ public final class CaptureActivity extends Activity {
     private boolean foreground=false;
     private Button protection,noticeSettings;
     private LinearLayout captureNotice;
-    private TextView noticeText;
+    private TextView noticeText,queueStatus;
+    private CaptureReportQueue reportQueue;
     private final java.util.ArrayDeque<String> policyEvents=new java.util.ArrayDeque<>();
     private AlertDialog captureDialog;
     private int observedCount=0;
@@ -38,6 +39,7 @@ public final class CaptureActivity extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         store=new FixtureStore(this);
+        reportQueue=new CaptureReportQueue(new File(getNoBackupFilesDir(),"capture-reports-test.tsv"));
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
         int p=(int)(24*getResources().getDisplayMetrics().density);content.setPadding(p,p,p,p);
         ScrollView scroll=new ScrollView(this);scroll.addView(content);setContentView(scroll);
@@ -56,6 +58,8 @@ public final class CaptureActivity extends Activity {
         noticeSettings=new Button(this);noticeSettings.setText(R.string.capture_settings);noticeSettings.setOnClickListener(v->captureSettings());captureNotice.addView(noticeSettings);
         Button dismissNotice=new Button(this);dismissNotice.setText(android.R.string.cancel);dismissNotice.setOnClickListener(v->captureNotice.setVisibility(View.GONE));captureNotice.addView(dismissNotice);
         captureNotice.setVisibility(View.GONE);content.addView(captureNotice);
+        queueStatus=new TextView(this);queueStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);content.addView(queueStatus);
+        refreshQueue();
         setCaptureProtection(true);
         source=source(getIntent());
         save.setOnClickListener(v->run(true,false));
@@ -138,11 +142,17 @@ public final class CaptureActivity extends Activity {
     private void observedCapture(){
         if(!foreground||dead)return;
         observedCount++;
-        latestObserved=Instant.now().toString();
+        Instant observed=Instant.now();latestObserved=observed.toString();
+        java.util.UUID request=java.util.UUID.randomUUID();
+        queueStatus.setText(R.string.capture_queue_pending);
+        WORK.execute(()->{try{int n=reportQueue.append(request,observed);runOnUiThread(()->{if(!dead)queueStatus.setText(getString(R.string.capture_queue_count,n));});}catch(Exception ex){runOnUiThread(()->{if(!dead)queueStatus.setText(R.string.capture_queue_failed);});}});
         // OS callback report only. Reuse one inline notice; never interrupt a confirmation or steal focus.
         noticeText.setText(R.string.capture_report_message);
         noticeSettings.setVisibility(protectedCapture?View.VISIBLE:View.GONE);
         captureNotice.setVisibility(View.VISIBLE);
+    }
+    private void refreshQueue(){
+        WORK.execute(()->{try{int n=reportQueue.snapshot().size();runOnUiThread(()->{if(!dead)queueStatus.setText(getString(R.string.capture_queue_count,n));});}catch(Exception ex){runOnUiThread(()->{if(!dead)queueStatus.setText(R.string.capture_queue_failed);});}});
     }
     private void exportTestReceipt(){
         if(!foreground||observedCount==0)return;

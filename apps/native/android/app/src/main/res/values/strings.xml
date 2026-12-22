@@ -22,4 +22,7 @@
 <string name="capture_reported">Screenshot callback received</string>
 <string name="capture_report_message">Android reported a screenshot. Not all captures are detectable. Export the test metadata receipt instead of copying screen content.</string>
 <string name="capture_export">Share test receipt</string>
+<string name="capture_queue_pending">Saving local test report…</string>
+<string name="capture_queue_count">Local pending test reports: %1$d. Not uploaded.</string>
+<string name="capture_queue_failed">Could not save or read a test report. No receipt confirmed.</string>
 </resources>
