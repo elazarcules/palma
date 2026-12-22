@@ -9,8 +9,8 @@ export function createWorktime({now=Date.now,scopes=["personal","firm"]}={}){
  function fresh(t,extra={}){return {ms:0,since:t,...extra};}
  function pause(r,t){if(r.since===null)throw Error("Already paused");r.ms=duration(r,t);r.since=null;}
  function resume(r,t){if(r.since!==null)throw Error("Already running");r.since=t;}
- function entry(s,{ms,matter=null,label,source,date}){if(!Number.isSafeInteger(ms)||ms<=0)throw Error("Positive duration required");const e={id:++serial,ms,matter,label,source,date,status:"draft"};get(s).entries.push(e);return {...e};}
- const day=t=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(t);
+ function entry(s,{ms,matter=null,label,source,date}){if(!Number.isSafeInteger(ms)||ms<=0)throw Error("Positive duration required");const e={id:++serial,rawMs:ms,ms,matter,label,source,date,status:"draft"};get(s).entries.push(e);return {...e};}
+ const day=t=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(t).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;};
  function checkTarget(matter,label){if(matter!==null&&typeof matter!=="string")throw Error("Invalid matter");if(typeof label!=="string"||!label.trim())throw Error("Invalid label");}
  return {
   snapshot(s){const v=get(s),t=time();return {attendance:copy(v.attendance,t),activity:activity?.scope===s?copy(activity,t):null,otherActivity:!!activity&&activity.scope!==s,entries:v.entries.map(e=>({...e})),days:v.days.map(d=>({...d}))};},
