@@ -38,3 +38,6 @@ See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md)
 
 ## Proposed worktime and billing track (2026-12-22)
 [Palma Time](PALMA_TIME_WORK_AND_BILLING.md) defines PT-01–20: distinct attendance, professional activity and billing ledgers; shared clock, reviewable capture, quiet reminders, rate versions and approval; standalone companion with the same canonical timer and identity. Integrate with Calendar Core without modifying binding deadlines. Research and staged acceptance plan only; private register reconciliation required.
+
+## Proposed finance architecture (2026-12-22)
+[Palma Finance](PALMA_FINANCE.md) defines PF-01–18: critical adoption review of Commit, Digital Office and SUMIT, canonical legal economics, office finance orchestration, provider-first statutory accounting, expense intake, receivables, accountant handoff and isolated trust controls. Reuses Time, identity, matter, Connect and audit; no runtime or provider activation. Reconcile private requirements before approval.
