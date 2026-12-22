@@ -6,6 +6,8 @@ const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE)
 const browser=await chromium.launch({headless:true});
 const w="10000000-0000-0000-0000-000000000001",other="10000000-0000-0000-0000-000000000002",actor="10000000-0000-0000-0000-000000000003",m="20000000-0000-0000-0000-000000000001",doc="30000000-0000-0000-0000-000000000001",v="40000000-0000-0000-0000-000000000001";
 let release;const gate=new Promise(r=>release=r);let requests=0,workspaceReads=0;
+const peer="10000000-0000-0000-0000-000000000004",grantId="10000000-0000-0000-0000-000000000005";
+let shared=false,availabilityCalls=0;
 try{
  const page=await browser.newPage({viewport:{width:1100,height:800}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",async route=>{
@@ -17,6 +19,15 @@ try{
   if(path==="/api/login")return reply({actor});
   if(path==="/api/workspaces"){workspaceReads++;return reply([{id:w,name:"ראשי"},{id:other,name:"נוסף"}]);}
   if(path==="/api/workspace-core")return reply({workspace:{id:p.workspace},matters:[{id:m,title:p.workspace===w?"תיק ראשי":"תיק נוסף"}],resources:[{id:doc,matter_id:m,kind:"document",title:"מסמך דמה",status:"open"}]});
+  if(path==="/api/calendar-list")return reply({items:[],truncated:false,coverage:"own_workspace_calendar_only"});
+  if(path==="/api/calendar-availability-grants")return reply({items:shared&&p.workspace===w?[{id:grantId,viewer_id:peer,expires_at:"2027-02-08T10:00:00Z"}]:[],truncated:false});
+  if(path==="/api/calendar-grant-availability"){assert.equal(p.workspace,w);assert.equal(p.viewer,peer);assert.equal(p.days,7);assert.equal(p.confirmed,true);shared=true;return reply(grantId);}
+  if(path==="/api/calendar-revoke-availability"){assert.equal(p.grant,grantId);assert.equal(p.confirmed,true);shared=false;return reply(true);}
+  if(path==="/api/calendar-freebusy"){
+   availabilityCalls++;assert.equal(p.workspace,w);assert.deepEqual(p.actors,[actor,peer]);
+   assert.equal(p.start,"2027-02-01T09:50:00.000Z");assert.equal(p.end,"2027-02-01T11:15:00.000Z");
+   return reply({coverage:"consented_internal_workspace_calendars_only",participants:[{actor,state:"known",busy:[{start:"2027-02-01T10:15:00Z",end:"2027-02-01T10:45:00Z"}]},{actor:peer,state:"unknown",busy:[]}]});
+  }
   if(path==="/api/workspace-versions"){
    requests++;if(requests===1){await gate;return reply({error:"fixture"},503);}
    return reply({workspace:p.workspace,versions:p.workspace===w?[{id:v,document_id:doc,version_no:1}]:[]});
@@ -34,10 +45,36 @@ try{
  await page.getByRole("button",{name:"טען גרסאות מחדש"}).click();
  await page.locator("#versions").getByRole("checkbox").waitFor();
  assert.equal(await input.inputValue(),"טיוטה מקומית");assert.equal(requests,2);
+ // Availability uses the selected event window plus buffers. Unknown must stay unknown.
+ const calendar=page.locator("#calendar");
+ await calendar.getByText("יומן אישי במרחב — בדיקה מקומית",{exact:true}).click();
+ await calendar.getByLabel("התחלה — UTC").fill("2027-02-01T10:00");
+ await calendar.getByLabel("סיום — UTC").fill("2027-02-01T11:00");
+ await calendar.getByLabel("מרווח לפני (דקות)").fill("10");
+ await calendar.getByLabel("מרווח אחרי (דקות)").fill("15");
+ await calendar.getByText("זמינות משותפת והרשאות — בדיקה מקומית",{exact:true}).click();
+ await calendar.getByLabel(/מזהי משתתפים לבדיקה/).fill(actor+","+peer);
+ await calendar.getByRole("button",{name:"בדוק זמינות משותפת"}).click();
+ await calendar.getByText("נמצאה התנגשות בחלון המבוקש",{exact:true}).waitFor();
+ await calendar.getByText("משתתף 2 · זמינות לא ידועה",{exact:true}).waitFor();
+ assert.equal(availabilityCalls,1);
+ await calendar.getByLabel("מרווח אחרי (דקות)").fill("20");
+ assert.equal(await calendar.getByText("נמצאה התנגשות בחלון המבוקש",{exact:true}).count(),0);
+ const give=calendar.getByRole("button",{name:"הענק הרשאת זמינות"});
+ assert.equal(await give.isDisabled(),true);
+ await calendar.getByLabel(/מזהה עמית מורשה/).fill(peer);
+ await calendar.getByRole("checkbox",{name:/אני מאשר שעמית זה יראה/}).check();
+ await give.click();await calendar.getByText("ההרשאה נוצרה.",{exact:true}).waitFor();
+ await calendar.getByRole("button",{name:"בטל הרשאה",exact:true}).click();
+ await calendar.getByRole("button",{name:"אישור ביטול הרשאה",exact:true}).click();
+ await calendar.getByText("ההרשאה בוטלה.",{exact:true}).waitFor();
+ await calendar.getByText("אין הרשאות פעילות.",{exact:true}).waitFor();
+ assert.equal(shared,false);
  await page.locator("#workspace").selectOption(other);
  await page.getByRole("heading",{name:"תיק נוסף",exact:true}).waitFor();
  await page.getByText("אין גרסאות מוכנות.",{exact:false}).waitFor();
  assert.equal(await page.getByRole("heading",{name:"תיק ראשי",exact:true}).count(),0);
  assert.equal(await page.locator("#versions").getByRole("checkbox").count(),0);
+ assert.equal(await calendar.getByLabel(/מזהי משתתפים לבדיקה/).inputValue(),"");
  assert.deepEqual(errors,[]);console.log("Connected cascade browser fixture passed");
 }finally{release?.();await browser.close();}
