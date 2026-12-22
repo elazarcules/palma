@@ -230,6 +230,22 @@ async function dispatch(req,res,p,d){
  }
  if(p==="/api/professional-events")return rpc(s,"palma_list_professional_events",{p_workspace:w,p_matter:uuid(d.matter)});
  if(p==="/api/case-activity")return rpc(s,"palma_list_case_activity",{p_workspace:w,p_matter:uuid(d.matter)});
+ if(p==="/api/audit-explorer"){
+  const c=d.category??"all",after=d.before??null;
+  if(!["all","capture","export","tasks","resources"].includes(c))fail(400);
+  if(after!==null&&(typeof after!=="object"||Array.isArray(after)||typeof after.at!=="string"||after.at.length>64||!Number.isFinite(Date.parse(after.at))||typeof after.id!=="string"||after.id.length>64))fail(400);
+  return rpc(s,"palma_explore_case_activity",{p_workspace:w,p_matter:uuid(d.matter),p_category:c,p_before:after?.at??null,p_before_id:after?.id??null});
+ }
+ if(p==="/api/capture-policy")return rpc(s,"palma_capture_policy",{p_workspace:w});
+ if(p==="/api/request-capture-exception"){
+  if(d.acknowledged!==true)fail(400);
+  return rpc(s,"palma_request_capture_exception",{p_workspace:w});
+ }
+ if(p==="/api/confirm-capture-exception"){
+  if(d.confirmed!==true)fail(400);
+  return rpc(s,"palma_confirm_capture_exception",{p_workspace:w,p_exception:uuid(d.exception)});
+ }
+ if(p==="/api/revoke-capture-exception")return rpc(s,"palma_revoke_capture_exception",{p_workspace:w});
  if(p==="/api/preview-original-export")return rpc(s,"palma_preview_original_export",{p_workspace:w,p_version:uuid(d.version)});
  if(p==="/api/prepare-inbox-filing"){
   if(d.confirmed!==true)fail(400);

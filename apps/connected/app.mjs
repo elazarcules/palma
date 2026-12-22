@@ -133,16 +133,29 @@ function professionalAuditPanel(m){
  const valid=()=>!controller.signal.aborted&&generation===g&&active===w&&ctx!==null&&root.isConnected;
  const log=el("div"),msg=el("p"),actions=el("div");
  msg.setAttribute("role","status");let working=false;
- const refresh=button("רענון ביקורת מקצועית",async()=>{
-  if(!valid()||working)return;working=true;refresh.disabled=true;msg.textContent="טוען ביקורת";
+ const filter=el("select");filter.setAttribute("aria-label","סינון ביקורת מקצועית");
+ for(const [value,label] of [["all","כל האירועים"],["capture","צילומי מסך מדווחים"],["export","ייצוא"],["tasks","משימות וביטול"],["resources","יצירת פריטים"]]){const o=el("option",label);o.value=value;filter.append(o);}
+ let next=null;
+ const more=button("אירועים קודמים",()=>readPage(false));more.hidden=true;
+ const refresh=button("רענון ביקורת מקצועית",()=>readPage(true));
+ async function readPage(reset){
+  if(!valid()||working||(!reset&&!next))return;working=true;refresh.disabled=true;filter.disabled=true;more.disabled=true;
+  const selected=filter.value,before=reset?null:next;
+  if(reset){next=null;more.hidden=true;log.replaceChildren();}
+  msg.textContent="טוען ביקורת";
   try{
-   const rows=await api("/api/case-activity",{workspace:w,matter:m.id},controller.signal);
-   if(!valid())return;if(!Array.isArray(rows))throw Error();
-   log.replaceChildren();
-   for(const r of rows)log.append(el("p",(({"capture.reported":"דיווח אפליקציה על צילום מסך (לא אימות צילום)","matter.summary.generated":"תקציר תיק נוצר · לא אישור מסירה","resource.created":"נוצר פריט בתיק","task.completed":"הושלמה משימה","task.completion_undone":"בוטלה השלמת משימה","task.completion_redone":"בוצעה מחדש השלמת משימה"})[r.kind]??"אירוע מערכת")+" · "+new Date(r.received_at).toLocaleString("he-IL")));
-   if(!rows.length)log.append(el("p","אין אירועים זמינים"));msg.textContent="מוצגים עד 50 אירועים מורשים.";
-  }catch{if(valid())msg.textContent="טעינת הביקורת לא הושלמה";}finally{working=false;if(valid())refresh.disabled=false;}
- });
+   const r=await api("/api/audit-explorer",{workspace:w,matter:m.id,category:selected,before},controller.signal);
+   if(!valid())return;if(!Array.isArray(r?.items)||r.items.length>50)throw Error();
+   for(const e of r.items){
+    const label=({"capture.reported":"דיווח אפליקציה על צילום (לא אימות צילום)","matter.summary.generated":"תקציר תיק נוצר · לא אישור מסירה","resource.created":"נוצר פריט בתיק","task.completed":"הושלמה משימה","task.completion_undone":"בוטלה השלמת משימה","task.completion_redone":"בוצעה מחדש השלמת משימה"})[e.kind]??"אירוע מערכת";
+    const detail=el("details"),summary=el("summary",label+" · "+new Date(e.received_at).toLocaleString("he-IL"));detail.append(summary,el("p","מזהה: "+e.id),el("p","גורם: "+e.actor),el("p","מקור: "+e.source));
+    if(e.content_sha256)detail.append(el("p","SHA-256: "+e.content_sha256));log.append(detail);
+   }
+   if(reset&&!r.items.length)log.append(el("p","אין אירועים זמינים"));
+   next=r.next??null;more.hidden=!next;msg.textContent="הוצגו "+log.querySelectorAll("details").length+" אירועים מורשים.";
+  }catch{if(valid())msg.textContent="טעינת הביקורת לא הושלמה";}finally{working=false;if(valid()){refresh.disabled=false;filter.disabled=false;more.disabled=false;}}
+ }
+ filter.addEventListener("change",()=>readPage(true));
  const start=button("ייצוא תקציר תיק",()=>{
   if(!valid()||working)return;actions.replaceChildren(el("p","התקציר כולל כותרת התיק ומשימות/מסמכים שמותר לראות. אינו כולל תוכן מסמכים. פעולת יצירת הקובץ מתועדת."));
   const confirm=button("אישור והפקת תקציר",async()=>{
@@ -162,7 +175,7 @@ function professionalAuditPanel(m){
    }catch{if(valid())msg.textContent="הייצוא לא הושלם";}finally{working=false;if(valid())start.disabled=false;}
   });actions.append(confirm,button("ביטול",()=>actions.replaceChildren()));
  });
- root.append(el("h4","צילום, ייצוא וביקורת"),el("p","זיהוי צילום מסך אינו זמין בדפדפן. ניתן להפיק תקציר מתועד."),start,refresh,msg,actions,log);
+ root.append(el("h4","צילום, ייצוא וביקורת"),el("p","זיהוי צילום מסך אינו זמין בדפדפן. ניתן להפיק תקציר מתועד."),start,filter,refresh,msg,actions,log,more);
  return root;
 }
 

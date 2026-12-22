@@ -54,6 +54,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calendar-availability.sql
       - name: Run professional audit SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/professional-audit.sql
+      - name: Run audit explorer and capture policy SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/audit-explorer-policy.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
