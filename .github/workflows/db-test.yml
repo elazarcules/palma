@@ -58,6 +58,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/audit-explorer-policy.sql
       - name: Run native audit intake SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/native-audit-intake.sql
+      - name: Run claim evidence review SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/claim-evidence-review.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
