@@ -20,3 +20,6 @@ See [Optical Materials 2.0](OPTICAL_MATERIALS_2_0.md) for approved selective opa
 
 ## CX-12 — Attention and settings reconciliation
 Settings under Tools and mobile shortcuts; protected mode retains recovery access. Bell and DM are separate from intake and each other. See [Attention conformance](ATTENTION_SHELL_CONFORMANCE.md) for synthetic scope and remaining product gates.
+
+## CX-13 — compact status and Rewind
+See [Compact Rewind and demo status](COMPACT_REWIND_STATUS.md). No change to synthetic/production boundary or Grace safety.

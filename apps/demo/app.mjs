@@ -42,7 +42,7 @@ const tone=createWebTone(),sense=createSense({play:tone.play,stopSound:tone.stop
 function configure(){sense.configure(prefs);try{localStorage.setItem("palma-experience-v1",JSON.stringify(prefs));}catch{}}
 configure();
 let toastTimer=null,countdown=null;
-const grace=createGrace({onChange:()=>{if(!grace.active())clearRecovery();}});
+const grace=createGrace({onChange:()=>{if(!grace.active())clearRecovery();updateRewind();}});
 function clearRecovery(){clearTimeout(toastTimer);clearInterval(countdown);const root=$("recovery"),focused=root.contains(document.activeElement);cancelEnter(root);root.hidden=true;root.replaceChildren();if(focused){const retry=!dockMounted&&omniOpen&&safe()?$("review").querySelector("button.primary:not(:disabled)"):null;(retry??$("main")).focus({preventScroll:true});}}
 function cancelPending({announce=false}={}){if(grace.cancel()&&announce){say("הפעולה הממתינה בוטלה בדמו");sense.emit("cancel",{userInitiated:true,confirmed:true});}clearRecovery();}
 function showRecovery(text,actions,{pending=false,success=false}={}){
@@ -50,7 +50,7 @@ function showRecovery(text,actions,{pending=false,success=false}={}){
  const message=outcomeText(text,pending?"pending":success?"success":"neutral");root.append(message);for(const [label,fn] of actions)root.append(btn(label,fn,"quiet"));root.hidden=false;motionEnter(root,"notice");
  if(!pending){const hide=()=>{if(root.contains(document.activeElement)||root.matches(":hover"))toastTimer=setTimeout(hide,1000);else clearRecovery();};toastTimer=setTimeout(hide,8000);}
 }
-function recover(direction){if(!safe()||busy||grace.active())return;if(!rewind.change(key,direction)){say("אין פעולה זמינה או שהמצב השתנה");return;}const msg=direction==="undo"?"השלמת המשימה בוטלה בדמו":"המשימה הושלמה מחדש בדמו";const refocus=$("content").contains(document.activeElement);render();if(refocus)$("main").focus();say(msg);sense.emit(direction==="undo"?"rewind":"replay",{userInitiated:true,confirmed:true});showRecovery(msg,[[direction==="undo"?"ביצוע מחדש":"ביטול",()=>recover(direction==="undo"?"redo":"undo")],["היסטוריה",()=>openPage("history")]]);}
+function recover(direction){if(!safe()||busy||grace.active())return;if(!rewind.change(key,direction)){say("אין פעולה זמינה או שהמצב השתנה");showRecovery("לא ניתן לבטל או לבצע מחדש. המצב השתנה.",[],{});updateRewind();return;}const msg=direction==="undo"?"השלמת המשימה בוטלה בדמו":"המשימה הושלמה מחדש בדמו";const refocus=$("content").contains(document.activeElement);render();if(refocus)$("main").focus();say(msg);sense.emit(direction==="undo"?"rewind":"replay",{userInitiated:true,confirmed:true});updateRewind();}
 function showPending(){showRecovery("המשימה ממתינה לביצוע בדמו",[["ביטול",()=>cancelPending({announce:true})],["בצע עכשיו",()=>grace.execute()]],{pending:true});const root=$("recovery"),time=el("p","");time.setAttribute("aria-live","off");root.append(time);const update=()=>{const remaining=grace.remaining();time.textContent=remaining===null?"ממתינה לאישור מפורש": "ביצוע בעוד "+Math.ceil(remaining/1000)+" שניות";};update();countdown=setInterval(update,250);say("פעולה ממתינה. אפשר לבטל או לבצע עכשיו.");}
 function feedback(){sense.emit("selection",{userInitiated:true});}
 function setProtection(action){
@@ -213,9 +213,9 @@ function choose(id){
     if(id==="task.complete"&&result.value!==true){closeFocusReview({invalidate:true});say("המשימה כבר הושלמה");return;}
     if(id==="task.complete")rewind.record(workspaceKey,taskId);
     openPage(id==="document.compare"?"comparison":"tasks",null,id==="document.compare"?result.value:null);say("פעולת דמה בוצעה");sense.emit("success",{userInitiated,confirmed:true});
-    if(id==="task.complete")showRecovery("המשימה הושלמה בדמו",[["ביטול",()=>recover("undo")],["היסטוריה",()=>openPage("history")]],{success:true});
+    if(id==="task.complete")say("המשימה הושלמה בדמו. אפשר לבטל באמצעות החץ בכותרת או בהיסטוריה.");
    }catch{if(ctx.accepts(ticket)){if(out.isConnected&&!out.closest("[hidden]")){const error=outcomeText("הפעולה לא הושלמה.","error");error.setAttribute("role","alert");out.append(error);}say("הפעולה לא הושלמה. ניתן לנסות שוב.");}}
-   finally{busy=false;confirm.disabled=false;confirm.removeAttribute("aria-busy");$("focus-review-cancel").disabled=false;}
+   finally{busy=false;confirm.disabled=false;confirm.removeAttribute("aria-busy");$("focus-review-cancel").disabled=false;updateRewind();}
   };const confirm=btn("אישור וביצוע בדמו",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&!document.hidden&&key===workspaceKey&&ctx.accepts(ticket),run:()=>perform(false)})){sense.emit("commit",{userInitiated:true});closeFocusReview({invalidate:false});showPending();}return;}perform();},"primary");
   out.append(confirm);if(dockMounted){openFocusReview(title,origin);return;}const panel=$("omni");panel.scrollTop=0;const bounds=panel.getBoundingClientRect();if(bounds.top<0||bounds.top>=innerHeight)panel.scrollIntoView({block:"start",behavior:"instant"});title.focus({preventScroll:true});panel.scrollTop=0;$("dock-focus").scrollTop=0;motionEnter(out,"menu");return;
  }
@@ -392,7 +392,7 @@ function closeShelf(){
 }
 function fillShelf(){
  shelf.replaceChildren();
- const h=el("h2","קיצורים");shelf.append(h);
+ const h=el("h2","קיצורים"),shelfHead=el("div",undefined,"palma-shelf-heading");shelfHead.append(h,btn("רענון העמוד הנוכחי",()=>{closeShelf();$("main").focus({preventScroll:true});refreshCurrent();},"quiet"));shelf.append(shelfHead);
  // Only already-implemented, authorized routes; no fabricated create/scan actions.
  const byPage={today:[["tasks","משימות"],["inbox","תיבת קליטה"],["time","זמן"]],matter:[["docs","מסמכים"],["tasks","משימות"],["matters","כל התיקים"]],docs:[["docs","מסמכים"],["matters","תיקים"],["tasks","משימות"]],people:[["matters","תיקים"],["tasks","משימות"],["time","זמן"]],default:[["tasks","משימות"],["docs","מסמכים"],["time","זמן"]]};
  const grid=el("div",undefined,"dock-quick-grid");
@@ -501,6 +501,7 @@ bindPullLadder({canStart:()=>dockMedia.matches&&canPull(),home:()=>page==="today
 let attentionChannel=null,attentionOrigin=null,attentionScope=null;
 const attentionLabels={alerts:"התראות",messages:"הודעות"};
 function updateAttention(){
+ updateRewind();
  const permitted=safe()&&!document.hidden;
  const counts=permitted?attention.counts(key):{alerts:0,messages:0};
  for(const channel of ["alerts","messages"]){
@@ -547,6 +548,23 @@ for(const channel of ["alerts","messages"])$("attention-"+channel).addEventListe
 $("attention-close").addEventListener("click",()=>closeAttention());
 $("attention-dialog").addEventListener("cancel",e=>{e.preventDefault();closeAttention();});
 document.addEventListener("visibilitychange",updateAttention);
+
+
+const compactRewind=matchMedia("(max-width:360px), (min-width:701px) and (max-width:1000px)");
+function updateRewind(){
+ const b=$("rewind-quick"),permitted=safe()&&!document.hidden&&!busy&&!grace.active();
+ const state=permitted?rewind.state(key):{undo:0,redo:0},direction=state.undo?"undo":state.redo?"redo":null;
+ const focused=document.activeElement===b;
+ if(compactRewind.matches){if(b.parentNode!==$("demo-status"))$("demo-status").append(b);}
+ else if(b.parentNode!==$("attention-alerts").parentNode)$("attention-alerts").before(b);
+ b.hidden=!direction;b.disabled=!direction;
+ const label=direction==="redo"?"ביצוע מחדש של פעולה אחרונה":"ביטול פעולה אחרונה";
+ b.setAttribute("aria-label",label);b.title=label;b.dataset.direction=direction??"";
+ b.querySelector("path").setAttribute("d",direction==="redo"?"m15 6 5 5-5 5M20 11H10a5 5 0 0 0-5 5":"M9 6 4 11l5 5M4 11h10a5 5 0 0 1 5 5");
+ if(focused){if(direction)b.focus({preventScroll:true});else $("main").focus({preventScroll:true});}
+}
+$("rewind-quick").addEventListener("click",()=>{const direction=$("rewind-quick").dataset.direction;if(direction)recover(direction);});
+compactRewind.addEventListener("change",updateRewind);
 
 restorePreviewRoute();
 mountDock();render();
