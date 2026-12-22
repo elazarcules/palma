@@ -35,3 +35,6 @@ See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md)
 
 ## Proposed personal-first collaboration track (2026-12-21)
 [Welcome, People & Messages](WELCOME_PEOPLE_MESSAGES.md) proposes verified low-friction signup, profiles, consensual connections, scoped DM, guarded canonical legal-object references and expressive messaging. Architecture only; no runtime or release status changes. Reconcile WPM IDs with private register before approval.
+
+## Proposed worktime and billing track (2026-12-22)
+[Palma Time](PALMA_TIME_WORK_AND_BILLING.md) defines PT-01–16: distinct attendance, professional activity and billing ledgers; shared clock, reviewable capture, quiet reminders, rate versions and approval. Integrate with Calendar Core without modifying binding deadlines. Research and staged acceptance plan only; private register reconciliation required.
