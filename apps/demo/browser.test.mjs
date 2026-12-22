@@ -508,9 +508,15 @@ try{
  await railPage.reload();await railPage.locator("html[data-boot=ready]").waitFor();
  assert.equal(await railPage.locator("html").getAttribute("data-rail"),"focus");
  await railPage.setViewportSize({width:390,height:844});
- assert.equal(await railControl.isVisible(),false);assert.equal(await railPage.locator("#mobile-nav").isVisible(),true);
+ // MatchMedia changes are delivered asynchronously after viewport resizing.
+ await railPage.locator('html[data-dock="adaptive"][data-rail="focus"]').waitFor();
+ await railControl.waitFor({state:"hidden"});await railPage.locator("#dock-navigation #mobile-nav").waitFor({state:"visible"});
+ assert.equal(await railPage.locator("#desktop-query-slot #query").count(),0);
  await railPage.setViewportSize({width:768,height:900});
- assert.equal(await railControl.isVisible(),true);assert.equal(await railPage.locator(".rail").isVisible(),false);
+ await railPage.locator('html[data-dock="baseline"][data-rail="focus"]').waitFor();
+ await railControl.waitFor({state:"visible"});assert.equal(await railPage.locator(".rail").isVisible(),false);
+ await railPage.locator("#desktop-query-slot #query").waitFor({state:"visible"});
+ assert.equal(await railPage.locator("#query").count(),1);
  await railControl.click();assert.equal(await railPage.locator("html").getAttribute("data-rail"),"full");
  assert.equal(await railPage.locator(".rail").isVisible(),true);
  assert.ok(await railPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
