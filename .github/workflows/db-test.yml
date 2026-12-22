@@ -69,6 +69,10 @@ jobs:
         run: node tests/deadlines-http.mjs
       - name: Run concurrent calendar HTTP smoke
         run: node tests/calendar-http.mjs
+      - name: Run Palma Time privilege and revocation assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/time-ledger.sql
+      - name: Run concurrent Palma Time HTTP smoke
+        run: node tests/time-http.mjs
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
