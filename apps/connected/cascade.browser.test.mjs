@@ -5,12 +5,12 @@ import {pathToFileURL} from "node:url";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
 const browser=await chromium.launch({headless:true});
 const w="10000000-0000-0000-0000-000000000001",other="10000000-0000-0000-0000-000000000002",actor="10000000-0000-0000-0000-000000000003",m="20000000-0000-0000-0000-000000000001",doc="30000000-0000-0000-0000-000000000001",v="40000000-0000-0000-0000-000000000001";
-let release;const gate=new Promise(r=>release=r);let requests=0,workspaceReads=0;
+let release;const gate=new Promise(r=>release=r);let requests=0,workspaceReads=0,readerReads=0;
 try{
  const page=await browser.newPage({viewport:{width:1100,height:800}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",async route=>{
   const path=new URL(route.request().url()).pathname;
-  const files={"/connected-fixture":"apps/connected/index.html","/app.mjs":"apps/connected/app.mjs","/capture.mjs":"apps/connected/capture.mjs","/calendar.mjs":"apps/connected/calendar.mjs","/capture.css":"apps/connected/capture.css","/packages/design-system/cascade.mjs":"packages/design-system/cascade.mjs"};
+  const files={"/connected-fixture":"apps/connected/index.html","/app.mjs":"apps/connected/app.mjs","/capture.mjs":"apps/connected/capture.mjs","/calendar.mjs":"apps/connected/calendar.mjs","/capture.css":"apps/connected/capture.css","/evidence-reader.mjs":"apps/connected/evidence-reader.mjs","/evidence-reader.css":"apps/connected/evidence-reader.css","/packages/design-system/cascade.mjs":"packages/design-system/cascade.mjs"};
   if(files[path])return route.fulfill({contentType:path.endsWith(".mjs")?"text/javascript":path.endsWith(".css")?"text/css":"text/html",body:await readFile(files[path],"utf8")});
   if(!path.startsWith("/api/"))return route.continue();
   const p=route.request().postDataJSON();const reply=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
@@ -20,6 +20,12 @@ try{
   if(path==="/api/workspace-versions"){
    requests++;if(requests===1){await gate;return reply({error:"fixture"},503);}
    return reply({workspace:p.workspace,versions:p.workspace===w?[{id:v,document_id:doc,version_no:1}]:[]});
+  }
+  if(path==="/api/evidence-reader"){
+   readerReads++;assert.equal(p.workspace,w);assert.equal(p.version,v);
+   const common={schema:"palma.reader.v1",workspace:w,version:v,extraction_sha256:"a".repeat(64),mode:p.mode,count:1,assurance:"extracted_text_not_original"};
+   if(p.mode==="scan")return reply({...common,items:[{block:1,page:1,characters:7}],next_block:null});
+   return reply({...common,block:1,offset:1,text:"30 ימים",characters:7,page:1,next_block:null,next_offset:null});
   }
   return reply({},404);
  });
@@ -34,6 +40,17 @@ try{
  await page.getByRole("button",{name:"טען גרסאות מחדש"}).click();
  await page.locator("#versions").getByRole("checkbox").waitFor();
  assert.equal(await input.inputValue(),"טיוטה מקומית");assert.equal(requests,2);
+ assert.equal(readerReads,0);
+ const reader=page.getByRole("region",{name:"מציג טקסט מחולץ"});
+ await reader.getByRole("button",{name:"פתח מציג ראיות"}).click();
+ await reader.getByRole("button",{name:"מקטע 1 · עמוד 1 · 7 תווים"}).click();
+ await reader.getByText("30 ימים",{exact:true}).waitFor();
+ assert.equal(readerReads,2);
+ await reader.getByRole("button",{name:"סגור מציג ראיות"}).click();
+ assert.equal(await reader.getByText("30 ימים",{exact:true}).count(),0);
+ await reader.getByRole("button",{name:"המשך קריאה"}).click();
+ await reader.getByText("30 ימים",{exact:true}).waitFor();
+ assert.equal(readerReads,3);
  await page.locator("#workspace").selectOption(other);
  await page.getByRole("heading",{name:"תיק נוסף",exact:true}).waitFor();
  await page.getByText("אין גרסאות מוכנות.",{exact:false}).waitFor();
