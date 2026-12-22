@@ -50,5 +50,6 @@ jobs:
           node apps/demo/pull-ladder.browser.test.mjs
           node --test packages/design-system/attention.test.mjs
           node apps/demo/attention.browser.test.mjs
+          node apps/demo/welcome.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
           node apps/connected/capture.browser.test.mjs
