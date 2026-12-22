@@ -248,6 +248,9 @@ try{
  const cr=await call("/api/create-review",rc,a.cookie);assert.equal(cr.status,200);
  assert.equal((await call("/api/create-review",rc,a.cookie)).data,cr.data);
  const rq={workspace:w,revision:cr.data};
+ const inbox=await call("/api/review-inbox",{workspace:w},a.cookie);assert.equal(inbox.status,200);assert.ok(inbox.data.items.some(x=>x.id===cr.data&&x.status==="pending"&&!Object.hasOwn(x,"claims")));
+ assert.equal((await call("/api/review-inbox",{workspace:w},b.cookie)).status,403);
+ assert.equal((await call("/api/review-inbox",{workspace:w,before:{at:"not-a-date",id:randomUUID()}},a.cookie)).status,400);
  assert.equal((await call("/api/get-review",rq,b.cookie)).status,403);
  const rv=await call("/api/get-review",rq,a.cookie);assert.equal(rv.status,200);assert.equal(rv.data.origin,"manual_candidate");
  assert.equal("anchor" in rv.data.claims[0],false);
@@ -260,6 +263,7 @@ try{
  assert.equal((await call("/api/complete-review",{...rq,digest:rd.digest,confirmed:false},a.cookie)).status,400);
  assert.equal((await call("/api/complete-review",{...rq,digest:rd.digest,confirmed:true},a.cookie)).status,200);
  assert.equal((await call("/api/get-review",rq,a.cookie)).data.approval_current,true);
+ assert.ok(!(await call("/api/review-inbox",{workspace:w},a.cookie)).data.items.some(x=>x.id===cr.data));
  console.log("Claim review HTTP: source request gate, scope, immutable revision, explicit internal approval.");
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/workspaces",{},a.cookie)).status,401);
