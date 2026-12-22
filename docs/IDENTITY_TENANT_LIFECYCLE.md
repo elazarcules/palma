@@ -32,3 +32,6 @@ P0: non-destructive state machine + tests, lifecycle inventory, consent/identity
 
 ## Consent and communication extension
 See [CONSENT_COMMUNICATION_ARCHITECTURE](CONSENT_COMMUNICATION_ARCHITECTURE.md) for purpose-specific legal bases, voluntary marketing, device permissions, preference center, evidence/withdrawal, transactional delivery and Radar boundary. Required before production onboarding or sending. Cancellation and deletion remain independent from marketing withdrawal.
+
+## Authentication entry extension
+See [IDENTITY_ENTRY_PROVIDERS_OTP](IDENTITY_ENTRY_PROVIDERS_OTP.md): Google, Apple, Microsoft (personal and organizational), Email OTP and Passkeys at P0, TOTP and restricted SMS alternative later. Provider auto-linking is a release blocker until the stable identity and direct API authorization boundary is proven. Authentication is not marketing consent.
