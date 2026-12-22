@@ -13,6 +13,16 @@ try{
  await page.reload();
  await page.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  const desktop=page.locator("#desktop-nav");
+ // MOT-11: quick control shares the detailed Time surface, and never starts attendance.
+ const dial=page.locator(".palma-time-dial");
+ await dial.getByRole("button",{name:"התחל מדידה",exact:true}).click();
+ await dial.getByText("מדידה פעילה",{exact:true}).waitFor();
+ await dial.getByText("יום עבודה סגור",{exact:true}).waitFor();
+ await dial.getByRole("button",{name:"השהה פעילות",exact:true}).click();
+ await dial.getByText("בהשהיה",{exact:true}).waitFor();
+ await dial.getByRole("button",{name:"המשך פעילות",exact:true}).click();
+ await dial.getByRole("button",{name:"סיים מדידה",exact:true}).click();
+ await dial.getByText("מוכן למדידה",{exact:true}).waitFor();
  // PT-A: shared demo state and separate attendance/activity.
  await page.getByRole("button",{name:"Palma Time · שעון עבודה",exact:true}).click();
  const time=page.locator(".pt-shell");
