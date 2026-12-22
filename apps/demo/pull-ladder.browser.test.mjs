@@ -25,7 +25,7 @@ try{
  await pull(250,"רענון מלא אינו זמין");assert.equal(await page.locator("#main").getAttribute("data-page"),"matters");
  await pull(170,"שחרר לחזרה להיום",{cancel:true});assert.equal(await page.locator("#main").getAttribute("data-page"),"matters");
  await pull(170,"שחרר לחזרה להיום");await dial.getByText("מדידה פעילה",{exact:true}).waitFor();
- await page.getByRole("button",{name:"רענון העמוד הנוכחי",exact:true}).click();await dial.getByText("מדידה פעילה",{exact:true}).waitFor();
+ await page.locator("#dock-grip").click();await page.locator("#dock-shelf").getByRole("button",{name:"רענון העמוד הנוכחי",exact:true}).click();await dial.getByText("מדידה פעילה",{exact:true}).waitFor();
  await page.setViewportSize({width:320,height:700});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await dial.getByRole("button",{name:"השהה פעילות",exact:true}).click();await dial.getByText("בהשהיה",{exact:true}).waitFor();
  await page.locator("#mobile-nav button[data-page=matters]").click();await page.reload();await page.getByRole("heading",{name:"תיקים",exact:true}).waitFor();
