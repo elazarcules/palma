@@ -288,3 +288,27 @@ html:has(#focus-review[open]){overflow:hidden}
  :root[data-dock=adaptive] #mobile-nav .palma-glide-marker::after{background:transparent;border:1px solid Highlight;forced-color-adjust:none}
  #desktop-nav .nav-button[aria-current=page],#mobile-nav .nav-button[aria-current=page]{color:CanvasText}
 }
+
+/* DX-02b — explicit desktop-only navigation density; no automatic mode changes. */
+.desktop-view-controls{display:contents}
+@media(min-width:701px){
+ .desktop-view-controls{display:flex;align-items:center;justify-content:flex-end;gap:2px;justify-self:end;min-inline-size:0}
+ .compact-header{grid-template-columns:minmax(120px,1fr) minmax(0,2.6fr) minmax(98px,1fr)}
+ :root[data-rail=compact] .shell{grid-template-columns:72px minmax(0,1fr)}
+ :root[data-rail=compact] .rail{padding-inline:8px;align-items:stretch;z-index:5}
+ :root[data-rail=compact] #rail-brand{justify-content:center;position:relative}
+ :root[data-rail=compact] #rail-brand .brand-anchor{max-inline-size:none;position:absolute;inset-inline-start:4px}
+ :root[data-rail=compact] #rail-brand .brand{background:var(--chrome)}
+ :root[data-rail=compact] #desktop-nav .nav-button{justify-content:center;padding-inline:0;gap:0;min-inline-size:0}
+ :root[data-rail=compact] #desktop-nav .nav-button>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ :root[data-rail=compact] .rail-bottom{display:none}
+ :root[data-rail=focus] .shell{grid-template-columns:minmax(0,1fr)}
+ :root[data-rail=focus] .shell>.rail{display:none}
+}
+@media(min-width:701px) and (max-width:1000px){
+ .compact-header{grid-template-columns:minmax(118px,1fr) minmax(0,2fr) 98px}
+}
+
+/* Never show the desktop-only control during the mobile media-query transition. */
+@media(max-width:700px){#rail-view{display:none}}
+#rail-view[hidden]{display:none}
