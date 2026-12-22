@@ -27,6 +27,15 @@ create table palma_private.review_decisions(
  created_at timestamptz not null default clock_timestamp(),
  unique(revision_id,claim_no,seq)
 );
+-- A server-observed source request in this session; never proof of reading.
+create table palma_private.review_source_views(
+ revision_id uuid not null references palma_private.review_revisions(id),
+ claim_no integer not null check(claim_no between 1 and 8),
+ actor uuid not null references auth.users(id),
+ session_id uuid not null,
+ opened_at timestamptz not null default clock_timestamp(),
+ primary key(revision_id,claim_no,session_id)
+);
 create table palma_private.review_approvals(
  revision_id uuid primary key references palma_private.review_revisions(id),
  actor uuid not null references auth.users(id),
@@ -35,7 +44,7 @@ create table palma_private.review_approvals(
  created_at timestamptz not null default clock_timestamp()
 );
 do $$ declare t text;begin
- foreach t in array array['review_revisions','review_decisions','review_approvals'] loop
+ foreach t in array array['review_revisions','review_decisions','review_approvals','review_source_views'] loop
  execute format('alter table palma_private.%I enable row level security',t);
  execute format('revoke all on palma_private.%I from public,anon,authenticated,service_role',t);
  end loop;
@@ -167,6 +176,11 @@ begin
  select * into r from palma_private.review_revisions where id=p_revision and workspace_id=p_workspace and actor=palma_private.actor();
  if not found or not palma_private.review_allowed(p_workspace,r.document_id) then raise exception 'Access denied' using errcode='42501';end if;
  if p_claim is null or p_claim not between 1 and jsonb_array_length(r.claims) then raise exception 'Claim unavailable' using errcode='22023';end if;
+ if jsonb_typeof(r.claims->(p_claim-1)->'anchor')='object' then
+  insert into palma_private.review_source_views(revision_id,claim_no,actor,session_id)
+  values(r.id,p_claim,palma_private.actor(),(auth.jwt()->>'session_id')::uuid)
+  on conflict do nothing;
+ end if;
  perform palma_private.record_event(p_workspace,'review.source.opened',r.id);
  return jsonb_build_object('revision',r.id,'claim',p_claim,'version',r.version_id,'anchor',r.claims->(p_claim-1)->'anchor','assurance','extracted_text_not_original');
 end $$;
@@ -184,6 +198,8 @@ begin
  if p_digest is distinct from r.artifact_sha256 or not palma_private.review_is_current(r) or exists(select 1 from palma_private.review_approvals a where a.revision_id=r.id) then raise exception 'Revision not editable' using errcode='22023';end if;
  if p_claim is null or p_claim not between 1 and jsonb_array_length(r.claims) or p_decision is null or p_decision not in ('accept','correct','reject','needs_source','defer') then raise exception 'Invalid decision' using errcode='22023';end if;
  if p_decision='accept' and jsonb_typeof(r.claims->(p_claim-1)->'anchor') is distinct from 'object' then raise exception 'Source required' using errcode='22023';end if;
+ if p_decision='accept' and not exists(select 1 from palma_private.review_source_views v where v.revision_id=r.id and v.claim_no=p_claim and v.actor=u and v.session_id=(auth.jwt()->>'session_id')::uuid)
+ then raise exception 'Open the source before accepting' using errcode='22023';end if;
  select coalesce(max(seq),0) into n from palma_private.review_decisions d where d.revision_id=r.id and d.claim_no=p_claim;
  if p_expected_seq is distinct from n or n>=100 then raise exception 'Review conflict' using errcode='22023';end if;
  insert into palma_private.review_decisions(revision_id,claim_no,seq,actor,session_id,decision) values(r.id,p_claim,n+1,u,(auth.jwt()->>'session_id')::uuid,p_decision);

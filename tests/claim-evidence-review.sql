@@ -59,6 +59,7 @@ do $$ declare w uuid:=(select v::uuid from pf where k='w');v uuid:=(select v::uu
 begin
  j:=public.palma_get_review_revision(w,r);h:=j->>'artifact_sha256';
  if j->>'origin'<>'manual_candidate' or j->'claims'->0 ? 'anchor' or j->'claims'->0->>'has_anchor'<>'true' then raise exception 'incorrect candidate disclosure';end if;
+ begin perform public.palma_decide_review_claim(w,r,1,0,'accept',h);raise exception 'accept without source request';exception when invalid_parameter_value then null;end;
  if public.palma_get_review_anchor(w,r,1)->'anchor'->>'quote'<>'30 ימים' then raise exception 'anchor mismatch';end if;
  if public.palma_review_source_block(w,v,1)->>'text'<>'30 ימים' then raise exception 'block mismatch';end if;
  if public.palma_create_review_revision(w,v,'76000000-0000-0000-0000-000000000001','[{"text":"תקופת הודעה 30 ימים","block":1,"quote":"30 ימים"},{"text":"הסכם מתחדש אוטומטית"}]'::jsonb)<>r then raise exception 'duplicate candidate';end if;
@@ -77,6 +78,7 @@ do $$ declare w uuid:=(select v::uuid from pf where k='w');r uuid:=(select v::uu
 begin
  h:=public.palma_get_review_revision(w,r)->>'artifact_sha256';
  if (public.palma_get_review_revision(w,(select v::uuid from pf where k='review'))->>'current')::boolean then raise exception 'superseded revision current';end if;
+ perform public.palma_get_review_anchor(w,r,1);
  perform public.palma_decide_review_claim(w,r,1,0,'accept',h);
  begin perform public.palma_complete_review(w,r,repeat('0',64));raise exception 'wrong digest approved';exception when invalid_parameter_value then null;end;
  perform public.palma_complete_review(w,r,h);
