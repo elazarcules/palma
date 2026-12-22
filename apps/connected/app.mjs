@@ -1,3 +1,4 @@
+import {mountConnectedTime} from "/time-live-view.mjs";
 import {mountCalendar} from "/calendar.mjs";
 import {mountCapture} from "/capture.mjs";
 import {skeleton,motionControl,motionEnter,cancelMotion} from "/packages/design-system/flow.mjs";
@@ -6,14 +7,14 @@ import {discover,propose,executeReviewed} from "/packages/omnisurface/engine.mjs
 import {createContext} from "/packages/omnisurface/context.mjs";
 const $=id=>document.getElementById(id);
 let ctx=null,active=null,data=null,generation=0,busy=false,readScope=null,stopSkeletons=[],searchAbort=null,pendingIntake=null;
-let disposeCalendar=null,disposeCapture=null,disposeExports=[];
+let disposeCalendar=null,disposeCapture=null,disposeTime=null,disposeExports=[];
 const deadlineReads=new Set();
 const route={palma_complete_task:"/api/complete-task",palma_request_comparison_in_workspace:"/api/compare"};
 function el(tag,text){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
 function button(t,fn){let b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;}
 function status(t){$("status").textContent=t;}
 async function api(path,p={},signal){const requestGeneration=generation;const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error",signal});if(signal?.aborted)throw new DOMException("Aborted","AbortError");if(!r.ok){if(r.status===401&&path!=="/api/login"&&generation===requestGeneration)clear();throw Error("הבקשה לא אושרה");}return r.json();}
-function stopReads(){disposeCalendar?.();disposeCalendar=null;for(const dispose of disposeExports)dispose();disposeExports=[];disposeCapture?.();disposeCapture=null;for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
+function stopReads(){disposeTime?.();disposeTime=null;disposeCalendar?.();disposeCalendar=null;for(const dispose of disposeExports)dispose();disposeExports=[];disposeCapture?.();disposeCapture=null;for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
 function clear(){cancelMotion($("app"));pendingIntake=null;stopReads();generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email","client-name","intake-title"])$(id).value="";}
 async function workspaces(preferred,known){const t=generation;let list=known??await api("/api/workspaces");if(t!==generation||!ctx)return;const select=$("workspace");select.replaceChildren();for(const w of list){let o=el("option",w.name);o.value=w.id;select.append(o);}if(preferred&&list.some(x=>x.id===preferred))select.value=preferred;if(!select.value)throw Error("אין מרחב זמין");await load(select.value);}
 async function load(w){
@@ -39,6 +40,7 @@ async function load(w){
   stopSecondary();scope.close();$("matters").append(el("p","הטעינה נכשלה"),button("נסה שוב",()=>load(w)));$("versions").replaceChildren();status("מרחב אינו זמין");return false;
  }
  data={...primary.value,versions:[]};renderMatters();suggestions();
+ disposeTime=mountConnectedTime($("time-live"),{workspace:w,api,current});
  disposeCalendar=mountCalendar($("calendar"),{workspace:w,api,current});
  disposeCapture=mountCapture($("capture"),{workspace:w,workspaceName:$("workspace").selectedOptions[0]?.textContent??"מרחב נבחר",documents:data.resources.filter(r=>r.kind==="document").map(r=>({id:r.id,title:(data.matters.find(m=>m.id===r.matter_id)?.title??"תיק")+" · "+r.title})),api,current});
  status("תיקים ומשימות זמינים");

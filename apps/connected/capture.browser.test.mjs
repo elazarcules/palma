@@ -5,7 +5,7 @@ import {pathToFileURL} from "node:url";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
 const browser=await chromium.launch({headless:true});
 const w="10000000-0000-0000-0000-000000000001",other="10000000-0000-0000-0000-000000000002",actor="10000000-0000-0000-0000-000000000003",m="20000000-0000-0000-0000-000000000001",doc="30000000-0000-0000-0000-000000000001",item="40000000-0000-0000-0000-000000000001",version="50000000-0000-0000-0000-000000000001";
-const fixtureFiles={"/connected-capture-fixture":"apps/connected/index.html","/app.mjs":"apps/connected/app.mjs","/capture.mjs":"apps/connected/capture.mjs","/calendar.mjs":"apps/connected/calendar.mjs","/capture.css":"apps/connected/capture.css","/packages/design-system/cascade.mjs":"packages/design-system/cascade.mjs"};
+const fixtureFiles={"/connected-capture-fixture":"apps/connected/index.html","/app.mjs":"apps/connected/app.mjs","/capture.mjs":"apps/connected/capture.mjs","/time-live-view.mjs":"apps/connected/time-live-view.mjs","/packages/design-system/time-live.mjs":"packages/design-system/time-live.mjs","/packages/design-system/worktime.mjs":"packages/design-system/worktime.mjs","/calendar.mjs":"apps/connected/calendar.mjs","/capture.css":"apps/connected/capture.css","/packages/design-system/cascade.mjs":"packages/design-system/cascade.mjs"};
 const bytes=Buffer.from("%PDF-1.4\n% synthetic browser fixture");
 let receipt=null,filing=null,prepares=[],uploads=0,finishCalls=0,filingCalls=0,release;
 try{
@@ -23,6 +23,7 @@ try{
   }
   const p=req.postDataJSON();
   if(path==="/api/login")return reply({actor});
+  if(path==="/api/time-snapshot")return reply({state:"idle",revision:0,server_now:new Date().toISOString()});
   if(path==="/api/workspaces")return reply([{id:w,name:"ראשי"},{id:other,name:"נוסף"}]);
   if(path==="/api/workspace-core")return reply({workspace:{id:p.workspace},matters:[{id:m,title:"תיק דמה"}],resources:[{id:doc,matter_id:m,kind:"document",title:"מסמך דמה",status:"open"}]});
   if(path==="/api/workspace-versions")return reply({workspace:p.workspace,versions:[]});
