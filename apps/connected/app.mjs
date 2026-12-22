@@ -126,6 +126,44 @@ function deadlinePanel(m){
  root.addEventListener("toggle",()=>{if(root.open)void page();else{controller?.abort();list.replaceChildren();}});
  return root;
 }
+// Authenticated local preview: no screenshot detection on the web.
+function professionalAuditPanel(m){
+ const root=el("section"),w=active,g=generation,controller=new AbortController();
+ deadlineReads.add(controller);
+ const valid=()=>!controller.signal.aborted&&generation===g&&active===w&&ctx!==null&&root.isConnected;
+ const log=el("div"),msg=el("p"),actions=el("div");
+ msg.setAttribute("role","status");let working=false;
+ const refresh=button("רענון ביקורת מקצועית",async()=>{
+  if(!valid()||working)return;working=true;refresh.disabled=true;msg.textContent="טוען ביקורת";
+  try{
+   const rows=await api("/api/professional-events",{workspace:w,matter:m.id},controller.signal);
+   if(!valid())return;if(!Array.isArray(rows))throw Error();
+   log.replaceChildren();
+   for(const r of rows)log.append(el("p",(r.kind==="capture.reported"?"דיווח לקוח על צילום מסך (לא אימות צילום)":"תקציר תיק נוצר · לא אישור מסירה")+" · "+new Date(r.received_at).toLocaleString("he-IL")));
+   if(!rows.length)log.append(el("p","אין אירועים זמינים"));msg.textContent="מוצגים עד 50 אירועים מורשים.";
+  }catch{if(valid())msg.textContent="טעינת הביקורת לא הושלמה";}finally{working=false;if(valid())refresh.disabled=false;}
+ });
+ const start=button("ייצוא תקציר תיק",()=>{
+  if(!valid()||working)return;actions.replaceChildren(el("p","התקציר כולל כותרת התיק ומשימות/מסמכים שמותר לראות. אינו כולל תוכן מסמכים. פעולת יצירת הקובץ מתועדת."));
+  const confirm=button("אישור והפקת תקציר",async()=>{
+   if(!valid()||working)return;working=true;confirm.disabled=true;start.disabled=true;
+   try{
+    const payload=await api("/api/matter-summary",{workspace:w,matter:m.id,confirmed:true},controller.signal);
+    if(!valid())return;if(payload?.schema!=="palma.matter-summary.v1"||payload.matter?.id!==m.id||!payload.receipt)throw Error();
+    actions.replaceChildren();const save=button("שמירת JSON",()=>{
+     if(!valid())return;
+     const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+     const link=el("a");link.href=url;link.download="palma-summary-"+payload.receipt+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+     actions.replaceChildren();msg.textContent="נשלחה בקשת שמירה. אין אישור שהקובץ נשמר.";
+    });actions.append(save,button("ביטול",()=>actions.replaceChildren()));msg.textContent="התקציר נוצר ותועד. עותק עדיין לא נמסר.";
+    setTimeout(()=>{if(valid()&&actions.contains(save))actions.replaceChildren();},60000);
+   }catch{if(valid())msg.textContent="הייצוא לא הושלם";}finally{working=false;if(valid())start.disabled=false;}
+  });actions.append(confirm,button("ביטול",()=>actions.replaceChildren()));
+ });
+ root.append(el("h4","צילום, ייצוא וביקורת"),el("p","זיהוי צילום מסך אינו זמין בדפדפן. ניתן להפיק תקציר מתועד."),start,refresh,msg,actions,log);
+ return root;
+}
+
 function renderMatters(){
  $("matters").replaceChildren(el("h2","תיקים ומשימות"));
  for(const m of data.matters){
@@ -134,7 +172,7 @@ function renderMatters(){
   for(const r of data.resources.filter(r=>r.matter_id===m.id)){let row=el("p",r.title+" · "+(r.status==="completed"?"הושלמה":r.kind==="task"?"משימה":"מסמך"));if(r.kind==="task"&&r.status!=="completed")row.append(button("סקירה והשלמה",()=>{select("task",r.id);choose("task.complete");}));panel.append(row);}
   const input=el("input");input.maxLength=240;input.placeholder="כותרת סינתטית";input.setAttribute("aria-label","כותרת משימה או מסמך בתיק "+m.title);
   const create=kind=>async()=>{if(!input.value.trim()||busy)return;busy=true;const g=generation;try{await api("/api/create-"+kind,{workspace:active,matter:m.id,title:input.value});if(g===generation)await load(active);}catch{status("יצירת הפריט נכשלה");}finally{busy=false;}};
-  panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));panel.append(deadlinePanel(m));$("matters").append(panel);
+  panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));panel.append(deadlinePanel(m),professionalAuditPanel(m));$("matters").append(panel);
  }
 }
 
