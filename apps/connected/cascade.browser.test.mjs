@@ -10,7 +10,7 @@ try{
  const page=await browser.newPage({viewport:{width:1100,height:800}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",async route=>{
   const path=new URL(route.request().url()).pathname;
-  const files={"/connected-fixture":"apps/connected/index.html","/app.mjs":"apps/connected/app.mjs","/capture.mjs":"apps/connected/capture.mjs","/capture.css":"apps/connected/capture.css","/packages/design-system/cascade.mjs":"packages/design-system/cascade.mjs"};
+  const files={"/connected-fixture":"apps/connected/index.html","/app.mjs":"apps/connected/app.mjs","/capture.mjs":"apps/connected/capture.mjs","/calendar.mjs":"apps/connected/calendar.mjs","/capture.css":"apps/connected/capture.css","/packages/design-system/cascade.mjs":"packages/design-system/cascade.mjs"};
   if(files[path])return route.fulfill({contentType:path.endsWith(".mjs")?"text/javascript":path.endsWith(".css")?"text/css":"text/html",body:await readFile(files[path],"utf8")});
   if(!path.startsWith("/api/"))return route.continue();
   const p=route.request().postDataJSON();const reply=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
