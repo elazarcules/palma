@@ -152,6 +152,14 @@ async function dispatch(req,res,p,d){
  if(p==="/api/workspaces")return query(s,"workspaces",{select:"id,name,kind",order:"created_at.asc",limit:"50"});
  if(p==="/api/create-workspace")return rpc(s,"palma_create_workspace",{p_name:text(d.name,160),p_kind:"firm"});
  const w=uuid(d.workspace);
+ if(p==="/api/time-snapshot")return rpc(s,"palma_time_snapshot",{p_workspace:w});
+ if(p==="/api/time-drafts")return rpc(s,"palma_time_drafts",{p_workspace:w});
+ if(p==="/api/time-command"){
+  if(!["start","pause","resume","finish"].includes(d.command)||!Number.isSafeInteger(d.revision)||d.revision<0)fail(400);
+  if((d.command==="start")!==(d.session===null))fail(400);
+  return rpc(s,"palma_time_command",{p_workspace:w,p_session:d.session===null?null:uuid(d.session),p_operation:uuid(d.operation),p_command:d.command,p_expected_revision:d.revision});
+ }
+
  // Partial reads use the same authenticated actor, RLS and explicit workspace check.
  if(p==="/api/workspace-core"||p==="/api/workspace-versions"){
   const ws=await query(s,"workspaces",{select:"id,name,kind",id:"eq."+w,limit:"1"});
