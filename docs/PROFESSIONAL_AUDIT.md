@@ -10,3 +10,6 @@ Future integrity: append-only app roles, dedicated write identity and separate r
 Acceptance: all supported OS paths, accessibility, no duplicate prompts, lock/scope change cancels pending, no source data in logs, no real screenshots silently stored, authorized read/export and denial, cross-case/tenant isolation, revoked auditor, offline reconciliation and no false delivery; platform tests on physical devices, trusted logging and independent review still required.
 
 Connected HTTP regression checks confirm explicit intent, current-user export, audit receipt and outsider denial. Browser keeps the prepared summary only in a short-lived view and never claims successful save. No live data.
+
+## Review 2
+Nonmodal case notice replaces blocking report dialog. Demo exception scoped per workspace, 15 minutes, explicit two-step confirmation; on protection change restores immediately, expiry evaluated on access. Demo policy changes are visible in workspace history (not server policy enforcement). Actual native policy audit remains pending. No production deployment.
