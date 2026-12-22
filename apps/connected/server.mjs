@@ -179,6 +179,20 @@ async function dispatch(req,res,p,d){
  // Calendar accepts explicit UTC instants only in this local foundation.
  const calendarInstant=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/.test(v))fail(400);const x=new Date(v);if(!Number.isFinite(+x)||x.toISOString()!==v)fail(400);return v;};
  const calendarBuffer=v=>{if(!Number.isInteger(v)||v<0||v>120)fail(400);return v;};
+ if(p==="/api/calendar-availability-grants")return rpc(s,"palma_calendar_availability_grants",{p_workspace:w});
+ if(p==="/api/calendar-grant-availability"){
+  if(d.confirmed!==true||!Number.isInteger(d.days)||d.days<1||d.days>30)fail(400);
+  return rpc(s,"palma_calendar_grant_availability",{p_workspace:w,p_viewer:uuid(d.viewer),p_days:d.days});
+ }
+ if(p==="/api/calendar-revoke-availability"){
+  if(d.confirmed!==true)fail(400);
+  return rpc(s,"palma_calendar_revoke_availability",{p_workspace:w,p_grant:uuid(d.grant)});
+ }
+ if(p==="/api/calendar-freebusy"){
+  if(!Array.isArray(d.actors)||d.actors.length<1||d.actors.length>10)fail(400);
+  const actors=d.actors.map(uuid);if(new Set(actors).size!==actors.length)fail(400);
+  return rpc(s,"palma_calendar_freebusy",{p_workspace:w,p_actors:actors,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end)});
+ }
  if(p==="/api/calendar-list")return rpc(s,"palma_calendar_list",{p_workspace:w,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end)});
  if(p==="/api/calendar-preview"||p==="/api/calendar-record"){
   const args={p_workspace:w,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end),p_before:calendarBuffer(d.before),p_after:calendarBuffer(d.after)};
