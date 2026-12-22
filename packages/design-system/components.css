@@ -88,3 +88,25 @@ input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true]{b
 .palma-result[data-outcome=pending]>svg{color:var(--muted)}
 button[aria-busy=true]{cursor:progress}
 @media(forced-colors:active){.palma-select-row:has(input:checked){outline:1px solid Highlight}.palma-result[data-outcome]>.palma-result-icon{color:CanvasText}}
+
+/* MOT-11 — quiet tactile instrument, compact on Today. No score or fake progress. */
+.palma-time-dial[hidden],.palma-time-dial [hidden]{display:none!important}
+.palma-time-dial{display:grid;gap:10px;padding:14px;background:var(--paper);border:1px solid var(--hairline);border-radius:var(--palma-card-radius);min-width:0}
+.palma-time-dial-head,.palma-time-dial-attendance{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.palma-time-dial-head h2{margin:0;font-size:16px}
+.palma-time-dial-entry{display:flex;align-items:center;gap:12px;width:100%;min-width:0;text-align:start;padding:8px;border:1px solid var(--hairline);border-radius:14px;background:var(--quiet);color:var(--ink)}
+.palma-time-dial-face{flex:none;width:76px;height:76px;fill:none;stroke-linecap:round;color:var(--muted)}
+.palma-time-dial-face line{stroke:var(--field);stroke-width:1.4;opacity:.55}
+.palma-time-dial-face .major{stroke-width:2;opacity:.8}
+.palma-time-dial-face .dial-hands{stroke:currentColor;stroke-width:2.3;stroke-linejoin:round}
+.palma-time-dial[data-state=running] .palma-time-dial-face .elapsed{stroke:var(--accent);opacity:1}
+.palma-time-dial[data-state=paused] .palma-time-dial-face .elapsed{stroke:var(--muted);opacity:1}
+.palma-time-dial-readout{display:grid;gap:2px;min-width:0}
+.palma-time-dial-clock{font-variant-numeric:tabular-nums;font-size:clamp(1.25rem,5.8vw,1.75rem);font-weight:600;line-height:1.2;white-space:nowrap}
+.palma-time-dial-state{font-size:13px;color:var(--muted)}
+.palma-time-dial[data-state=running] .palma-time-dial-state,.palma-time-dial[data-state=running] .palma-time-dial-clock{color:var(--accent)}
+.palma-time-dial-actions{display:flex;gap:8px;flex-wrap:wrap}
+.palma-time-dial-actions button{flex:1;min-width:120px}
+.palma-time-dial-attendance{border-block-start:1px solid var(--hairline);padding-block-start:6px}
+.palma-time-dial-notice{font-size:13px;color:var(--muted);margin:0;min-height:1.4em}
+@media(forced-colors:active){.palma-time-dial-face line{stroke:CanvasText}.palma-time-dial-face .elapsed{stroke:Highlight}}

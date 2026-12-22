@@ -1,5 +1,5 @@
 import {createWorktime} from "./packages/design-system/worktime.mjs";
-import {mountWorktime} from "./packages/design-system/worktime-view.mjs";
+import {mountWorktime,mountTimeDial} from "./packages/design-system/worktime-view.mjs";
 import {createTimePicker} from "./packages/design-system/time-picker.mjs";
 import {createElasticReveal,createEdgeReveal} from "./packages/design-system/elastic-reveal.mjs";
 import {bindDockGrip} from "./packages/design-system/dock.mjs";
@@ -269,7 +269,7 @@ function renderContent(){
  if(page==="history"){history(root);return;}
  if(page==="today"){
   heading(root,currentRhythm.title,"מקום אחד לפעולות החשובות הבאות.");root.querySelector("h1").id="rhythm-heading";renderRhythmHeading();
-  root.append(btn("Palma Time · שעון עבודה",()=>openPage("worktime"),"quiet"));
+  const scope=key;disposeWorktime=mountTimeDial(root,{model:worktime,scope,allowed:()=>safe()&&key===scope,open:()=>openPage("worktime"),feedback});
   const pending=data.tasks.filter(t=>!t.done),incoming=data.inbox.filter(i=>!i.read);
   if(pending.length){const first=pending[0],p=el("section",undefined,"panel");p.append(el("p","הפעולה הבאה","muted"),el("h2",first.title),btn("סקירה והשלמה",()=>{if(selectOne("task",first.id)){renderSuggestions();choose("task.complete");}},"primary"));root.append(p);}
   else {const p=el("section",undefined,"panel");p.append(el("h2","אין משימות פתוחות"),btn("לכל המשימות",()=>openPage("tasks"),"quiet"));root.append(p);}
