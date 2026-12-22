@@ -216,3 +216,75 @@ html:has(#focus-review[open]){overflow:hidden}
 .time-issues{display:grid;gap:6px}
 .time-alternatives{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 @media(forced-colors:active){.time-month-grid button[aria-pressed=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}}
+
+/* CX-09 — desktop primary command field and rail identity.
+   Same live nodes as mobile, no extra query or duplicate brand. */
+#desktop-command{display:none}
+#rail-brand{display:none}
+@media(min-width:701px){
+ .shell>.body{min-inline-size:0}
+ .rail{padding-block-start:12px}
+ #rail-brand{display:flex;align-items:center;min-block-size:60px;inline-size:100%;flex:none}
+ #rail-brand .brand-anchor{max-inline-size:100%}
+ #rail-brand .brand{inline-size:100%;min-block-size:48px;padding:0 7px;gap:6px;position:relative;overflow:hidden;contain:paint;isolation:isolate;justify-content:flex-start}
+ #rail-brand .palma-mark{background:var(--accent)}
+ #rail-brand .brand-name{inline-size:78px;block-size:24px}
+ .compact-header{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2.6fr) minmax(48px,1fr);gap:12px;align-items:center;min-block-size:72px;padding:8px 20px;position:sticky;inset-block-start:0;z-index:4}
+ .compact-header .header-workspace{min-inline-size:0;max-inline-size:280px;inline-size:100%;margin:0}
+ .compact-header .header-actions{display:contents}
+ .compact-header #settings-toggle{justify-self:end}
+ #desktop-command{display:block;position:relative;min-inline-size:0;inline-size:100%;max-inline-size:800px;justify-self:center}
+ .desktop-command-field{display:flex;align-items:center;gap:4px;min-block-size:54px;border:1px solid var(--field);border-radius:14px;background:var(--paper);padding-inline:4px 12px}
+ .desktop-command-field:focus-within{border-color:var(--focus);box-shadow:0 0 0 2px var(--soft)}
+ #desktop-command .omni-dock{flex:none;inline-size:44px;min-block-size:48px;padding:0;justify-content:center;background:transparent;border:0;box-shadow:none}
+ #desktop-command .omni-dock span,#desktop-command .omni-dock kbd{display:none}
+ #desktop-query-slot{flex:1;min-inline-size:0}
+ #desktop-command #query{display:block;inline-size:100%;min-inline-size:0;min-block-size:50px;font-size:16px;border:0;padding:6px 4px;background:transparent;box-shadow:none}
+ #desktop-command #query:focus-visible{outline-offset:-3px}
+ .desktop-shortcut{flex:none;font:12px system-ui;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 6px;white-space:nowrap}
+ #desktop-command .omni-panel{position:absolute;inset-block-start:calc(100% + 8px);inset-inline:0;inline-size:100%;max-block-size:min(65dvh,520px);overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid var(--line);box-shadow:var(--shadow);z-index:1}
+ #desktop-command .omni-heading{display:none}
+ #desktop-command #review:not(:empty){margin-block-start:0;padding-block-start:0;border-block-start:0}
+ #desktop-command .suggestions{margin-block-start:0}
+ :root[data-protection]:not([data-protection=normal]) .desktop-command-field{background:var(--quiet)}
+ :root[data-protection]:not([data-protection=normal]) #query{color:var(--muted)}
+}
+@media(min-width:701px) and (max-width:1000px){
+ .compact-header{grid-template-columns:minmax(118px,1fr) minmax(0,2fr) 48px;padding-inline:12px;gap:8px}
+ .desktop-shortcut{display:none}
+ .desktop-command-field{padding-inline-end:6px}
+}
+@media(forced-colors:active) and (min-width:701px){
+ .desktop-command-field,#desktop-command .omni-panel{background:Canvas;border-color:CanvasText;box-shadow:none}
+ #rail-brand .palma-mark{background:CanvasText}
+}
+
+/* DX-01: visible native keyboard focus; no new animation or color dependency. */
+@media(min-width:701px){
+ #desktop-command .suggestions button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;background:var(--soft);border-radius:8px}
+}
+@media(forced-colors:active) and (min-width:701px){
+ #desktop-command .suggestions button:focus-visible{outline:2px solid Highlight;background:Canvas;color:CanvasText}
+}
+
+/* DX-02a: quiet navigation and route-aware desktop canvas. Keep the shared glide geometry. */
+#desktop-nav .palma-glide-marker{background:color-mix(in srgb,var(--soft) 45%,transparent);border-radius:10px}
+#desktop-nav .palma-glide-marker::after{inset-inline-start:4px;top:50%;height:22px;width:2px;transform:translateY(-50%)}
+#desktop-nav .nav-button[aria-current=page],#mobile-nav .nav-button[aria-current=page]{font-weight:600}
+@media(hover:hover){#desktop-nav .nav-button[aria-current=page]:hover{background:transparent}#desktop-nav .nav-button:not([aria-current=page]):not(:disabled):hover{background:color-mix(in srgb,var(--soft) 45%,transparent)}}
+@media(max-width:700px){
+ :root[data-dock=adaptive] #mobile-nav .palma-glide-marker::after{width:36px;height:27px;background:color-mix(in srgb,var(--soft) 70%,var(--elevated))}
+}
+@media(min-width:701px){
+ .workspace-layout:has(main:is([data-page=today],[data-page=tasks],[data-page=people],[data-page=inbox])){max-inline-size:1040px}
+ .workspace-layout:has(main:is([data-page=matters],[data-page=matter],[data-page=docs])){max-inline-size:1160px}
+ .workspace-layout:has(main[data-page=time]){max-inline-size:1200px}
+ .workspace-layout:has(main[data-page=comparison]){max-inline-size:1480px}
+ :root[data-protection]:not([data-protection=normal]) .workspace-layout{max-inline-size:var(--palma-content)}
+}
+@media(forced-colors:active){
+ #desktop-nav .palma-glide-marker{background:transparent}
+ #desktop-nav .palma-glide-marker::after{background:Highlight;forced-color-adjust:none}
+ :root[data-dock=adaptive] #mobile-nav .palma-glide-marker::after{background:transparent;border:1px solid Highlight;forced-color-adjust:none}
+ #desktop-nav .nav-button[aria-current=page],#mobile-nav .nav-button[aria-current=page]{color:CanvasText}
+}
