@@ -55,15 +55,15 @@ set local role authenticated;
 -- Same fixture extraction, two claims: supported anchor and unresolved claim.
 insert into pf values('review',public.palma_create_review_revision((select v::uuid from pf where k='w'),(select v::uuid from pf where k='v1'),'76000000-0000-0000-0000-000000000001',
  '[{"text":"תקופת הודעה 30 ימים","block":1,"quote":"30 ימים"},{"text":"הסכם מתחדש אוטומטית"}]'::jsonb)::text);
-do $$ declare w uuid:=(select v::uuid from pf where k='w');v uuid:=(select v::uuid from pf where k='v1');r uuid:=(select v::uuid from pf where k='review');h text; j jsonb;
+do $$ declare w uuid:=(select v::uuid from pf where k='w');source_version uuid:=(select pf.v::uuid from pf where k='v1');r uuid:=(select v::uuid from pf where k='review');h text; j jsonb;
 begin
  j:=public.palma_get_review_revision(w,r);h:=j->>'artifact_sha256';
  if j->>'origin'<>'manual_candidate' or j->'claims'->0 ? 'anchor' or j->'claims'->0->>'has_anchor'<>'true' then raise exception 'incorrect candidate disclosure';end if;
  begin perform public.palma_decide_review_claim(w,r,1,0,'accept',h);raise exception 'accept without source request';exception when invalid_parameter_value then null;end;
  if public.palma_get_review_anchor(w,r,1)->'anchor'->>'quote'<>'30 ימים' then raise exception 'anchor mismatch';end if;
- if public.palma_review_source_block(w,v,1)->>'text'<>'30 ימים' then raise exception 'block mismatch';end if;
- if public.palma_create_review_revision(w,v,'76000000-0000-0000-0000-000000000001','[{"text":"תקופת הודעה 30 ימים","block":1,"quote":"30 ימים"},{"text":"הסכם מתחדש אוטומטית"}]'::jsonb)<>r then raise exception 'duplicate candidate';end if;
- begin perform public.palma_create_review_revision(w,v,gen_random_uuid(),'[{"text":"wrong","block":1,"quote":"60 ימים"}]');raise exception 'false anchor accepted';exception when invalid_parameter_value then null;end;
+ if public.palma_review_source_block(w,source_version,1)->>'text'<>'30 ימים' then raise exception 'block mismatch';end if;
+ if public.palma_create_review_revision(w,source_version,'76000000-0000-0000-0000-000000000001','[{"text":"תקופת הודעה 30 ימים","block":1,"quote":"30 ימים"},{"text":"הסכם מתחדש אוטומטית"}]'::jsonb)<>r then raise exception 'duplicate candidate';end if;
+ begin perform public.palma_create_review_revision(w,source_version,gen_random_uuid(),'[{"text":"wrong","block":1,"quote":"60 ימים"}]');raise exception 'false anchor accepted';exception when invalid_parameter_value then null;end;
  begin perform public.palma_complete_review(w,r,h);raise exception 'unreviewed candidate approved';exception when invalid_parameter_value then null;end;
  begin perform public.palma_decide_review_claim(w,r,2,0,'accept',h);raise exception 'unanchored claim accepted';exception when invalid_parameter_value then null;end;
  if public.palma_decide_review_claim(w,r,1,0,'accept',h)<>1 then raise exception 'decision failed';end if;
