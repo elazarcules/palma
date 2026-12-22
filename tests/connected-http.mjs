@@ -41,6 +41,21 @@ try{
  const audit=await call("/api/professional-events",{workspace:w,matter:matter.data},a.cookie);
  assert.equal(audit.status,200);assert.ok(audit.data.some(x=>x.id===summary.data.receipt&&x.kind==="matter.summary.generated"));
  assert.equal((await call("/api/professional-events",{workspace:w,matter:matter.data},b.cookie)).status,403);
+ // Audit Explorer HTTP boundary and default office capture policy.
+ const explorerArgs={workspace:w,matter:matter.data,category:"export"};
+ const xp=await call("/api/audit-explorer",explorerArgs,a.cookie);
+ assert.equal(xp.status,200);assert.equal(xp.data.items.length,1);assert.equal(xp.data.items[0].content_sha256,summary.data.sha256);
+ assert.equal(xp.data.next,null);
+ assert.equal((await call("/api/audit-explorer",explorerArgs,b.cookie)).status,403);
+ assert.equal((await call("/api/audit-explorer",{...explorerArgs,category:"invalid"},a.cookie)).status,400);
+ assert.equal((await call("/api/audit-explorer",{...explorerArgs,before:{at:"invalid",id:"core:1"}},a.cookie)).status,400);
+ const policy=await call("/api/capture-policy",{workspace:w},a.cookie);
+ assert.equal(policy.status,200);assert.equal(policy.data.allow_exception,false);assert.equal(policy.data.os_state,"unknown");
+ assert.equal((await call("/api/capture-policy",{workspace:w},b.cookie)).status,403);
+ assert.equal((await call("/api/request-capture-exception",{workspace:w,acknowledged:false},a.cookie)).status,400);
+ assert.equal((await call("/api/request-capture-exception",{workspace:w,acknowledged:true},a.cookie)).status,403);
+ assert.equal((await call("/api/confirm-capture-exception",{workspace:w,exception:randomUUID(),confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/revoke-capture-exception",{workspace:w},a.cookie)).data,0);
  const [core,versions]=await Promise.all([call("/api/workspace-core",{workspace:w},a.cookie),call("/api/workspace-versions",{workspace:w},a.cookie)]);
  assert.equal(core.status,200);assert.equal(versions.status,200);
  assert.equal(core.data.workspace.id,w);assert.deepEqual(core.data.matters,view.data.matters);assert.deepEqual(core.data.resources,view.data.resources);
