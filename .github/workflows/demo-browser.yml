@@ -53,6 +53,8 @@ jobs:
           node apps/demo/welcome.browser.test.mjs
           node --test apps/demo/sheilta-core.test.mjs packages/language/runtime.test.mjs
           node apps/demo/sheilta.browser.test.mjs
+          node --test apps/demo/experience-44.test.mjs
+          node apps/demo/experience-44.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
           node apps/connected/capture.browser.test.mjs
           node --test packages/design-system/time-live.test.mjs
