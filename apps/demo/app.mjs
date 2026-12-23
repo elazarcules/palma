@@ -312,23 +312,53 @@ function renderContent(){
  if(page==="history"){history(root);return;}
  if(page==="today"){
   heading(root,currentRhythm.title,"מקום אחד לפעולות החשובות הבאות.");root.querySelector("h1").id="rhythm-heading";renderRhythmHeading();
-  const scope=key;
+  const scope=key,allowed=()=>safe()&&key===scope&&page==="today";
   const queue=queueEvents([...data.tasks.filter(t=>!t.done).map(t=>({...t,kind:"task.pending",workspace:scope})),...data.inbox.filter(i=>!i.read).map(i=>({...i,kind:"inbox.pending",workspace:scope}))],{workspace:scope,authorized:safe()});
   const pending=queue.filter(t=>t.kind==="task.pending"),incoming=queue.filter(i=>i.kind==="inbox.pending");
   const board=el("div",undefined,"palma-fluid-today");root.append(board);
   const focus=el("section",undefined,"panel palma-fluid-focus");focus.dataset.state=pending.length?"pending":"empty";
   const eyebrow=el("div",undefined,"palma-fluid-kicker");eyebrow.append(icon("tasks"),el("span","הפעולה הבאה"));focus.append(eyebrow);
   const title=el("h2",pending[0]?.title??"אין משימות פתוחות");title.id="fluid-today-focus";focus.setAttribute("aria-labelledby",title.id);focus.append(title);
-  if(pending.length){const first=pending[0];focus.append(el("p",pending.length+" משימות פתוחות","muted"),btn("סקירה והשלמה",()=>{if(safe()&&key===scope&&selectOne("task",first.id)){renderSuggestions();choose("task.complete");}},"primary"));}
-  else focus.append(btn("לכל המשימות",()=>openPage("tasks"),"quiet"));
+  const count=pending.length===1?"משימה אחת פתוחה":pending.length+" משימות פתוחות";
+  if(pending.length){
+   const first=pending[0],matter=data.matters.find(m=>m.id===first.matter);
+   focus.append(el("p",count,"palma-fluid-count"));
+   const actions=el("div",undefined,"palma-fluid-focus-actions");
+   const review=btn("סקירה והשלמה",()=>{if(allowed()&&selectOne("task",first.id)){renderSuggestions();choose("task.complete");}},"primary");review.classList.remove("palma-optical-accent");
+   const detail=el("div",undefined,"palma-fluid-context");detail.id="fluid-focus-context";detail.inert=true;detail.setAttribute("aria-hidden","true");
+   const clip=el("div",undefined,"palma-fluid-context-clip"),inner=el("div",undefined,"palma-fluid-context-inner");
+   inner.append(el("span","הקשר המשימה","palma-fluid-context-label"),el("h3",matter?.title??"אין תיק משויך"));
+   if(matter)inner.append(el("p",matter.number+" · "+matter.type),btn("פתיחת התיק",()=>{if(allowed())openPage("matter",matter.id);},"quiet"));
+   clip.append(inner);detail.append(clip);
+   const toggle=btn("פרטי משימה",()=>{if(allowed())setExpanded(toggle.getAttribute("aria-expanded")!=="true");},"quiet");
+   toggle.id="fluid-focus-toggle";toggle.setAttribute("aria-controls",detail.id);toggle.setAttribute("aria-expanded","false");toggle.append(icon("chevron"));
+   const chevron=toggle.querySelector("path");chevron.setAttribute("d","m6 9 6 6 6-6");
+   function setExpanded(expanded){
+    if(!allowed())return;
+    if(!expanded&&detail.contains(document.activeElement))toggle.focus({preventScroll:true});
+    toggle.setAttribute("aria-expanded",String(expanded));detail.inert=!expanded;detail.setAttribute("aria-hidden",String(!expanded));focus.dataset.expanded=String(expanded);
+   }
+   focus.addEventListener("keydown",e=>{if(e.key==="Escape"&&focus.dataset.expanded==="true"){e.stopPropagation();setExpanded(false);toggle.focus({preventScroll:true});}});
+   actions.append(review,toggle);focus.append(actions,detail);
+  }else focus.append(btn("לכל המשימות",()=>{if(allowed())openPage("tasks");},"quiet"));
   board.append(focus);
-  disposeWorktime=mountTimeDial(board,{model:worktime,scope,allowed:()=>safe()&&key===scope,open:()=>openPage("worktime"),feedback});
-  const q=section(root,"דורש תשומת לב");q.classList.add("today-queue");
-  for(const t of pending.slice(1,3))row(q,t.title,"משימה פתוחה",btn("סקירה",()=>{if(safe()&&key===scope&&selectOne("task",t.id)){renderSuggestions();choose("task.complete");}},"quiet"));
-  if(pending.length>3)row(q,"משימות נוספות",String(pending.length-3)+" נוספות",btn("לכל המשימות",()=>openPage("tasks"),"quiet"));
+  disposeWorktime=mountTimeDial(board,{model:worktime,scope,allowed,open:()=>openPage("worktime"),feedback});
+  const q=el("section",undefined,"panel today-queue palma-fluid-agenda");q.setAttribute("aria-labelledby","fluid-agenda-title");
+  const qhead=el("div",undefined,"palma-fluid-agenda-head"),qh=el("h2","דורש תשומת לב");qh.id="fluid-agenda-title";
+  qhead.append(qh,btn("לכל המשימות",()=>{if(allowed())openPage("tasks");},"quiet"));q.append(qhead);
+  function agendaRow(host,kind,role,title,sub,action){
+   row(host,title,sub,action);
+   const r=host.lastElementChild,mark=el("span",undefined,"palma-fluid-row-mark");mark.dataset.role=role;mark.setAttribute("aria-hidden","true");mark.append(icon(kind));r.prepend(mark);
+  }
+  for(const t of pending.slice(1,3)){
+   const matter=data.matters.find(m=>m.id===t.matter);
+   agendaRow(q,"tasks","review",t.title,matter?"משימה פתוחה · "+matter.number:"משימה פתוחה",btn("סקירה",()=>{if(allowed()&&selectOne("task",t.id)){renderSuggestions();choose("task.complete");}},"quiet"));
+  }
+  if(pending.length>3)agendaRow(q,"tasks","review","משימות נוספות",String(pending.length-3)+" נוספות",btn("לכל המשימות",()=>{if(allowed())openPage("tasks");},"quiet"));
   const links=el("div",undefined,"palma-fluid-links");q.append(links);
-  row(links,"תיבת קליטה",incoming.length+" פריטים ממתינים",btn("פתיחה",()=>openPage("inbox"),"quiet"));
-  row(links,"תיקים",data.matters.length+" תיקים",btn("לכל התיקים",()=>openPage("matters"),"quiet"));
+  agendaRow(links,"inbox","info","תיבת קליטה",incoming.length+" פריטים ממתינים",btn("פתיחה",()=>{if(allowed())openPage("inbox");},"quiet"));
+  agendaRow(links,"matters","neutral","תיקים",data.matters.length+" תיקים",btn("לכל התיקים",()=>{if(allowed())openPage("matters");},"quiet"));
+  root.append(q);
   return;
  }
  if(page==="inbox"){heading(root,"נכנס","פריטים המחכים לסיווג ולשיוך.");let p=section(root,"תיבת קליטה");for(const i of data.inbox)row(p,i.title,i.source,i.read?semanticLabel(document,"success","שויך",{pill:true}):btn("קליטה ושיוך",()=>{model.capture(key,i.id);say("מסמך דמה נקלט");openPage("matter",i.matter);},"primary"));return;}
