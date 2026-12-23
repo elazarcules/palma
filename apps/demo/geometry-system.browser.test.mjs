@@ -8,8 +8,8 @@ try{
   await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();const nav=width<700?"#mobile-nav":"#desktop-nav";
   const go=async name=>{await p.locator(nav+' [data-page="'+name+'"]').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" overflow at "+width);};
   await go("today");await go("inbox");await go("matters");await go("people");await go("tools");
-  const tiles=await p.locator(".palma-template-tile").evaluateAll(es=>es.map(e=>({h:e.getBoundingClientRect().height,top:e.getBoundingClientRect().top})));
-  assert.ok(tiles.every(x=>x.h>=144));for(const a of tiles)for(const b of tiles)if(Math.abs(a.top-b.top)<1)assert.ok(Math.abs(a.h-b.h)<1);
+  const tiles=await p.locator(".palma-template-tile").evaluateAll(es=>es.map(e=>({tool:e.dataset.tool??"welcome",h:e.getBoundingClientRect().height,top:e.getBoundingClientRect().top,min:getComputedStyle(e).minBlockSize})));
+  assert.equal(tiles.length,10);assert.ok(tiles.every(x=>x.h>=144&&parseFloat(x.min)>=144),`Tile geometry at ${width}: ${JSON.stringify(tiles)}`);for(const a of tiles)for(const b of tiles)if(Math.abs(a.top-b.top)<1)assert.ok(Math.abs(a.h-b.h)<1);
   await p.locator('[data-tool="finance"] button').click();
   const labels=await p.locator(".pf-metric .palma-semantic-label").evaluateAll(es=>es.map(e=>({role:e.dataset.role,text:e.textContent,icon:!!e.querySelector('svg[aria-hidden=true]')})));
   assert.deepEqual(labels.map(x=>x.role),["inflow","neutral","review","outflow"]);assert.ok(labels.every(x=>x.text&&x.icon));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

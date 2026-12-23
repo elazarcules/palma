@@ -18,7 +18,7 @@
 .change-side:has(.new){background:var(--new-bg)}
 .new{text-decoration:underline;text-underline-offset:3px}
 .compare+.compare{margin-block-start:12px}
-.row-item{min-height:68px}
+.row-item:not(.palma-tool-card){min-block-size:var(--palma-row-min)}
 .today-queue{margin-block-start:20px}
 .today-queue .row-item:first-child{padding-block-start:0}
 .today-queue .row-item:last-child{padding-block-end:0}
@@ -513,3 +513,6 @@ html:has(#focus-review[open]){overflow:hidden}
  .pf-nav,.pt-tabs{gap:var(--palma-space-2)}
 }
 @media(forced-colors:active){.time-issue.palma-semantic,.palma-attention-read-state.palma-semantic{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+/* Keep the shared minimum authoritative after local card layout overrides. */
+.palma-tool-card.row-item.palma-template-tile{min-block-size:var(--palma-tile-min);align-self:stretch;}
