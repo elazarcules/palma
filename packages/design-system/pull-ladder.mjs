@@ -1,4 +1,4 @@
-// Pull Ladder: no reload, cache deletion, or side effect before touch release.
+// Pull Ladder: no side effect before touch release; full reload is a separate confirmation.
 export const pullThresholds=Object.freeze([64,144,224]);
 export function pullStage(distance,prior=0,{home=false}={}){
  if(!Number.isFinite(distance)||distance<=0)return 0;
@@ -7,7 +7,7 @@ export function pullStage(distance,prior=0,{home=false}={}){
  while(n>0&&distance<pullThresholds[n-1]-12)n--;
  return n;
 }
-export function pullAction(stage){return stage===1?"refresh":stage===2?"home":null;}
+export function pullAction(stage){return stage===1?"refresh":stage===2?"home":stage===3?"deep":null;}
 export function bindPullLadder({doc=document,canStart,home=()=>false,onPreview,onThreshold,onAction}){
  let g=null;const win=doc.defaultView,root=doc.documentElement;
  const ignore="button,a,input,textarea,select,label,[contenteditable],dialog,[role=dialog],#adaptive-dock,#mobile-nav,#desktop-nav,.workspace-name,.time-picker,[data-pull-ignore]";
