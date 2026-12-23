@@ -519,7 +519,7 @@ html:has(#focus-review[open]){overflow:hidden}
 
 /* Fluid product 01 — real synthetic routes, not a second lab.
    Keep approved tokens, opaque surfaces, navigation and domain semantics. */
-:root[data-protection=normal] #content{container:palma-work/inline-size}
+:root[data-protection=normal] main[data-page=today] #content{container:palma-work/inline-size}
 :root[data-protection=normal] #content .palma-page-heading{display:grid;align-content:center;gap:var(--palma-space-2);margin-block-end:var(--palma-space-6)}
 :root[data-protection=normal] #content .palma-page-heading h1{font-size:clamp(1.625rem,2.4vw,2.25rem);font-weight:650;line-height:1.22;letter-spacing:-.025em;overflow-wrap:anywhere}
 :root[data-protection=normal] #content .palma-page-heading p{margin:0;font-size:14px;line-height:1.5}
