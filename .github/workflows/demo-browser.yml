@@ -9,7 +9,7 @@ on:
       - 'scripts/build-demo.mjs'
       - '.github/workflows/demo-browser.yml'
   push:
-    branches: [main]
+    branches: [main, testing]
     paths:
       - 'apps/demo/**'
       - 'apps/connected/**'

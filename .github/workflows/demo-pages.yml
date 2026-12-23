@@ -1,7 +1,7 @@
 name: Palma public synthetic demo
 on:
   push:
-    branches: [main]
+    branches: [main, testing]
     paths:
       - 'apps/demo/**'
       - 'packages/omnisurface/**'

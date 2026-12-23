@@ -2,7 +2,7 @@ name: Palma database security tests
 on:
   pull_request:
   push:
-    branches: [main, 'foundation/**']
+    branches: [main, testing, 'foundation/**']
 permissions:
   contents: read
 jobs:
