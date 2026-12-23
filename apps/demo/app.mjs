@@ -268,6 +268,33 @@ function taskList(root,items){
  for(const t of items)row(p,t.title,t.done?"הושלמה":"ממתינה",t.done?el("span","בוצע","pill"):btn("סקירה והשלמה",()=>{if(selectOne("task",t.id)){renderSuggestions();choose("task.complete");}}));
 }
 function matterList(root,items){const p=section(root,"תיקים פעילים",btn("תיק חדש",()=>openPage("create"),"quiet"));for(const m of items)row(p,m.title,m.number+" · "+m.type,btn("פתיחה",()=>openPage("matter",m.id)));}
+// DX-03a: one matter, one work surface; context is an ephemeral disclosure.
+function renderMatterWorkspace(root,data,m){
+ const toolbar=el("div",undefined,"matter-toolbar");
+ const layout=el("div",undefined,"matter-workspace"),work=el("div",undefined,"matter-work");
+ const context=el("aside",undefined,"matter-context");context.id="matter-context";context.hidden=true;context.setAttribute("aria-labelledby","matter-context-title");
+ const scope=key;
+ const docs=data.documents.filter(d=>d.matter===m.id),tasks=data.tasks.filter(t=>t.matter===m.id),people=data.people.filter(p=>p.matter===m.id);
+ const valid=()=>safe()&&key===scope&&page==="matter"&&matterId===m.id&&layout.isConnected;
+ const toggle=btn("הקשר התיק",()=>{
+  if(!valid())return;
+  const opening=context.hidden;context.replaceChildren();context.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));
+  if(!opening)return;
+  const title=el("h2","הקשר התיק");title.id="matter-context-title";context.append(title);
+  const facts=el("dl",undefined,"matter-facts");
+  for(const [label,value] of [["מספר תיק",m.number],["תחום",m.type],["מצב",m.status],["איש קשר",m.person],["גרסאות מסמכים",String(docs.length)],["משימות פתוחות",String(tasks.filter(t=>!t.done).length)]]){
+   const fact=el("div");fact.append(el("dt",label),el("dd",value));facts.append(fact);
+  }
+  context.append(facts);
+  if(people.length){context.append(el("h3","אנשי קשר בתיק"));for(const person of people)context.append(el("p",person.name+" · "+person.role,"muted"));}
+ },"quiet");
+ toggle.id="matter-context-toggle";toggle.setAttribute("aria-controls",context.id);toggle.setAttribute("aria-expanded","false");
+ toolbar.append(btn("כל התיקים",()=>openPage("matters"),"quiet"),toggle);
+ root.append(toolbar);heading(root,m.title,m.number+" · "+m.type+" · "+m.person);
+ work.append(btn("מדידת עבודה בתיק",()=>{if(!valid())return;worktimePreferred=m.id;openPage("worktime");},"quiet"));
+ docsList(work,docs);taskList(work,tasks);captureMatterActions(section(work,"צילום וייצוא"),m,data);
+ layout.append(work,context);root.append(layout);
+}
 function renderContent(){
  disposeWorktime?.();disposeWorktime=null;
  const root=$("content");$("main").dataset.page=page;root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);root.append(p);return;}
@@ -291,7 +318,7 @@ function renderContent(){
  if(page==="inbox"){heading(root,"נכנס","פריטים המחכים לסיווג ולשיוך.");let p=section(root,"תיבת קליטה");for(const i of data.inbox)row(p,i.title,i.source,i.read?el("span","שויך","pill"):btn("קליטה ושיוך",()=>{model.capture(key,i.id);say("מסמך דמה נקלט");openPage("matter",i.matter);},"primary"));return;}
  if(page==="matters"){heading(root,"תיקים","תצוגה לפי עניין משפטי.");matterList(root,data.matters);return;}
  if(page==="create"){heading(root,"פתיחת תיק","כדי לשמור על דמו בטוח, התיק החדש נוצר מנתונים סינתטיים בלבד.");let p=section(root,"תיק חדש");p.append(el("p","ייווצר תיק כללי במרחב הנוכחי בלבד."),btn("צור תיק דמה",()=>{let m=model.createMatter(key);openPage("matter",m.id);},"primary"));return;}
- if(page==="matter"){const m=data.matters.find(x=>x.id===matterId);if(!m){heading(root,"תיק אינו זמין");return;}root.append(btn("כל התיקים",()=>openPage("matters"),"quiet"));heading(root,m.title,m.number+" · "+m.type+" · "+m.person);root.append(btn("מדידת עבודה בתיק",()=>{worktimePreferred=m.id;openPage("worktime");},"quiet"));docsList(root,data.documents.filter(d=>d.matter===m.id));taskList(root,data.tasks.filter(t=>t.matter===m.id));captureMatterActions(section(root,"צילום וייצוא"),m,data);return;}
+ if(page==="matter"){const m=data.matters.find(x=>x.id===matterId);if(!m){heading(root,"תיק אינו זמין");return;}renderMatterWorkspace(root,data,m);return;}
  if(page==="docs"){heading(root,"מסמכים","בחירה לפי סדר: גרסת מקור ואז גרסה חדשה.");docsList(root,data.documents);if(data.comparisons.length){let p=section(root,"השוואות אחרונות");for(const c of data.comparisons)row(p,c.oldTitle+" ← "+c.newTitle,c.changes.length+" שינויים",btn("פתיחה",()=>openPage("comparison",null,c.id)));}return;}
  if(page==="comparison"){const c=data.comparisons.find(x=>x.id===comparisonId);heading(root,"השוואת מסמכים","השוואת סעיפים מקומית על טקסט דמה; אינה מנוע השוואת המקור שבשרת.");if(!c)return;root.append(btn("חזרה למסמכים",()=>openPage("docs"),"quiet"));const p=section(root,c.changes.length+" שינויים");
  for(const change of c.changes){p.append(el("h3",change.id+" · "+change.title),el("p",change.numeric?"שינוי מספרי · דרושה סקירה":"שינוי תוכן · דרושה סקירה","muted"));let g=el("div",undefined,"compare");for(const [label,text,cls] of [["לפני",change.before,"old"],["אחרי",change.after,"new"]]){let side=el("div",undefined,"change-side");side.append(el("small",label),el("p",text??"—",cls));g.append(side);}p.append(g);}if(!c.changes.length)p.append(el("p","לא נמצאו הבדלים בסעיפי הדמה."));return;}

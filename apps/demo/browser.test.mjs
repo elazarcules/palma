@@ -612,5 +612,36 @@ try{
  assert.equal(await railControl.isVisible(),false);
  await railPage.locator("#resume").click();assert.equal(await railControl.isVisible(),true);
  await railPage.close();assert.deepEqual(errors,[]);
+ // DX-03a: context is scoped to one matter and physically cleared on close or route changes.
+ const contextPage=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
+ contextPage.on("pageerror",e=>errors.push(e.message));await contextPage.goto("http://127.0.0.1:4173/");
+ await contextPage.locator("html[data-boot=ready]").waitFor();
+ await contextPage.locator("#desktop-nav").getByRole("button",{name:"תיקים",exact:true}).click();
+ await contextPage.locator("#content").getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ const panel=contextPage.locator("#matter-context"),toggleContext=contextPage.locator("#matter-context-toggle");
+ assert.equal(await panel.isVisible(),false);assert.equal(await panel.innerText(),"");
+ await toggleContext.click();await panel.waitFor({state:"visible"});
+ assert.equal(await toggleContext.getAttribute("aria-expanded"),"true");
+ assert.ok((await panel.innerText()).includes("P-101"));
+ assert.ok(!(await panel.innerText()).includes("P-102"));
+ const wb=await contextPage.locator(".matter-work").boundingBox(),pb=await panel.boundingBox();
+ assert.ok(pb.x+pb.width<=wb.x+1,"context left of primary work in RTL");
+ assert.ok(await contextPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await toggleContext.click();assert.equal(await panel.isVisible(),false);assert.equal(await panel.innerText(),"");
+ await toggleContext.click();
+ await contextPage.setViewportSize({width:390,height:844});
+ await contextPage.locator('html[data-dock="adaptive"]').waitFor();
+ const mobilePanel=await panel.boundingBox(),mobileWork=await contextPage.locator(".matter-work").boundingBox();
+ assert.ok(mobilePanel.y+mobilePanel.height<=mobileWork.y+1,"context stacks above work on narrow screens");
+ assert.ok(await contextPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await contextPage.setViewportSize({width:1440,height:900});await contextPage.locator('html[data-dock="baseline"]').waitFor();
+ await contextPage.locator("#workspace").click();await contextPage.locator("#workspace-dialog [data-workspace=firm]").click();
+ assert.equal(await panel.count(),0);
+ await contextPage.locator("#desktop-nav").getByRole("button",{name:"תיקים",exact:true}).click();
+ await contextPage.locator("#content").getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ await toggleContext.click();assert.ok((await panel.innerText()).includes("F-201"));assert.ok(!(await panel.innerText()).includes("P-101"));
+ await contextPage.locator("#settings-toggle").click();await contextPage.locator("#lock").click();
+ assert.equal(await panel.count(),0);assert.equal(await toggleContext.count(),0);
+ await contextPage.close();assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}

@@ -53,3 +53,8 @@ DX-02b CI follow-up: first browser run failed immediately after resizing back to
 
 ## CX-12 — Attention header (2026-12-22)
 Supersedes mobile header settings placement in CX-01: labeled Settings in contextual shelf and Tools, with protected-mode exception. Separate scoped bell and conversation entry; five mobile anchors unchanged. Desktop retains Settings and central search. See [Attention & conformance](ATTENTION_SHELL_CONFORMANCE.md). Synthetic only.
+
+## DX-03a — Matter contextual workspace
+First incremental contextual workspace: opening a matter retains the existing documents/tasks and review flow. A single explicit disclosure reveals the current matter number, practice area, status, contact, document version count and open-task count, using the same current-workspace model snapshot. On wide desktop (1200 CSS px and above) it sits to the left of the work area in RTL; narrow screens stack it above the work area. Closed by default, cleared on close, route changes, rerender, workspace change and protection; no persisted case data, separate registry, external requests, cross-workspace data or automatic execution. No fabricated deadlines or billing information. Native button expanded semantics, sticky bounded wide panel, existing tokens and no added animation. Regression checks cover actual disclosure, RTL geometry, narrow stacking, no overflow, scope isolation and removal on lock. Synthetic preview only; resizable context panel, live server authorization and document preview follow separately.
+
+Reconciled 2026-12-23: existing Time and Capture actions retained; future Matter Blueprint is the template source, not this synthetic context disclosure.
