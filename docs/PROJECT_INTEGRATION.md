@@ -41,3 +41,6 @@ See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md)
 
 ## CX-12 conformance review (2026-12-22)
 [Attention & shell conformance](ATTENTION_SHELL_CONFORMANCE.md) records public-plan contradictions, scope boundaries, UX and test evidence for mobile settings, attention, DM and intake. Full private register and native/connected conformance remain open.
+
+## Proposed Matter Blueprint / Fields / Refresh tracks (2026-12-22)
+[Matter Blueprint](MATTER_BLUEPRINT.md), [Palma Fields](ADVANCED_FIELDS.md), [Refresh Engine](REFRESH_ENGINE.md) document scoped configurable intake, component registry, and non-destructive refresh. Architecture proposal only; public register reconciled by links, private register and runtime pending. Avoid overlapping PT-B, DX-03a and current Pull PR #78; independent CI and approvals required.

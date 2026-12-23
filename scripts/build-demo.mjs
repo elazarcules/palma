@@ -4,7 +4,7 @@ const root=new URL("../",import.meta.url);
 const dist=new URL("dist/",root);
 const sources=[
  ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","sense.mjs","rewind.mjs","rhythm.mjs","materials.css","privacy.css","privacy.mjs","capture-audit.mjs","brand.css","wordmark-he.svg","wordmark-en.svg","appearance.mjs","dock.mjs","elastic-reveal.mjs","time-context.mjs","time-picker.mjs","worktime.mjs","worktime-view.mjs","pull-ladder.mjs","attention.mjs","attention-policy.mjs"].map(p=>["packages/design-system/"+p,"packages/design-system/"+p]),
- ...["style.css","app.mjs","model.mjs","boot.js"].map(p=>["apps/demo/"+p,p]),
+ ...["style.css","app.mjs","model.mjs","boot.js","welcome.html","welcome.mjs","welcome.css"].map(p=>["apps/demo/"+p,p]),
  ...["context.mjs","engine.mjs","registry.mjs"].map(p=>["packages/omnisurface/"+p,"packages/omnisurface/"+p])
 ];
 const html=await readFile(new URL("apps/demo/index.html",root),"utf8");

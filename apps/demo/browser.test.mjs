@@ -130,7 +130,7 @@ try{
  await page.locator("#rewind-quick").click();
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),0);
  assert.equal(await page.locator("#rewind-quick").getAttribute("data-direction"),"redo");
- await page.locator("#rewind-quick").click();
+ const quickRewind=page.locator("#rewind-quick");await quickRewind.click({button:"right"});await page.locator("#rewind-dialog").waitFor();assert.equal(await page.locator("#rewind-menu-undo").isDisabled(),true);assert.equal(await page.locator("#rewind-menu-redo").isEnabled(),true);await page.locator("#rewind-menu-redo").click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
  await page.locator(".row-item").filter({hasText:"היסטוריית פעולות"}).getByRole("button",{name:"פתיחה"}).click();
@@ -353,7 +353,7 @@ try{
  assert.equal(await dp.locator("#recovery").isVisible(),false);
  assert.equal(await dp.locator("#rewind-quick").isVisible(),true);
  assert.equal(await dp.locator("#rewind-quick").evaluate(e=>e.parentElement.id),"demo-status");
- await dp.locator("#rewind-quick").click();
+ const qbox=await dp.locator("#rewind-quick").boundingBox(),cdpHold=await dp.context().newCDPSession(dp);const qx=Math.round(qbox.x+qbox.width/2),qy=Math.round(qbox.y+qbox.height/2);await cdpHold.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:qx,y:qy,id:1}]});await dp.locator("#rewind-quick[data-hold=armed]").waitFor();await cdpHold.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await dp.locator("#rewind-dialog").waitFor();assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),1);await dp.locator("#rewind-menu-undo").click();
  assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),0);
  await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();
  await dp.getByRole("checkbox",{name:/השהיית השלמת משימה/}).check();

@@ -42,3 +42,7 @@ Formative 12–18 Israeli lawyers and staff, stratified solo/small firm/litigato
  
 ## 8. Delivery
 S0 document+two static variants, no model; preserve default Today; user approval before new navigation. S1 typed work session/artifact revision/patch contract + synthetic UI (contextual metadata examples, history, manual editing, accept/reject, draft/clean/source views); test and publish demo. S2 connected ACL/retention/run orchestration and review with synthetic fixtures; full original reader security boundary independent. S3 editor spike with Hebrew/Word fidelity corpus, cost/licensing/security decision; controlled model provider and licensed source adapters; prompt-injection, grounding and exact action proof; no production secrets. S4 multi-document table/chronology and real-time collaboration after integrity gates; legal evaluation lab; formative study, test home, improve access and trust. No model installs, editor vendor decision, new default home or deployment in this proposal. Identity, customer lifecycle, finance and audit integrity tracked independently.
+
+
+## Integration reconciliation (2026-12-23)
+Matter Blueprint, Palma Fields and Refresh Engine on main are shared prerequisites; use their typed field registry, scope checks and dirty-draft preservation rather than a separate form or refresh system. Identity and consent plans remain planning-only boundaries. No navigation, editor, live model or deployment is approved by merging this specification.
