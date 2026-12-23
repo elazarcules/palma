@@ -1,3 +1,4 @@
+import {semanticLabel} from "/packages/design-system/semantic.mjs";
 // Local calendar, intentionally separate from binding deadlines and the public synthetic demo.
 export function mountCalendar(host,{workspace,api,current}){
  const doc=host.ownerDocument;
@@ -32,7 +33,7 @@ export function mountCalendar(host,{workspace,api,current}){
   try{const r=await api("/api/calendar-list",{workspace,start:from,end:to},c.signal);if(!valid()||t!==listEpoch||day.value!==requested)return;
    if(!Array.isArray(r?.items))throw Error();list.replaceChildren();
    if(!r.items.length)list.append(el("p","אין אירועים אישיים במרחב ביום זה."));
-   for(const event of r.items){const row=el("section");row.className="panel";row.append(el("p",event.title),el("p",localFmt.format(new Date(event.starts_at))+" – "+localFmt.format(new Date(event.ends_at))+" · שעון ירושלים"));
+   for(const event of r.items){const row=el("section");row.className="panel";row.append(semanticLabel(doc,"appointment",event.title,{tag:"p"}),el("p",localFmt.format(new Date(event.starts_at))+" – "+localFmt.format(new Date(event.ends_at))+" · שעון ירושלים"));
     const cancel=button("ביטול אירוע",()=>{if(!valid()||working)return;const actions=el("div");actions.append(el("p","לבטל את האירוע ביומן המקומי?"),button("אישור ביטול",async()=>{if(!valid()||working)return;const cancelEpoch=epoch,op=++operation;setWorking(true);try{await api("/api/calendar-cancel",{workspace,event:event.id,confirmed:true});if(valid()&&epoch===cancelEpoch){invalidate();notice.textContent="הביטול נבדק מחדש ביומן.";await refresh();}}catch{if(valid()&&epoch===cancelEpoch)notice.textContent="הביטול לא אומת.";}finally{if(valid()&&op===operation)setWorking(false);}}),button("חזרה",()=>{actions.remove();cancel.disabled=false;}));row.append(actions);cancel.disabled=true;});row.append(cancel);list.append(row);
    }
    if(r.truncated)list.append(el("p","מוצגים עד 50 אירועים; זו אינה רשימה מלאה."));

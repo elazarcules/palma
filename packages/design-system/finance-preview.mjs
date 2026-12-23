@@ -7,7 +7,7 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={
  let current=tabs.some(([id])=>id===initial)?initial:"overview",composer=null;
  const button=(label,fn,cls="quiet")=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",()=>{if(allowed()&&root.isConnected)fn();});return b;};
  function card(title,description){const s=el("section",undefined,"pf-card");s.append(el("h2",title));if(description)s.append(el("p",description,"muted"));return s;}
- function pair(parent,title,description,action){const r=el("div",undefined,"pf-row"),body=el("div");body.append(el("h3",title),el("p",description,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
+ function pair(parent,title,description,action){const r=el("div",undefined,"pf-row palma-template-row"),body=el("div");body.append(el("h3",title),el("p",description,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
  function go(id){current=id;composer=null;render(true);}
  const future=(label="טרם זמין")=>el("span",label,"pf-future");
  function render(focus=false){
@@ -17,9 +17,9 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={
   for(const [id,label] of tabs){const b=button(label,()=>go(id));if(id===current)b.setAttribute("aria-current","page");nav.append(b);}root.append(nav);
   const body=el("div",undefined,"pf-body");root.append(body);
   if(current==="overview"){
-   const metrics=el("section",undefined,"pf-metrics");metrics.setAttribute("aria-label","מדדים פיננסיים — מקום שמור");
-   for(const [label,sub] of [["נגבה החודש","תקבולים שהתאמתם אומתה"],["יתרת חובות","לאחר שיוך תקבולים וזיכויים"],["עבודה שטרם חויבה","רק עבודה שאושרה לחיוב"],["הוצאות החודש","הוצאות שטרם סווגו בנפרד"]]){
-    const item=el("div",undefined,"pf-metric");item.append(el("h2",label),el("strong","—","pf-value"),el("p",sub,"muted"));metrics.append(item);
+   const metrics=el("section",undefined,"pf-metrics palma-template-grid");metrics.setAttribute("aria-label","מדדים פיננסיים — מקום שמור");
+   for(const [label,sub,role,path] of [["נגבה החודש","תקבולים שהתאמתם אומתה","inflow","M12 4v14m-5-5 5 5 5-5M4 20h16"],["יתרת חובות","לאחר שיוך תקבולים וזיכויים","neutral","M5 4h14v16H5zM8 9h8M8 13h6"],["עבודה שטרם חויבה","רק עבודה שאושרה לחיוב","review","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"],["הוצאות החודש","הוצאות שטרם סווגו בנפרד","outflow","M12 20V6m-5 5 5-5 5 5M4 4h16"]]){
+    const item=el("div",undefined,"pf-metric palma-template-metric"),head=el("h2",undefined,"palma-semantic palma-semantic-label");head.dataset.role=role;const svg=doc.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","palma-semantic-symbol");svg.setAttribute("aria-hidden","true");const shape=doc.createElementNS(svg.namespaceURI,"path");shape.setAttribute("d",path);svg.append(shape);head.append(svg,el("span",label));item.append(head,el("strong","—","pf-value"),el("p",sub,"muted"));metrics.append(item);
    }body.append(metrics);
    const q=card("דורש טיפול","כאן יופיעו פריטים שבאמת מחייבים תשומת לב.");
    pair(q,"חיובים שממתינים לסקירה","שעות, שכר טרחה והוצאות",button("לסקירת הכנסות",()=>go("income")));

@@ -1,3 +1,4 @@
+import {semanticLabel} from "./packages/design-system/semantic.mjs";
 import {translate} from "./packages/language/runtime.mjs";
 import {examplesFor} from "./sheilta-core.mjs";
 export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,chat,lang="he"}){
@@ -8,7 +9,7 @@ export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,cha
  const valid=()=>allowed()&&wrap.isConnected;
  let selected=null,active=null;
  const content=el("div",undefined,"sheilta-body");
- wrap.append(el("h1",t("title")),el("p",t("notice"),"muted"));if(exit)wrap.append(btn(t("return"),exit,"quiet"));const chatHost=el("div",undefined,"sheilta-chat-host");wrap.append(chatHost,content);root.append(wrap);if(chat)chat(chatHost);
+ const header=el("div",undefined,"palma-page-heading");header.append(el("h1",t("title")),el("p",t("notice"),"muted"));wrap.append(header);if(exit)wrap.append(btn(t("return"),exit,"quiet"));const chatHost=el("div",undefined,"sheilta-chat-host");wrap.append(chatHost,content);root.append(wrap);if(chat)chat(chatHost);
  function render(){
   if(!valid())return;content.replaceChildren();
   const list=store.list(scope,matter);
@@ -28,15 +29,15 @@ export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,cha
   editor.append(el("h3",t("artifact")));const field=el("textarea");field.value=s.text;field.rows=5;field.maxLength=4000;field.setAttribute("aria-label",t("artifact"));field.dir="auto";
   const status=el("p");status.setAttribute("role","status");
   const save=btn(t("save"),()=>{const updated=store.save(scope,matter,s.id,s.revision,field.value);if(updated){active=updated;render();}},"quiet");editor.append(field,save,status);
-  source.append(el("h3",t("source")),el("p",s.source.label+" · "+s.source.clause,"muted"),el("p",s.source.text));
+  source.append(semanticLabel(document,"document",t("source"),{tag:"h3"}),el("p",s.source.label+" · "+s.source.clause,"muted"),el("p",s.source.text));
   if(s.proposal){
-   source.append(el("h3",t("changes")),el("p",s.proposal.label+" · "+s.proposal.clause,"muted"),el("p",s.proposal.text));
+   source.append(semanticLabel(document,"assistant",t("changes"),{tag:"h3"}),el("p",s.proposal.label+" · "+s.proposal.clause,"muted"),el("p",s.proposal.text));
    if(s.proposal.status==="pending"){
     const accept=btn(t("accept"),()=>{if(field.value!==s.text){status.textContent=t("dirty");return;}const updated=store.decide(scope,matter,s.id,s.revision,"accepted");if(updated){active=updated;render();}},"primary");
     accept.disabled=s.proposal.base!==s.revision;
     if(accept.disabled)source.append(el("p",t("stale"),"muted"));
     source.append(accept,btn(t("reject"),()=>{if(field.value!==s.text){status.textContent=t("dirty");return;}const updated=store.decide(scope,matter,s.id,s.revision,"rejected");if(updated){active=updated;render();}},"quiet"));
-   }else source.append(el("p",t(s.proposal.status)));
+   }else source.append(semanticLabel(document,s.proposal.status==="accepted"?"success":"neutral",t(s.proposal.status),{tag:"p"}));
   }
   area.append(editor,source);content.append(el("h3",t("history")));
   for(const e of s.events)content.append(el("p",t(e.kind)+" · "+t("revision",{number:e.revision}),"muted"));
