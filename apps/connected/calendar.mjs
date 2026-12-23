@@ -4,7 +4,7 @@ export function mountCalendar(host,{workspace,api,current}){
  const el=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
  const root=el("details"),summary=el("summary","יומן אישי במרחב — בדיקה מקומית");root.className="palma-disclosure";
  const panel=el("div"),form=el("form"),notice=el("p"),list=el("div"),review=el("div");
- notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. השעות מוזנות ב־UTC ומוצגות גם בשעון ירושלים. נבדק היומן האישי במרחב הזה בלבד, לא זמינות עמיתים, חגים או יומנים חיצוניים."),form,review,notice,list);
+ notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. השעות מוזנות ב־UTC ומוצגות גם בשעון ירושלים. בדיקת התנגשויות מתייחסת ליומן האישי בלבד; בדיקת זמינות עמיתים היא פעולה נפרדת ובהסכמה. חגים ויומנים חיצוניים אינם נבדקים."),form,review,notice,list);
  host.replaceChildren(root);
  let disposed=false,epoch=0,operation=0,listEpoch=0,controller=null,listController=null,working=false,pending=null,prepared=null;
  const valid=()=>!disposed&&current()&&root.isConnected&&root.open&&!doc.hidden;

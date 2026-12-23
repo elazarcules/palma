@@ -13,6 +13,34 @@ try{
  await page.reload();
  await page.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  const desktop=page.locator("#desktop-nav");
+ // MOT-11: quick control shares the detailed Time surface, and never starts attendance.
+ const dial=page.locator(".palma-time-dial");
+ await dial.getByRole("button",{name:"התחל מדידה",exact:true}).click();
+ await dial.getByText("מדידה פעילה",{exact:true}).waitFor();
+ await dial.getByText("יום עבודה סגור",{exact:true}).waitFor();
+ await dial.getByRole("button",{name:"השהה פעילות",exact:true}).click();
+ await dial.getByText("בהשהיה",{exact:true}).waitFor();
+ await dial.getByRole("button",{name:"המשך פעילות",exact:true}).click();
+ await dial.getByRole("button",{name:"סיים מדידה",exact:true}).click();
+ await dial.getByText("מוכן למדידה",{exact:true}).waitFor();
+ // PT-A: shared demo state and separate attendance/activity.
+ await page.getByRole("button",{name:"Palma Time · שעון עבודה",exact:true}).click();
+ const time=page.locator(".pt-shell");
+ await time.getByRole("button",{name:"התחל יום",exact:true}).click();
+ await time.getByRole("button",{name:"התחל פעילות",exact:true}).click();
+ await time.getByRole("button",{name:"סיים יום",exact:true}).click();
+ assert.equal(await time.getByRole("button",{name:"עצור פעילות",exact:true}).count(),1);
+ await time.getByRole("button",{name:"עצור פעילות",exact:true}).click();
+ await time.getByLabel("משך פעילות בדקות").fill("25");
+ await time.getByRole("button",{name:"שמור טיוטה",exact:true}).click();
+ await time.getByRole("button",{name:"סקירה",exact:true}).click();
+ await time.getByRole("button",{name:"אשר סקירה",exact:true}).click();
+ await time.locator(".pt-entry").getByText(/· נסקר$/).waitFor();
+ await time.getByRole("button",{name:"חזרה לפאלמה",exact:true}).click();
+ await page.getByRole("button",{name:"פתיחת Palma Time",exact:true}).click();
+ await time.getByRole("button",{name:"דוחות",exact:true}).click();
+ await time.getByText("00:25:00",{exact:true}).first().waitFor();
+ await desktop.getByRole("button",{name:"היום",exact:true}).click();
  const initialNav=await desktop.getByRole("button",{name:"היום",exact:true}).elementHandle();
  assert.equal(await desktop.locator(".palma-glide-marker").count(),1);
  const railIndicator=await desktop.locator(".palma-glide-marker").evaluate(e=>({width:getComputedStyle(e,"::after").width,height:getComputedStyle(e,"::after").height}));
@@ -98,13 +126,16 @@ try{
  await page.getByText("הושלמה",{exact:true}).waitFor();
  assert.equal(await initialNav.evaluate(e=>e.isConnected),true);
  const recovery=page.locator("#recovery");
- await recovery.getByRole("button",{name:"ביטול",exact:true}).click();
+ assert.equal(await recovery.isVisible(),false);
+ await page.locator("#rewind-quick").click();
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),0);
- await recovery.getByRole("button",{name:"ביצוע מחדש",exact:true}).click();
+ assert.equal(await page.locator("#rewind-quick").getAttribute("data-direction"),"redo");
+ const quickRewind=page.locator("#rewind-quick");await quickRewind.click({button:"right"});await page.locator("#rewind-dialog").waitFor();assert.equal(await page.locator("#rewind-menu-undo").isDisabled(),true);assert.equal(await page.locator("#rewind-menu-redo").isEnabled(),true);await page.locator("#rewind-menu-redo").click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
- await recovery.getByRole("button",{name:"היסטוריה",exact:true}).click();
+ await desktop.getByRole("button",{name:"כלים",exact:true}).click();
+ await page.locator(".row-item").filter({hasText:"היסטוריית פעולות"}).getByRole("button",{name:"פתיחה"}).click();
  await page.getByRole("heading",{name:"היסטוריית פעולות",exact:true}).waitFor();
- await page.getByRole("button",{name:"ביטול פעולה אחרונה",exact:true}).click();
+ await page.locator("#content").getByRole("button",{name:"ביטול פעולה אחרונה",exact:true}).click();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
  await page.locator(".row-item").filter({hasText:"הגדרות חוויה"}).getByRole("button",{name:"פתיחה"}).click();
  const touch=page.getByRole("switch",{name:"משוב הפטי",exact:true});
@@ -284,10 +315,10 @@ try{
  const dp=await browser.newPage({viewport:{width:320,height:740},isMobile:true,hasTouch:true,colorScheme:"dark"});
  dp.on("pageerror",e=>errors.push(e.message));await dp.goto("http://127.0.0.1:4173/");
  await dp.evaluate(()=>localStorage.setItem("palma-dock-pilot","0"));await dp.reload();
- await dp.locator("#settings-toggle").click();assert.equal(await dp.getByRole("checkbox",{name:"סרגל אדפטיבי (ניסוי)"}).count(),0);
+ await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();assert.equal(await dp.getByRole("checkbox",{name:"סרגל אדפטיבי (ניסוי)"}).count(),0);
  assert.equal(await dp.evaluate(()=>localStorage.getItem("palma-dock-pilot")),null);
  assert.equal(await dp.locator("html").getAttribute("data-dock"),"adaptive");
- await dp.locator('#mobile-nav [data-page="today"]').click();const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
+ await dp.locator('#mobile-nav [data-page="today"]').click();assert.ok((await dp.locator("#demo-status").boundingBox()).height<=24);const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
  await dp.locator("#dock-grip").click();assert.equal(await dp.locator("#dock-shelf").isVisible(),true);
  const anchorAfter=await dp.locator("#mobile-nav").boundingBox();assert.ok(Math.abs(anchorBefore.y-anchorAfter.y)<1);
  await dp.keyboard.press("Escape");assert.equal(await dp.locator("#dock-shelf").isVisible(),false);
@@ -295,8 +326,8 @@ try{
  await dp.mouse.move(gx,gy);await dp.mouse.down();await dp.mouse.move(gx,gy-80,{steps:6});await dp.mouse.up();
  assert.equal(await dp.locator("#dock-shelf").isVisible(),true);
  await dp.locator("#omni-toggle").click();assert.equal(await dp.locator("#dock-shelf").isVisible(),false);assert.equal(await dp.locator("#omni").isVisible(),true);
- await dp.locator("#omni-toggle").click();await dp.locator("#settings-toggle").click();
- await dp.locator("#privacy").click();assert.equal(await dp.locator("#dock-grip").isDisabled(),true);assert.equal(await dp.locator("#dock-shelf").innerText(),"");
+ await dp.locator("#omni-toggle").click();await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();
+ await dp.locator("#privacy").click();assert.equal(await dp.locator("#rewind-quick").isVisible(),false);assert.equal(await dp.locator("#dock-grip").isDisabled(),true);assert.equal(await dp.locator("#dock-shelf").innerText(),"");
  assert.equal(await dp.locator("#omni").isVisible(),false);
  await dp.locator("#resume").click();
  await dp.locator('#mobile-nav [data-page="today"]').click();
@@ -319,10 +350,12 @@ try{
  await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
  await dp.getByText("הושלמה",{exact:true}).waitFor();
  assert.equal(await modal.isVisible(),false);
- assert.equal(await dp.locator("#recovery").isVisible(),true);
- await dp.locator("#recovery").getByRole("button",{name:"ביטול",exact:true}).click();
+ assert.equal(await dp.locator("#recovery").isVisible(),false);
+ assert.equal(await dp.locator("#rewind-quick").isVisible(),true);
+ assert.equal(await dp.locator("#rewind-quick").evaluate(e=>e.parentElement.id),"demo-status");
+ const qbox=await dp.locator("#rewind-quick").boundingBox(),cdpHold=await dp.context().newCDPSession(dp);const qx=Math.round(qbox.x+qbox.width/2),qy=Math.round(qbox.y+qbox.height/2);await cdpHold.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:qx,y:qy,id:1}]});await dp.locator("#rewind-quick[data-hold=armed]").waitFor();await cdpHold.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await dp.locator("#rewind-dialog").waitFor();assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),1);await dp.locator("#rewind-menu-undo").click();
  assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),0);
- await dp.locator("#settings-toggle").click();
+ await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();
  await dp.getByRole("checkbox",{name:/השהיית השלמת משימה/}).check();
  await dp.getByRole("checkbox",{name:/המתנה לאישור מפורש/}).check();
  await dp.locator('#mobile-nav [data-page="today"]').click();await reviewOrigin.click();
@@ -340,7 +373,7 @@ try{
  for(const dir of ["rtl","ltr"]){
   const frames=await geometry.evaluate(async dir=>{
    document.documentElement.dir=dir;
-   const brand=document.querySelector(".brand-anchor"),workspace=document.querySelector("#workspace-control"),mark=document.querySelector(".palma-mark"),settings=document.querySelector("#settings-toggle"),header=document.querySelector(".compact-header");
+   const brand=document.querySelector(".brand-anchor"),workspace=document.querySelector("#workspace-control"),mark=document.querySelector(".palma-mark"),settings=document.querySelector("#attention-alerts"),header=document.querySelector(".compact-header");
    const sample=()=>[brand.getBoundingClientRect().width,workspace.getBoundingClientRect().width,mark.getBoundingClientRect().x,settings.getBoundingClientRect().x,header.getBoundingClientRect().height,document.documentElement.scrollWidth];
    const frames=[sample()];document.querySelector("#brand").click();
    const start=performance.now();while(performance.now()-start<1450){await new Promise(requestAnimationFrame);frames.push(sample());}return frames;
@@ -393,7 +426,7 @@ try{
  // Native control semantics, real intermediate transform and reduced motion.
  const motionPage=await browser.newPage({viewport:{width:390,height:740},reducedMotion:"no-preference"});
  motionPage.on("pageerror",e=>errors.push(e.message));await motionPage.goto("http://127.0.0.1:4173/");
- await motionPage.locator("#settings-toggle").click();
+ await motionPage.locator("#dock-grip").click();await motionPage.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();
  const control=motionPage.getByRole("switch",{name:"מראה וחומר",exact:true});
  const frames=await control.evaluate(async input=>{
   const visual=input.nextElementSibling,measure=()=>{const t=getComputedStyle(visual,"::before").transform;return t==="none"?0:new DOMMatrixReadOnly(t).m41;};
@@ -464,6 +497,28 @@ try{
  assert.equal(await picker.locator(".time-alternatives button").count(),0);
  assert.ok(await picker.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  await tp.close();assert.deepEqual(errors,[]);
+ // Capture controls: explicit synthetic report, nonmodal notice and double confirmation.
+ const cp=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
+ cp.on("pageerror",e=>errors.push(e.message));await cp.goto("http://127.0.0.1:4173/");
+ await cp.locator('#desktop-nav button[data-page=matters]').click();
+ await cp.getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ await cp.getByRole("button",{name:"הדמיית דיווח צילום מסך"}).click();
+ const cn=cp.getByRole("region",{name:"פעולות לאחר דיווח צילום"});
+ await cn.waitFor();assert.equal(await cp.locator("dialog[open]").count(),0);
+ await cn.getByRole("button",{name:"הגדרות הגנת צילומי מסך"}).click();
+ await cp.getByRole("button",{name:"כיבוי הגנת צילומי מסך (דמו)",exact:true}).click();
+ await cp.getByRole("button",{name:"המשך",exact:true}).click();
+ const confirm=cp.getByRole("button",{name:"כבה הגנה בהדגמה",exact:true});
+ assert.equal(await confirm.isDisabled(),true);
+ await cp.getByRole("checkbox",{name:"הבנתי שהמידע עשוי להיחשף ושאירועים מזוהים יתועדו."}).check();
+ await confirm.click();
+ await cp.getByRole("button",{name:"הפעלת הגנת צילומי מסך (דמו)",exact:true}).waitFor();
+ await cp.locator('#desktop-nav button[data-page=matters]').click();
+ await cp.getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ await cp.getByRole("button",{name:"הדמיית דיווח צילום מסך"}).click();
+ await cn.waitFor();assert.equal(await cn.getByRole("button",{name:"הגדרות הגנת צילומי מסך"}).count(),0);
+ await cn.getByRole("button",{name:"סגירת הודעה"}).click();assert.equal(await cn.isVisible(),false);
+ await cp.close();assert.deepEqual(errors,[]);
  // A stale root module/CSS graph must never be requested by the new entry.
  const atomic=await browser.newPage({viewport:{width:390,height:740},isMobile:true,hasTouch:true});
  const requests=[];
@@ -491,5 +546,71 @@ try{
  await failed.locator('html[data-boot="ready"]').waitFor();
  assert.equal(await failed.locator("#startup-status").isVisible(),false);
  await failed.close();
+ // MOT-10: pending boot keeps the crown incomplete; readiness immediately releases the shell.
+ const growth=await browser.newPage({viewport:{width:390,height:740},colorScheme:"dark",reducedMotion:"no-preference"});
+ let releaseGrowth;const gate=new Promise(resolve=>{releaseGrowth=resolve;});
+ await growth.route("**/releases/*/app.mjs",async r=>{await gate;await r.continue();});
+ await growth.goto("http://127.0.0.1:4173/",{waitUntil:"commit"});
+ await growth.locator("#startup-status").waitFor();
+ for(let attempt=0;attempt<60;attempt++){
+  if(await growth.locator(".palma-growth-upper").first().evaluate(e=>Math.abs(parseFloat(getComputedStyle(e).strokeDashoffset)-.5)<.001))break;
+  await new Promise(resolve=>setTimeout(resolve,50));
+ }
+ assert.ok(await growth.locator(".palma-growth-upper").first().evaluate(e=>Math.abs(parseFloat(getComputedStyle(e).strokeDashoffset)-.5)<.001));
+ assert.equal(await growth.locator("html").getAttribute("data-boot"),"loading");
+ assert.equal(await growth.locator(".shell").isVisible(),false);
+ assert.equal(await growth.locator("#startup-status").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(0, 0, 0)");
+ assert.equal(await growth.locator("#startup-status .palma-growth-mark path").count(),5);
+ assert.equal(await growth.locator(".palma-growth-finish").count(),0);
+ releaseGrowth();
+ await growth.locator('html[data-boot="ready"]').waitFor();
+ assert.equal(await growth.locator("#startup-status").isVisible(),false);
+ assert.equal(await growth.locator(".shell").isVisible(),true);
+ await growth.locator(".palma-growth-finish").waitFor({state:"detached"});
+ await growth.close();
+ const staticGrowth=await browser.newPage({viewport:{width:390,height:740},reducedMotion:"reduce"});
+ let releaseStatic;const staticGate=new Promise(resolve=>{releaseStatic=resolve;});
+ await staticGrowth.route("**/releases/*/app.mjs",async r=>{await staticGate;await r.continue();});
+ await staticGrowth.goto("http://127.0.0.1:4173/",{waitUntil:"commit"});
+ await staticGrowth.locator("#startup-status").waitFor();
+ assert.equal(await staticGrowth.locator(".palma-growth-upper").first().evaluate(e=>getComputedStyle(e).animationName),"none");
+ assert.equal(await staticGrowth.locator("#startup-status .palma-growth-mark").evaluate(e=>e.getAnimations({subtree:true}).length),0);
+ releaseStatic();
+ await staticGrowth.locator('html[data-boot="ready"]').waitFor();
+ assert.equal(await staticGrowth.locator(".palma-growth-finish").count(),0);
+ await staticGrowth.close();
+ // DX-02b: independent desktop preference test; all original flows above remain unchanged.
+ const railPage=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
+ railPage.on("pageerror",e=>errors.push(e.message));await railPage.goto("http://127.0.0.1:4173/");
+ await railPage.locator("html[data-boot=ready]").waitFor();
+ const railControl=railPage.locator("#rail-view");
+ assert.equal(await railPage.locator("html").getAttribute("data-rail"),"full");
+ await railControl.click();assert.equal(await railPage.locator("html").getAttribute("data-rail"),"compact");
+ assert.equal((await railPage.locator(".rail").boundingBox()).width,72);
+ assert.equal(await railPage.locator("#desktop-nav button[data-page=matters]").evaluate(e=>e.getAttribute("aria-current")),null);
+ await railPage.locator("#desktop-nav").getByRole("button",{name:"תיקים",exact:true}).click();
+ await railPage.getByRole("heading",{name:"תיקים",exact:true}).waitFor();
+ assert.equal(await railPage.locator("#desktop-nav button[data-page=matters]").getAttribute("aria-current"),"page");
+ await railControl.click();assert.equal(await railPage.locator("html").getAttribute("data-rail"),"focus");
+ assert.equal(await railPage.locator(".rail").isVisible(),false);assert.equal(await railPage.locator("#query").isVisible(),true);
+ await railPage.reload();await railPage.locator("html[data-boot=ready]").waitFor();
+ assert.equal(await railPage.locator("html").getAttribute("data-rail"),"focus");
+ await railPage.setViewportSize({width:390,height:844});
+ // MatchMedia changes are delivered asynchronously after viewport resizing.
+ await railPage.locator('html[data-dock="adaptive"][data-rail="focus"]').waitFor();
+ await railControl.waitFor({state:"hidden"});await railPage.locator("#dock-navigation #mobile-nav").waitFor({state:"visible"});
+ assert.equal(await railPage.locator("#desktop-query-slot #query").count(),0);
+ await railPage.setViewportSize({width:768,height:900});
+ await railPage.locator('html[data-dock="baseline"][data-rail="focus"]').waitFor();
+ await railControl.waitFor({state:"visible"});assert.equal(await railPage.locator(".rail").isVisible(),false);
+ await railPage.locator("#desktop-query-slot #query").waitFor({state:"visible"});
+ assert.equal(await railPage.locator("#query").count(),1);
+ await railControl.click();assert.equal(await railPage.locator("html").getAttribute("data-rail"),"full");
+ assert.equal(await railPage.locator(".rail").isVisible(),true);
+ assert.ok(await railPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await railPage.locator("#settings-toggle").click();await railPage.locator("#lock").click();
+ assert.equal(await railControl.isVisible(),false);
+ await railPage.locator("#resume").click();assert.equal(await railControl.isVisible(),true);
+ await railPage.close();assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}

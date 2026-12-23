@@ -88,3 +88,61 @@ input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true]{b
 .palma-result[data-outcome=pending]>svg{color:var(--muted)}
 button[aria-busy=true]{cursor:progress}
 @media(forced-colors:active){.palma-select-row:has(input:checked){outline:1px solid Highlight}.palma-result[data-outcome]>.palma-result-icon{color:CanvasText}}
+
+/* MOT-11 — quiet tactile instrument, compact on Today. No score or fake progress. */
+.palma-time-dial[hidden],.palma-time-dial [hidden]{display:none!important}
+.palma-time-dial{display:grid;gap:10px;padding:14px;background:var(--paper);border:1px solid var(--hairline);border-radius:var(--palma-card-radius);min-width:0}
+.palma-time-dial-head,.palma-time-dial-attendance{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.palma-time-dial-head h2{margin:0;font-size:16px}
+.palma-time-dial-entry{display:flex;align-items:center;gap:12px;width:100%;min-width:0;text-align:start;padding:8px;border:1px solid var(--hairline);border-radius:14px;background:var(--quiet);color:var(--ink)}
+.palma-time-dial-face{flex:none;width:76px;height:76px;fill:none;stroke-linecap:round;color:var(--muted)}
+.palma-time-dial-face line{stroke:var(--field);stroke-width:1.4;opacity:.55}
+.palma-time-dial-face .major{stroke-width:2;opacity:.8}
+.palma-time-dial-face .dial-hands{stroke:currentColor;stroke-width:2.3;stroke-linejoin:round}
+.palma-time-dial[data-state=running] .palma-time-dial-face .elapsed{stroke:var(--accent);opacity:1}
+.palma-time-dial[data-state=paused] .palma-time-dial-face .elapsed{stroke:var(--muted);opacity:1}
+.palma-time-dial-readout{display:grid;gap:2px;min-width:0}
+.palma-time-dial-clock{font-variant-numeric:tabular-nums;font-size:clamp(1.25rem,5.8vw,1.75rem);font-weight:600;line-height:1.2;white-space:nowrap}
+.palma-time-dial-state{font-size:13px;color:var(--muted)}
+.palma-time-dial[data-state=running] .palma-time-dial-state,.palma-time-dial[data-state=running] .palma-time-dial-clock{color:var(--accent)}
+.palma-time-dial-actions{display:flex;gap:8px;flex-wrap:wrap}
+.palma-time-dial-actions button{flex:1;min-width:120px}
+.palma-time-dial-attendance{border-block-start:1px solid var(--hairline);padding-block-start:6px}
+.palma-time-dial-notice{font-size:13px;color:var(--muted);margin:0;min-height:1.4em}
+@media(forced-colors:active){.palma-time-dial-face line{stroke:CanvasText}.palma-time-dial-face .elapsed{stroke:Highlight}}
+
+/* MOT-11.1: a compact instrument, not a dashboard. Keep 48px action targets. */
+.palma-time-dial-compact{padding:8px 10px 4px;gap:2px;margin-block-end:10px}
+.palma-time-dial-compact .palma-time-dial-main{display:flex;align-items:center;gap:6px;min-inline-size:0}
+.palma-time-dial-compact .palma-time-dial-entry{flex:1 1 auto;min-inline-size:0;width:auto;padding:2px 0;gap:7px;border:0;background:transparent;color:var(--ink);min-block-size:56px;text-align:start}
+.palma-time-dial-compact .palma-time-dial-bezel{flex:none;display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--hairline);border-radius:50%;background:var(--quiet)}
+.palma-time-dial-compact .palma-time-dial-face{width:42px;height:42px}
+.palma-time-dial-compact .palma-time-dial-readout{gap:0;min-width:0}
+.palma-time-dial-compact .palma-time-dial-label{font-size:11px;color:var(--muted);line-height:1.25}
+.palma-time-dial-compact .palma-time-dial-clock{font-size:clamp(1.1rem,4.8vw,1.5rem);line-height:1.2;letter-spacing:-.025em}
+.palma-time-dial-compact .palma-time-dial-state{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.palma-time-dial-compact .palma-time-dial-actions{flex:none;gap:4px;flex-wrap:nowrap}
+.palma-time-dial-compact .palma-time-dial-actions button{flex:none;min-width:48px;min-height:48px;padding:3px 5px;display:grid;place-items:center;align-content:center;gap:0;font-size:10px;line-height:1.2;border-radius:12px}
+.palma-time-dial-compact .palma-time-dial-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.palma-time-dial-compact .palma-time-dial-attendance{padding-block-start:0;gap:4px;flex-wrap:nowrap;min-width:0}
+.palma-time-dial-compact .palma-time-dial-attendance span{font-size:12px;line-height:1.3;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.palma-time-dial-compact .palma-time-dial-attendance button{flex:none;font-size:12px;padding:4px 8px;min-block-size:48px}
+.palma-time-dial-compact .palma-time-dial-notice:not(.sr){min-height:0;margin:0;color:var(--muted)}
+@media(max-width:340px){.palma-time-dial-compact{padding-inline:6px}.palma-time-dial-compact .palma-time-dial-bezel{width:38px;height:38px}.palma-time-dial-compact .palma-time-dial-face{width:34px;height:34px}.palma-time-dial-compact .palma-time-dial-entry{gap:4px}.palma-time-dial-compact .palma-time-dial-clock{font-size:17px}}
+
+/* CX-12 shared attention affordance. Counts are never the sole source of status. */
+.palma-attention-control{position:relative;isolation:isolate;flex:none}
+.palma-attention-control[hidden],.palma-attention-count[hidden]{display:none!important}
+.palma-attention-count{position:absolute;inset-block-start:3px;inset-inline-end:2px;min-width:16px;height:16px;border:1px solid var(--chrome);border-radius:10px;padding:0 3px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
+.palma-attention-dialog{border:1px solid var(--field);background:var(--paper);color:var(--ink);border-radius:var(--palma-card-radius);padding:16px;width:min(92vw,480px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;box-shadow:var(--shadow)}
+.palma-attention-dialog::backdrop{background:#0007}
+.palma-attention-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.palma-attention-heading h2{margin:0;overflow-wrap:anywhere}
+.palma-attention-item{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-block:12px;border-block-start:1px solid var(--line)}
+.palma-attention-body{flex:1 1 100%;min-width:0}
+.palma-attention-body h3,.palma-attention-body p{margin:0}
+.palma-attention-read-state{font-size:12px;color:var(--muted)}
+.palma-attention-item[data-unread=true] .palma-attention-read-state{color:var(--accent);font-weight:650}
+.palma-attention-dialog button{min-height:48px}
+@media(max-width:700px){.palma-attention-dialog{inset:auto 0 0;margin:0 auto;width:100%;max-width:100%;max-height:calc(100dvh - 12px);padding-block-end:calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}}
+@media(forced-colors:active){.palma-attention-count{background:Canvas;color:CanvasText;border-color:CanvasText;forced-color-adjust:none}.palma-attention-dialog{border-color:CanvasText}}

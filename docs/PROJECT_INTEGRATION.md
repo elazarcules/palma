@@ -35,3 +35,12 @@ See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md)
 
 ## Proposed personal-first collaboration track (2026-12-21)
 [Welcome, People & Messages](WELCOME_PEOPLE_MESSAGES.md) proposes verified low-friction signup, profiles, consensual connections, scoped DM, guarded canonical legal-object references and expressive messaging. Architecture only; no runtime or release status changes. Reconcile WPM IDs with private register before approval.
+
+## Proposed worktime and billing track (2026-12-22)
+[Palma Time](PALMA_TIME_WORK_AND_BILLING.md) defines PT-01–20: distinct attendance, professional activity and billing ledgers; shared clock, reviewable capture, quiet reminders, rate versions and approval; standalone companion with the same canonical timer and identity. Integrate with Calendar Core without modifying binding deadlines. Research and staged acceptance plan only; private register reconciliation required.
+
+## CX-12 conformance review (2026-12-22)
+[Attention & shell conformance](ATTENTION_SHELL_CONFORMANCE.md) records public-plan contradictions, scope boundaries, UX and test evidence for mobile settings, attention, DM and intake. Full private register and native/connected conformance remain open.
+
+## Proposed Matter Blueprint / Fields / Refresh tracks (2026-12-22)
+[Matter Blueprint](MATTER_BLUEPRINT.md), [Palma Fields](ADVANCED_FIELDS.md), [Refresh Engine](REFRESH_ENGINE.md) document scoped configurable intake, component registry, and non-destructive refresh. Architecture proposal only; public register reconciled by links, private register and runtime pending. Avoid overlapping PT-B, DX-03a and current Pull PR #78; independent CI and approvals required.

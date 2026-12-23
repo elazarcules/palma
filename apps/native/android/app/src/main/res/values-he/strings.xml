@@ -22,4 +22,7 @@
 <string name="capture_reported">התקבל דיווח צילום מסך</string>
 <string name="capture_report_message">Android דיווח על צילום. לא ניתן לזהות כל צילום. אפשר לייצא קבלת בדיקה עם מטא־דאטה במקום להעתיק תוכן.</string>
 <string name="capture_export">שיתוף קבלת בדיקה</string>
+<string name="capture_queue_pending">שומר דיווח בדיקה מקומי…</string>
+<string name="capture_queue_count">דיווחי בדיקה מקומיים הממתינים לקליטה: %1$d. לא נשלחו לשרת.</string>
+<string name="capture_queue_failed">לא ניתן לשמור או לקרוא דיווח בדיקה. אין אישור קליטה.</string>
 </resources>
