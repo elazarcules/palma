@@ -622,7 +622,7 @@ try{
  assert.equal(await finance.locator(".pf-value").count(),4);
  assert.deepEqual(await finance.locator(".pf-value").allTextContents(),["—","—","—","—"]);
  await finance.getByRole("button",{name:"הכנסות וגבייה",exact:true}).click();
- await finance.locator(".pf-row").filter({has:finance.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"}).click();
+ await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"}).click();
  await finance.getByRole("heading",{name:"תצוגת אשף — הכנת חשבונית",exact:true}).waitFor();
  assert.equal(await finance.locator("input,form").count(),0);
  await finance.getByRole("button",{name:"סגירת המחשה"}).click();
