@@ -49,4 +49,19 @@ try{
   await p.locator("#attention-messages").click();assert.ok(await p.locator("#attention-dialog .palma-attention-read-state.palma-semantic").count()>0);await p.keyboard.press("Escape");
   await p.emulateMedia({forcedColors:"active"});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);await p.close();
  }
+ // Motion-enabled regression: one DOM surface, reversible local transition and no stale disclosure.
+ const p=await browser.newPage({viewport:{width:390,height:900},colorScheme:"light",reducedMotion:"no-preference"});
+ const errors=[];p.on("pageerror",e=>errors.push(e.message));await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();
+ const focus=p.locator(".palma-fluid-focus"),toggle=focus.locator("#fluid-focus-toggle"),detail=focus.locator("#fluid-focus-context");
+ const closed=(await focus.boundingBox()).height;
+ await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+ await p.waitForFunction(()=>document.querySelector("#fluid-focus-context").getAnimations().some(a=>a.playState==="running"));
+ await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"false");assert.ok(await detail.evaluate(e=>e.inert));
+ await p.waitForFunction(()=>document.querySelector("#fluid-focus-context").getAnimations().length===0);
+ assert.ok(Math.abs((await focus.boundingBox()).height-closed)<2);
+ await toggle.click();await p.emulateMedia({reducedMotion:"reduce"});
+ await p.waitForFunction(()=>document.querySelector("#fluid-focus-context").getAnimations().length===0);
+ assert.ok((await focus.boundingBox()).height>closed+35);assert.equal(await detail.evaluate(e=>e.inert),false);
+ await p.locator('#mobile-nav [data-page="inbox"]').click();assert.equal(await detail.count(),0);
+ assert.deepEqual(errors,[]);await p.close();
 }finally{await browser.close();}
