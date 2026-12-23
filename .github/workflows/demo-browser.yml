@@ -9,14 +9,7 @@ on:
       - 'scripts/build-demo.mjs'
       - '.github/workflows/demo-browser.yml'
   push:
-    branches: [main]
-    paths:
-      - 'apps/demo/**'
-      - 'apps/connected/**'
-      - 'packages/omnisurface/**'
-      - 'packages/design-system/**'
-      - 'scripts/build-demo.mjs'
-      - '.github/workflows/demo-browser.yml'
+    branches: [main, testing]
 permissions:
   contents: read
 jobs:
