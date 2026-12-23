@@ -14,6 +14,18 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      - name: Validate unique migration versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import defaultdict
+          versions = defaultdict(list)
+          for path in sorted(Path("supabase/migrations").glob("*.sql")):
+              versions[path.name.split("_", 1)[0]].append(path.name)
+          collisions = {v: files for v, files in versions.items() if len(files) > 1}
+          if collisions:
+              raise SystemExit(f"Duplicate migration versions: {collisions}")
+          PY
       - name: Start disposable local stack
         run: supabase start
       - name: Reapply migrations

@@ -12,11 +12,12 @@ try{
  const page=await browser.newPage({viewport:{width:1100,height:800}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",async route=>{
   const path=new URL(route.request().url()).pathname;
-  const files={"/connected-fixture":"apps/connected/index.html","/app.mjs":"apps/connected/app.mjs","/capture.mjs":"apps/connected/capture.mjs","/calendar.mjs":"apps/connected/calendar.mjs","/capture.css":"apps/connected/capture.css","/evidence-reader.mjs":"apps/connected/evidence-reader.mjs","/evidence-reader.css":"apps/connected/evidence-reader.css","/packages/design-system/attention-policy.mjs":"packages/design-system/attention-policy.mjs","/packages/design-system/cascade.mjs":"packages/design-system/cascade.mjs"};
+  const files={"/connected-fixture":"apps/connected/index.html","/app.mjs":"apps/connected/app.mjs","/capture.mjs":"apps/connected/capture.mjs","/time-live-view.mjs":"apps/connected/time-live-view.mjs","/packages/design-system/time-live.mjs":"packages/design-system/time-live.mjs","/packages/design-system/worktime.mjs":"packages/design-system/worktime.mjs","/calendar.mjs":"apps/connected/calendar.mjs","/capture.css":"apps/connected/capture.css","/evidence-reader.mjs":"apps/connected/evidence-reader.mjs","/evidence-reader.css":"apps/connected/evidence-reader.css","/packages/design-system/attention-policy.mjs":"packages/design-system/attention-policy.mjs","/packages/design-system/cascade.mjs":"packages/design-system/cascade.mjs"};
   if(files[path])return route.fulfill({contentType:path.endsWith(".mjs")?"text/javascript":path.endsWith(".css")?"text/css":"text/html",body:await readFile(files[path],"utf8")});
   if(!path.startsWith("/api/"))return route.continue();
   const p=route.request().postDataJSON();const reply=(data,status=200)=>route.fulfill({status,contentType:"application/json",body:JSON.stringify(data)});
   if(path==="/api/login")return reply({actor});
+  if(path==="/api/time-snapshot")return reply({state:"idle",revision:0,server_now:new Date().toISOString()});
   if(path==="/api/workspaces"){workspaceReads++;return reply([{id:w,name:"ראשי"},{id:other,name:"נוסף"}]);}
   if(path==="/api/workspace-core")return reply({workspace:{id:p.workspace},matters:[{id:m,title:p.workspace===w?"תיק ראשי":"תיק נוסף"}],resources:[{id:doc,matter_id:m,kind:"document",title:"מסמך דמה",status:"open"}]});
   if(path==="/api/calendar-list")return reply({items:[],truncated:false,coverage:"own_workspace_calendar_only"});

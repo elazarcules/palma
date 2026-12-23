@@ -53,3 +53,5 @@ jobs:
           node apps/demo/welcome.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
           node apps/connected/capture.browser.test.mjs
+          node --test packages/design-system/time-live.test.mjs
+          node apps/connected/time-live.browser.test.mjs
