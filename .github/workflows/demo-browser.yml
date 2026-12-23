@@ -51,6 +51,8 @@ jobs:
           node --test packages/design-system/attention.test.mjs
           node apps/demo/attention.browser.test.mjs
           node apps/demo/welcome.browser.test.mjs
+          node --test apps/demo/sheilta-core.test.mjs packages/language/runtime.test.mjs
+          node apps/demo/sheilta.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
           node apps/connected/capture.browser.test.mjs
           node --test packages/design-system/time-live.test.mjs
