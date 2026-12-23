@@ -2,6 +2,9 @@
 
 Baseline reviewed: 2026-12-20, `0c8307352d9c58db6a88780ae118c3baf9be8a90`. This is a documentation snapshot, not a new application release or certification.
 
+## Current implementation planning overlay (2026-12-23)
+[Integrated implementation roadmap](INTEGRATED_IMPLEMENTATION_ROADMAP.md) adopts the reviewed engineering priorities and stage gates without retiring existing capability tracks. Read it alongside this evidence map and existing security/release constraints. Individual private requirements and pending owner decisions require reconciliation; no production or runtime status changes are implied.
+
 ## Separate the tracks
 - Product requirements: versioned planning, with stable capability and acceptance IDs.
 - Static demo: synthetic, browser-memory-only preview; no production accounts or data.
