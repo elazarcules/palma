@@ -1,0 +1,47 @@
+// F1 placement prototype only. No financial records, network, storage or mutations.
+export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={}){
+ const doc=host.ownerDocument;
+ const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+ const tabs=[["overview","סקירה"],["income","הכנסות וגבייה"],["expenses","הוצאות"],["period","דוחות ותקופות"]];
+ const root=el("section",undefined,"pf-preview");root.setAttribute("aria-label","Palma Finance — תצוגת דוגמה");
+ let current=tabs.some(([id])=>id===initial)?initial:"overview",composer=null;
+ const button=(label,fn,cls="quiet")=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",()=>{if(allowed()&&root.isConnected)fn();});return b;};
+ function card(title,description){const s=el("section",undefined,"pf-card");s.append(el("h2",title));if(description)s.append(el("p",description,"muted"));return s;}
+ function pair(parent,title,description,action){const r=el("div",undefined,"pf-row"),body=el("div");body.append(el("h3",title),el("p",description,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
+ function go(id){current=id;composer=null;render(true);}
+ const future=(label="טרם זמין")=>el("span",label,"pf-future");
+ function render(focus=false){
+  root.replaceChildren();if(!allowed())return;
+  const notice=el("p","תצוגת דוגמה בלבד · מיקומים וכיתובים להמחשה. אין נתונים כספיים, חיובים או חיבור לספק.","pf-notice");root.append(notice);
+  const nav=el("nav",undefined,"pf-nav");nav.setAttribute("aria-label","ניווט כספים");
+  for(const [id,label] of tabs){const b=button(label,()=>go(id));if(id===current)b.setAttribute("aria-current","page");nav.append(b);}root.append(nav);
+  const body=el("div",undefined,"pf-body");root.append(body);
+  if(current==="overview"){
+   const metrics=el("section",undefined,"pf-metrics");metrics.setAttribute("aria-label","מדדים פיננסיים — מקום שמור");
+   for(const [label,sub] of [["נגבה החודש","תקבולים שהתאמתם אומתה"],["יתרת חובות","לאחר שיוך תקבולים וזיכויים"],["עבודה שטרם חויבה","רק עבודה שאושרה לחיוב"],["הוצאות החודש","הוצאות שטרם סווגו בנפרד"]]){
+    const item=el("div",undefined,"pf-metric");item.append(el("h2",label),el("strong","—","pf-value"),el("p",sub,"muted"));metrics.append(item);
+   }body.append(metrics);
+   const q=card("דורש טיפול","כאן יופיעו פריטים שבאמת מחייבים תשומת לב.");
+   pair(q,"חיובים שממתינים לסקירה","שעות, שכר טרחה והוצאות",button("לסקירת הכנסות",()=>go("income")));
+   pair(q,"הוצאות לסיווג","מקורות שנקלטו דרך Palma Connect",button("לסקירת הוצאות",()=>go("expenses")));
+   pair(q,"תקבולים להתאמה","שיוך תשלום לחשבונית",button("לגבייה",()=>go("income")));
+   pair(q,"סגירת תקופה","מסמכים והתאמות לרואה החשבון",button("לסקירת תקופה",()=>go("period")));body.append(q);
+  }else if(current==="income"){
+   const actions=card("מה תרצה לעשות?","הצגת מיקום אשף המסמכים העתידי. הבחירה פותחת המחשה בלבד.");
+   const intents=[["בקשת תשלום","דרישת תשלום או שכר טרחה"],["הכנת חשבונית","חיובים שאושרו"],["תיעוד תקבול","רישום תשלום שהתקבל"],["הצעת שכר טרחה","הסכם או הצעה ללקוח"],["תיקון מסמך","זיכוי או תיקון בהתאם לכללים"]];
+   for(const [title,desc] of intents)pair(actions,title,desc,button("המחשה",()=>{composer=title;render(true);},"quiet"));
+   if(composer){const p=card("תצוגת אשף — "+composer,"מקום שמור · לא ניתן להזין נתונים או להפיק מסמך.");for(const [t,d] of [["לקוח ותיק","טרם שויך"],["ישות מנפיקה","טרם הוגדרה"],["סכום ומטבע","—"],["מסמך מקור ואישור","טרם זמינים"]])pair(p,t,d);p.append(button("סגירת המחשה",()=>{composer=null;render(true);}));body.append(p);}
+   body.append(actions);const q=card("חיובים וגבייה","מקום שמור לרשומות המקושרות לתיקים ולהסכמי שכר טרחה.");for(const [t,d] of [["חיובים לאישור","מגיעים מ־Palma Time והוצאות"],["מסמכים","תצוגת חשבוניות, קבלות וזיכויים"],["חובות והתאמות","תקבולים חלקיים, שיוכים ומחלוקות"]])pair(q,t,d,future());body.append(q);
+  }else if(current==="expenses"){
+   const p=card("קליטת הוצאה","מקום שמור לשיתוף מסמך דרך Palma Connect. הסריקה והקליטה אינן פעילות כאן.");
+   pair(p,"מסמך מקור","צילום, PDF או דואר אלקטרוני",future());
+   for(const [t,d] of [["ספק ותאריך","שדות שיחולצו ממסמך המקור"],["סכום, מטבע ומע״מ","ערכים ייבדקו לפני אישור"],["סיווג ושיוך","הוצאת משרד או הוצאה עבור לקוח"],["אישור","סקירה לפני רישום או החזר"]])pair(p,t,d);body.append(p,card("הוצאות לסקירה","אין רשומות בדוגמה זו. כאן תופיע רשימת המסמכים שנקלטו."));
+  }else{
+   const p=card("סקירת תקופה","מקום שמור לתהליכי התאמה, דיווח והעברת חומרים לרואה החשבון.");
+   for(const [t,d] of [["דוחות רווחיות","מבוססים על חיובים, עבודה והוצאות שאושרו"],["התאמות ותזרים","מידע מאומת ממקורות מורשים"],["העברה לרואה החשבון","מסמכי מקור, דוחות וייצוא מורשה"],["סגירת תקופה","בקרת פריטים פתוחים ואישור"]])pair(p,t,d,future());
+   body.append(p,card("נאמנויות ופיקדונות","יכולת נפרדת שתוצג רק לאחר הגדרה ובדיקת הרשאות. אינה פעילה בדוגמה."));
+  }
+  if(focus){const target=composer&&current==="income"?body.querySelector("h2"):nav.querySelector('[aria-current="page"]');if(target){if(target.tagName==="H2")target.tabIndex=-1;target.focus({preventScroll:true});}}
+ }
+ host.append(root);render();return root;
+}
