@@ -52,6 +52,14 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calendar-core.sql
       - name: Run opt-in availability SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calendar-availability.sql
+      - name: Run professional audit SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/professional-audit.sql
+      - name: Run audit explorer and capture policy SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/audit-explorer-policy.sql
+      - name: Run native audit intake SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/native-audit-intake.sql
+      - name: Run claim evidence review SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/claim-evidence-review.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -63,6 +71,10 @@ jobs:
         run: node tests/deadlines-http.mjs
       - name: Run concurrent calendar HTTP smoke
         run: node tests/calendar-http.mjs
+      - name: Run Palma Time privilege and revocation assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/time-ledger.sql
+      - name: Run concurrent Palma Time HTTP smoke
+        run: node tests/time-http.mjs
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup

@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createWorktime,worktimeLabel} from "./worktime.mjs";
+test("attendance and professional timer independent, scope guarded, raw duration preserved",()=>{
+ let t=Date.parse("2026-12-22T21:59:00Z");const m=createWorktime({now:()=>t});
+ m.startDay("personal");m.startActivity("personal","m1","Synthetic matter");
+ t+=60000;m.pauseDay("personal");t+=30000;
+ assert.equal(m.snapshot("personal").attendance.ms,60000);
+ assert.equal(m.snapshot("personal").activity.ms,90000);
+ assert.equal(m.snapshot("firm").otherActivity,true);
+ assert.equal(m.snapshot("firm").activity,null);
+ assert.throws(()=>m.startActivity("firm","m2","Other"));
+ assert.throws(()=>m.stopActivity("firm"));
+ m.finishDay("personal");assert.equal(m.snapshot("personal").activity.state,"running");
+ m.pauseActivity("personal");t+=60000;assert.equal(m.snapshot("personal").activity.ms,90000);
+ m.resumeActivity("personal");t+=30000;const e=m.stopActivity("personal");
+ assert.equal(e.ms,120000);assert.equal(e.rawMs,120000);assert.equal(e.date,"2026-12-22");assert.equal(e.status,"draft");
+ m.review("personal",e.id,{matter:"m1",label:"Synthetic matter",minutes:3});
+ assert.equal(m.snapshot("personal").entries[0].ms,180000);assert.equal(m.snapshot("personal").entries[0].rawMs,120000);
+ assert.throws(()=>m.review("personal",e.id,{matter:null,label:"x"}));
+ assert.throws(()=>m.manual("firm",0));assert.throws(()=>m.manual("firm",1441));
+ const f=m.manual("firm",25);assert.equal(f.date,"2026-12-23");assert.equal(f.ms,1500000);
+ assert.equal(m.snapshot("personal").entries.length,1);assert.equal(m.snapshot("firm").entries.length,1);
+ m.startActivity("firm");m.reset("personal");assert.equal(m.snapshot("personal").otherActivity,true);
+ m.reset("firm");assert.equal(m.snapshot("firm").activity,null);assert.equal(m.snapshot("firm").entries.length,0);
+ assert.equal(worktimeLabel(3661000),"01:01:01");
+});
+test("zero duration does not create a record; clock regression fails closed",()=>{
+ let t=1000000000;const m=createWorktime({now:()=>t});
+ m.startActivity("personal");assert.equal(m.stopActivity("personal"),null);
+ m.startDay("personal");t--;assert.throws(()=>m.snapshot("personal"),/Clock unavailable/);
+});

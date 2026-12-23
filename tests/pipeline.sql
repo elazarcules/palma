@@ -55,6 +55,8 @@ set local role authenticated;
 insert into pf values('job',public.palma_request_comparison((select v::uuid from pf where k='v1'),(select v::uuid from pf where k='v2'))::text);
 do $$ begin
  if public.palma_get_extraction((select v::uuid from pf where k='v1')) is null then raise exception 'extraction not visible'; end if;
+ if jsonb_array_length(public.palma_document_evidence((select v::uuid from pf where k='w'),(select v::uuid from pf where k='v1'))->'digests')<>3 then raise exception 'evidence digests missing';end if;
+ if not exists(select 1 from jsonb_array_elements(public.palma_document_evidence((select v::uuid from pf where k='w'),(select v::uuid from pf where k='v1'))->'events') e where e->>'kind'='extraction.published' and e->>'artifact_sha256'=repeat('1',64)) then raise exception 'extraction provenance missing';end if;
  if public.palma_request_comparison((select v::uuid from pf where k='v1'),(select v::uuid from pf where k='v2'))::text<>(select v from pf where k='job') then raise exception 'duplicate request'; end if;
  begin
   perform public.palma_claim_comparison();
@@ -68,6 +70,7 @@ do $$ begin
   perform public.palma_get_extraction((select v::uuid from pf where k='v1'));
   raise exception 'outsider extraction leak';
  exception when insufficient_privilege then null; end;
+ begin perform public.palma_document_evidence((select v::uuid from pf where k='w'),(select v::uuid from pf where k='v1'));raise exception 'outsider evidence leak';exception when insufficient_privilege then null;end;
  begin
   perform public.palma_get_comparison((select v::uuid from pf where k='job'));
   raise exception 'outsider job leak';

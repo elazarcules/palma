@@ -30,6 +30,42 @@ try{
  const task=await call("/api/create-task",{workspace:w,matter:matter.data,title:"סקירת חוזה"},a.cookie);assert.equal(task.status,200);
  const view=await call("/api/workspace",{workspace:w},a.cookie);assert.equal(view.status,200);assert.equal(view.data.matters.length,1);assert.equal(view.data.resources.length,1);
  assert.equal((await call("/api/workspace",{workspace:w},b.cookie)).status,403);
+ const summaryArgs={workspace:w,matter:matter.data,confirmed:true};
+ assert.equal((await call("/api/matter-summary",{...summaryArgs,confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/matter-summary",summaryArgs,b.cookie)).status,403);
+ const summary=await call("/api/matter-summary",summaryArgs,a.cookie);
+ assert.equal(summary.status,200);assert.equal(summary.data.matter.id,matter.data);assert.equal(summary.data.resources.length,1);assert.ok(summary.data.receipt);
+ assert.equal(createHash("sha256").update(summary.data.export_text,"utf8").digest("hex"),summary.data.sha256);
+ assert.equal(JSON.parse(summary.data.export_text).receipt,summary.data.receipt);
+ assert.equal((await call("/api/case-activity",{workspace:w,matter:matter.data},b.cookie)).status,403);
+ const audit=await call("/api/professional-events",{workspace:w,matter:matter.data},a.cookie);
+ assert.equal(audit.status,200);assert.ok(audit.data.some(x=>x.id===summary.data.receipt&&x.kind==="matter.summary.generated"));
+ assert.equal((await call("/api/professional-events",{workspace:w,matter:matter.data},b.cookie)).status,403);
+ // Audit Explorer HTTP boundary and default office capture policy.
+ const explorerArgs={workspace:w,matter:matter.data,category:"export"};
+ const xp=await call("/api/audit-explorer",explorerArgs,a.cookie);
+ assert.equal(xp.status,200);assert.equal(xp.data.items.length,1);assert.equal(xp.data.items[0].content_sha256,summary.data.sha256);
+ assert.equal(xp.data.next,null);
+ assert.equal((await call("/api/audit-explorer",explorerArgs,b.cookie)).status,403);
+ assert.equal((await call("/api/audit-explorer",{...explorerArgs,category:"invalid"},a.cookie)).status,400);
+ assert.equal((await call("/api/audit-explorer",{...explorerArgs,before:{at:"invalid",id:"core:1"}},a.cookie)).status,400);
+ const policy=await call("/api/capture-policy",{workspace:w},a.cookie);
+ assert.equal(policy.status,200);assert.equal(policy.data.allow_exception,false);assert.equal(policy.data.os_state,"unknown");
+ assert.equal((await call("/api/capture-policy",{workspace:w},b.cookie)).status,403);
+ assert.equal((await call("/api/request-capture-exception",{workspace:w,acknowledged:false},a.cookie)).status,400);
+ assert.equal((await call("/api/request-capture-exception",{workspace:w,acknowledged:true},a.cookie)).status,403);
+ assert.equal((await call("/api/confirm-capture-exception",{workspace:w,exception:randomUUID(),confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/revoke-capture-exception",{workspace:w},a.cookie)).data,0);
+ // Authenticated native metadata intake; no real OS event or network-enabled native app.
+ const report={workspace:w,matter:null,request:randomUUID(),source:"android_callback_report",reportedAt:new Date(Date.now()-60000).toISOString()};
+ const nativeReceipt=await call("/api/native-capture-report",report,a.cookie);
+ assert.equal(nativeReceipt.status,200);assert.equal(nativeReceipt.data.assurance,"client_report_only");assert.equal(nativeReceipt.data.matter,null);
+ assert.deepEqual((await call("/api/native-capture-report",report,a.cookie)).data,nativeReceipt.data);
+ assert.equal((await call("/api/native-capture-report",{...report,matter:matter.data},a.cookie)).status,400);
+ assert.equal((await call("/api/native-capture-report",{...report,source:"server"},a.cookie)).status,400);
+ assert.equal((await call("/api/native-capture-report",report,b.cookie)).status,403);
+ assert.equal((await call("/api/unassigned-capture-reports",{workspace:w},a.cookie)).data.length,1);
+ assert.equal((await call("/api/unassigned-capture-reports",{workspace:w},b.cookie)).status,403);
  const [core,versions]=await Promise.all([call("/api/workspace-core",{workspace:w},a.cookie),call("/api/workspace-versions",{workspace:w},a.cookie)]);
  assert.equal(core.status,200);assert.equal(versions.status,200);
  assert.equal(core.data.workspace.id,w);assert.deepEqual(core.data.matters,view.data.matters);assert.deepEqual(core.data.resources,view.data.resources);
@@ -63,6 +99,7 @@ try{
  assert.equal(history.status,200);assert.equal(history.data.length,3);
  assert.equal((await call("/api/task-history",{workspace:w},b.cookie)).status,403);
  assert.equal((await call("/api/task-action",{...complete,revision:-1},a.cookie)).status,400);
+ const activity=await call("/api/case-activity",{workspace:w,matter:matter.data},a.cookie);assert.equal(activity.status,200);for(const kind of ["task.completed","task.completion_undone","task.completion_redone","matter.summary.generated"])assert.ok(activity.data.some(x=>x.kind===kind),kind);
  // Real Storage HTTP round trip, deliberately WITHOUT scan attestation.
  const doc=await call("/api/create-document",{workspace:w,matter:matter.data,title:"Synthetic file"},a.cookie);
  assert.equal(doc.status,200);
@@ -184,7 +221,7 @@ try{
  async function trusted(name,p){const r=await fetch("http://127.0.0.1:54321/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:admin,Authorization:"Bearer "+admin,"Content-Type":"application/json"},body:JSON.stringify(p)});assert.equal(r.ok,true,name);return r.json();}
  async function attest(version,digests){
   assert.equal(await trusted("palma_record_scan_v2",{p_version:version,p_clean:true,p_sha256:digests["sha-256"],p_sha512:digests["sha-512"],p_sha3_512:digests["sha3-512"],p_bytes:file.length,p_mime:"application/pdf"}),true);
-  assert.equal(await trusted("palma_publish_extraction",{p_version:version,p_payload:{schema:"palma.extraction.v2",integrity:{...manifest,digests},source_sha256:digests["sha-256"],source_bytes:file.length,mime:"application/pdf",requires_review:true,blocks:[]},p_artifact_sha256:"1".repeat(64)}),true);
+  assert.equal(await trusted("palma_publish_extraction",{p_version:version,p_payload:{schema:"palma.extraction.v2",integrity:{...manifest,digests},source_sha256:digests["sha-256"],source_bytes:file.length,mime:"application/pdf",requires_review:true,blocks:[{page:1,method:"synthetic_fixture",text:"30 ימים"}]},p_artifact_sha256:"1".repeat(64)}),true);
  }
  await attest(v,hashes);
  const preview=await call("/api/preview-original-export",exportSpec,a.cookie);
@@ -204,6 +241,37 @@ try{
  await attest(cv,{...hashes,"sha-256":"0".repeat(64)});
  assert.equal((await original({workspace:w,version:cv,confirmed:true})).status,502);
  console.log("Original export HTTP: exact bytes, explicit confirmation, scope, quarantine, no-store and digest mismatch verified.");
+ // Latest filed version; synthetic claim fixture, not actual extraction or legal advice.
+ await attest(fv,hashes);
+ const rc={workspace:w,version:fv,request:randomUUID(),claims:[{text:"תקופת הודעה 30 ימים",block:1,quote:"30 ימים"}]};
+ assert.equal((await call("/api/create-review",rc,b.cookie)).status,403);
+ const cr=await call("/api/create-review",rc,a.cookie);assert.equal(cr.status,200);
+ assert.equal((await call("/api/create-review",rc,a.cookie)).data,cr.data);
+ const rq={workspace:w,revision:cr.data};
+ const inbox=await call("/api/review-inbox",{workspace:w},a.cookie);assert.equal(inbox.status,200);assert.ok(inbox.data.items.some(x=>x.id===cr.data&&x.status==="pending"&&!Object.hasOwn(x,"claims")));
+ assert.equal((await call("/api/review-inbox",{workspace:w},b.cookie)).status,403);
+ assert.equal((await call("/api/review-inbox",{workspace:w,before:{at:"not-a-date",id:randomUUID()}},a.cookie)).status,400);
+ assert.equal((await call("/api/get-review",rq,b.cookie)).status,403);
+ const rv=await call("/api/get-review",rq,a.cookie);assert.equal(rv.status,200);assert.equal(rv.data.origin,"manual_candidate");
+ assert.equal("anchor" in rv.data.claims[0],false);
+ const readerArgs={workspace:w,version:fv,mode:"scan",block:1,offset:1};
+ const readerIndex=await call("/api/evidence-reader",readerArgs,a.cookie);
+ assert.equal(readerIndex.status,200);assert.equal(readerIndex.data.items.length,1);assert.equal("text" in readerIndex.data.items[0],false);
+ const readerText=await call("/api/evidence-reader",{...readerArgs,mode:"read",offset:4},a.cookie);
+ assert.equal(readerText.status,200);assert.equal(readerText.data.text,"ימים");assert.equal(readerText.data.assurance,"extracted_text_not_original");
+ assert.equal((await call("/api/evidence-reader",{...readerArgs,mode:"read"},b.cookie)).status,403);
+ assert.equal((await call("/api/evidence-reader",{...readerArgs,mode:"invalid"},a.cookie)).status,400);
+ const rd={...rq,claim:1,seq:0,decision:"accept",digest:rv.data.artifact_sha256};
+ assert.equal((await call("/api/review-decision",rd,a.cookie)).status,400);
+ assert.equal((await call("/api/review-anchor",{...rq,claim:1},b.cookie)).status,403);
+ const ra=await call("/api/review-anchor",{...rq,claim:1},a.cookie);assert.equal(ra.status,200);assert.equal(ra.data.anchor.quote,"30 ימים");
+ assert.equal((await call("/api/review-decision",rd,a.cookie)).status,200);
+ assert.equal((await call("/api/review-decision",rd,a.cookie)).status,400);
+ assert.equal((await call("/api/complete-review",{...rq,digest:rd.digest,confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/complete-review",{...rq,digest:rd.digest,confirmed:true},a.cookie)).status,200);
+ assert.equal((await call("/api/get-review",rq,a.cookie)).data.approval_current,true);
+ assert.ok(!(await call("/api/review-inbox",{workspace:w},a.cookie)).data.items.some(x=>x.id===cr.data));
+ console.log("Claim review HTTP: source request gate, scope, immutable revision, explicit internal approval.");
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/workspaces",{},a.cookie)).status,401);
  assert.equal((await call("/api/workspaces",{},b.cookie)).status,200);

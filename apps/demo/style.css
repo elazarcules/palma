@@ -289,6 +289,8 @@ html:has(#focus-review[open]){overflow:hidden}
  #desktop-nav .nav-button[aria-current=page],#mobile-nav .nav-button[aria-current=page]{color:CanvasText}
 }
 
+.capture-notice{border:1px solid var(--line);background:var(--paper);border-radius:var(--palma-radius);padding:12px;margin-block:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.capture-notice[hidden]{display:none}.capture-notice h3,.capture-notice p{flex-basis:100%;margin:0}.capture-notice button{max-inline-size:100%}
+
 /* DX-02b — explicit desktop-only navigation density; no automatic mode changes. */
 .desktop-view-controls{display:contents}
 @media(min-width:701px){
@@ -312,6 +314,86 @@ html:has(#focus-review[open]){overflow:hidden}
 /* Never show the desktop-only control during the mobile media-query transition. */
 @media(max-width:700px){#rail-view{display:none}}
 #rail-view[hidden]{display:none}
+
+/* PT-A, shared Palma tokens, no persistent animation or extra mobile tab. */
+.pt-shell{display:grid;gap:12px;max-width:680px;margin-inline:auto;min-width:0}
+.pt-head,.pt-card{background:var(--paper);border:1px solid var(--hairline);border-radius:var(--palma-card-radius);padding:16px;display:grid;gap:10px;min-width:0}
+.pt-head h2,.pt-card h3,.pt-card p,.pt-head p{margin:0}
+.pt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pt-tabs button[aria-current=page]{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+.pt-shell button,.pt-shell input,.pt-shell select{min-height:48px;max-width:100%;min-width:0}
+.pt-shell select,.pt-shell input{width:100%;border:1px solid var(--field);background:var(--paper);color:var(--ink);border-radius:var(--palma-radius);padding:8px;font:inherit}
+.pt-clock{font-size:clamp(1.8rem,7vw,2.6rem);font-variant-numeric:tabular-nums;text-align:center}
+.pt-entry{display:grid;gap:8px;padding-block:12px;border-block-start:1px solid var(--hairline);overflow-wrap:anywhere}
+.pt-stat{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* MOT-12: document-top pull on touch screens; no competing native reload. */
+@media(max-width:700px) and (pointer:coarse){html,body{overscroll-behavior-y:contain}}
+.palma-pull-preview{position:fixed;z-index:40;inset-inline:0;inset-block-start:8px;margin-inline:auto;width:max-content;max-width:calc(100% - 24px);border:1px solid var(--field);background:var(--elevated);border-radius:18px;padding:8px 14px;pointer-events:none;display:grid;gap:4px;justify-items:center;box-shadow:var(--shadow);text-align:center;transform:translateY(var(--pull-offset,0px))}
+.palma-pull-preview strong{font-size:14px;line-height:1.3}
+.palma-pull-preview small{font-size:12px;color:var(--muted)}
+.palma-pull-stops{display:flex;gap:5px;direction:ltr}
+.palma-pull-stops span{width:18px;height:3px;border-radius:3px;background:var(--field)}
+.palma-pull-stops span[data-active=true]{background:var(--accent)}
+.palma-pull-preview[data-stage="3"] strong{color:var(--muted)}
+:root[data-motion=reduce] .palma-pull-preview{transform:none}
+@media(prefers-reduced-motion:reduce){.palma-pull-preview{transform:none}}
+.palma-demo-note{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.palma-demo-note>span{min-width:0}
+.palma-demo-note button{flex:none;min-width:48px;min-height:48px;padding:4px;display:grid;place-items:center}
+.palma-demo-note svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* CX-12 attention header: stable 48px targets, no duplicate bottom destination. */
+@media(max-width:700px){
+ :root[data-protection=normal] #settings-toggle{display:none}
+ .compact-header .header-actions{gap:0}
+ .compact-header .palma-attention-control{flex:0 0 48px}
+ .dock-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:701px){
+ .compact-header{grid-template-columns:minmax(120px,1fr) minmax(0,2.6fr) auto}
+}
+@media(min-width:701px) and (max-width:1000px){
+ .compact-header{grid-template-columns:minmax(118px,1fr) minmax(0,2fr) auto}
+ .desktop-view-controls{gap:0}
+}
+
+/* CX-13: no fixed bottom confirmation card for completed reversible actions.
+   Only pending Grace (or failure feedback) uses recovery surface. */
+#rewind-quick[hidden],#refresh-current[hidden]{display:none!important}
+#rewind-quick{flex:0 0 48px;width:48px;height:48px;min-height:48px;display:grid;place-items:center;padding:0;color:var(--accent)}
+#rewind-quick svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.palma-demo-note{border-bottom:0;padding:0;margin-block-end:6px;gap:4px;font-size:12px;line-height:1.4;min-height:20px}
+.palma-demo-note>span{flex:1;min-width:0}
+.palma-shelf-heading{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.palma-shelf-heading h2{margin:0}
+.palma-shelf-heading button{font-size:12px;padding-inline:5px;min-height:48px}
+@media(max-width:700px){
+ #refresh-current{display:none}
+ .palma-demo-note{min-height:20px;margin-block-end:6px}
+ .workspace-layout{padding-block-start:8px}
+}
+@media(forced-colors:active){#rewind-quick{color:ButtonText}}
+
+/* MOT-PULL-02: icon-first indicator, no explanatory card following the finger. */
+.palma-pull-preview{display:flex;align-items:center;justify-content:center;gap:7px;padding:5px 10px;border-radius:24px;min-height:40px;box-shadow:none}
+.palma-pull-preview[hidden]{display:none}
+.palma-pull-preview strong{font-size:12px;font-weight:600;line-height:1.2}
+.palma-pull-preview[data-stage="0"] strong{color:var(--muted)}
+.palma-pull-preview[data-stage="3"] strong{color:var(--ink)}
+.palma-pull-symbol{width:28px;height:28px;flex:none;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.palma-pull-track{stroke:var(--field)}
+.palma-pull-progress{stroke:var(--accent);transform:rotate(-90deg);transform-origin:center}
+.palma-pull-icon{stroke:var(--ink)}
+.palma-pull-preview[data-stage="0"] .palma-pull-icon{stroke:var(--muted)}
+.palma-rewind-menu{display:grid;gap:4px}
+.palma-rewind-menu button{min-height:48px;text-align:start}
+.palma-shelf-secondary{display:flex;flex-wrap:wrap;gap:4px;border-block-start:1px solid var(--line)}
+.palma-shelf-secondary button{flex:1;font-size:12px;min-height:48px}
+#rewind-quick{position:relative;touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+#rewind-quick::after{content:"";position:absolute;inset-inline-end:4px;inset-block-end:6px;width:4px;height:4px;border-radius:50%;background:currentColor}
+#rewind-quick[data-hold="armed"]{background:var(--soft)}
+@media(forced-colors:active){.palma-pull-progress{stroke:Highlight}.palma-pull-icon{stroke:CanvasText}}
 
 /* DX-03a: contextual matter workspace, disclosure not a persistent third rail. */
 .matter-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-block-end:12px}
