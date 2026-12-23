@@ -190,7 +190,7 @@ function openPage(p,m=null,c=null){
  render();
  $("main").focus({preventScroll:true});
  window.scrollTo({top:0,left:0,behavior:"instant"});
- if(changed&&(safe()||p==="settings"))reveal($("content"));
+ if(changed&&(safe()||p==="settings")){const focus=p==="today"&&safe()?$("content").querySelector(".palma-fluid-focus"):null;if(focus)motionEnter(focus,"surface");else reveal($("content"));}
 }
 function section(root,title,action){let h=el("div",undefined,"section-title palma-template-header");h.append(el("h2",title));if(action)h.append(action);root.append(h);let panel=el("section",undefined,"panel");root.append(panel);return panel;}
 function row(parent,title,sub,action,avatar,semantic){let r=el("div",undefined,"row-item"),body=el("div",undefined,"row-main");if(avatar)r.append(el("div",avatar,"avatar"));body.append(el("h3",title));if(sub)body.append(el("p",sub,"muted"));if(semantic)body.append(semanticLabel(document,semantic.role,semantic.label,{pill:true}));r.append(body);if(action)r.append(action);parent.append(r);}
