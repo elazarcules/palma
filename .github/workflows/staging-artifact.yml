@@ -1,0 +1,35 @@
+name: Palma private staging artifact
+on:
+  push:
+    branches: [testing]
+  pull_request:
+    paths:
+      - 'infra/**'
+      - '.github/workflows/staging-artifact.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n infra/deploy-staging.sh
+  artifact:
+    if: github.ref == 'refs/heads/testing'
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test packages/omnisurface/engine.test.mjs apps/demo/model.test.mjs apps/demo/sheilta-core.test.mjs apps/demo/experience-44.test.mjs packages/language/runtime.test.mjs
+      - run: node scripts/build-demo.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: palma-static-demo
+          path: dist/
+          include-hidden-files: true
