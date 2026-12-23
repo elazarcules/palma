@@ -35,7 +35,7 @@ try{
  await time.getByRole("button",{name:"שמור טיוטה",exact:true}).click();
  await time.getByRole("button",{name:"סקירה",exact:true}).click();
  await time.getByRole("button",{name:"אשר סקירה",exact:true}).click();
- await time.locator(".pt-entry").getByText(/· נסקר$/).waitFor();
+ await time.locator('.pt-entry .palma-semantic[data-role="success"]').getByText("נסקר",{exact:true}).waitFor();
  await time.getByRole("button",{name:"חזרה לפאלמה",exact:true}).click();
  await page.getByRole("button",{name:"פתיחת Palma Time",exact:true}).click();
  await time.getByRole("button",{name:"דוחות",exact:true}).click();
