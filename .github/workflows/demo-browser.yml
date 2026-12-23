@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test apps/connected/evidence-reader.test.mjs
+      - run: node --test apps/connected/evidence-reader.test.mjs packages/design-system/attention-policy.test.mjs
       - run: node scripts/build-demo.mjs
       - name: Install pinned test-only browser runner
         run: |
@@ -50,5 +50,6 @@ jobs:
           node apps/demo/pull-ladder.browser.test.mjs
           node --test packages/design-system/attention.test.mjs
           node apps/demo/attention.browser.test.mjs
+          node apps/demo/welcome.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
           node apps/connected/capture.browser.test.mjs

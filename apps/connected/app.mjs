@@ -1,5 +1,6 @@
 import {mountCalendar} from "/calendar.mjs";
 import {mountEvidenceReader} from "/evidence-reader.mjs";
+import {attentionRoute} from "/packages/design-system/attention-policy.mjs";
 import {mountCapture} from "/capture.mjs";
 import {skeleton,motionControl,motionEnter,cancelMotion} from "/packages/design-system/flow.mjs";
 import {createReadScope,startCascade} from "/packages/design-system/cascade.mjs";
@@ -408,6 +409,8 @@ function reviewInbox(controls){
    if(!valid())return;if(r?.workspace!==w||!Array.isArray(r.items)||r.items.length>30)throw Error();
    for(const x of r.items){
     if(!Object.hasOwn(names,x.status)||!Number.isInteger(x.next_claim)||x.next_claim<1||x.next_claim>8)throw Error();
+    const route=attentionRoute({kind:x.status==="source_changed"?"review.source_changed":"review.pending",workspace:w},{workspace:w,authorized:valid()});
+    if(route.channel!=="queue"||!route.reveal)continue;
     const target=controls.get(x.version_id),title=data.resources.find(d=>d.id===x.document_id)?.title??"גרסת מסמך";
     const row=el("div");row.append(el("p",title+" · "+names[x.status]),el("p",x.accepted+" מתוך "+x.total+" טענות התקבלו"));
     const go=button(x.status==="source_changed"?"פתח סקירה היסטורית":"המשך ביקורת",async()=>{

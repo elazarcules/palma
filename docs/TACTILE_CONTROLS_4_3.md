@@ -32,3 +32,6 @@ Use the shared Flow inline-size transition for bounded shell controls exchanging
 
 ## Context-aware date/time control requirement (CT-01–07)
 [Contextual Time Picker](CONTEXTUAL_TIME_PICKER.md) is the mandatory P1.2 design contract for all date/time controls: purpose-specific semantics, scoped availability, holidays/closures, exact entry, fresh conflict validation and immutable source dates. Wheel motion never performs a calendar write. Physical interaction remains governed by PHYS-05.
+
+## Proposed advanced fields extension
+[Palma Fields](ADVANCED_FIELDS.md) defines semantic field registry, ComboBox, Creatable, Token and entity pickers, exact entry, accessibility and material rules. CT date semantics and existing security remain governing.
