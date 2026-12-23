@@ -671,5 +671,27 @@ try{
  assert.equal(await fp.locator("#mobile-nav button[data-page]").count(),5);
  assert.ok(await fp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await fp.close();assert.deepEqual(errors,[]);
+ // FL-P1: synthetic comparison has no data transport, and exact values update immediately.
+ const lab=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"no-preference"}),labExternal=[];
+ lab.on("pageerror",e=>errors.push(e.message));lab.on("request",r=>{if(!r.url().startsWith("http://127.0.0.1:4173/"))labExternal.push(r.url());});
+ await lab.goto("http://127.0.0.1:4173/motion-lab.html");
+ await lab.locator(".stage .sheet").first().waitFor();
+ await lab.locator("#speed").selectOption("slow");await lab.locator("#toggle").click();
+ const a=lab.locator('[data-variant=a] .sheet'),b=lab.locator('[data-variant=b] .sheet');
+ assert.equal(await a.getAttribute("data-open"),"true");assert.equal(await b.getAttribute("data-open"),"true");
+ assert.equal(await a.evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ assert.equal(await b.evaluate(e=>getComputedStyle(e).transitionDuration),"0.8s");
+ await lab.locator("#toggle").click();assert.equal(await b.getAttribute("data-open"),"false");
+ await lab.locator("#reduce").check();assert.equal(await b.evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ await lab.locator("#recipe").selectOption("selection");await lab.locator("#direction").selectOption("ltr");await lab.locator("#toggle").click();
+ assert.deepEqual(await lab.locator(".selected").allTextContents(),["25.12","25.12"]);
+ await lab.locator("#recipe").selectOption("data");await lab.locator("#toggle").click();
+ assert.deepEqual(await lab.locator(".metric").allTextContents(),["52 שעות","52 שעות"]);
+ await lab.locator("#reset").click();assert.deepEqual(await lab.locator(".metric").allTextContents(),["46 שעות","46 שעות"]);
+ await lab.locator("#theme").selectOption("dark");assert.equal(await lab.locator("body").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(0, 0, 0)");
+ for(const width of [320,390,768,1024,1440]){await lab.setViewportSize({width,height:800});assert.ok(await lab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+ await lab.locator("#reduce").uncheck();await lab.emulateMedia({reducedMotion:"reduce"});
+ assert.equal(await lab.locator('[data-variant=b] .bar').first().evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ assert.deepEqual(labExternal,[]);await lab.close();assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}

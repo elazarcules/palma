@@ -4,7 +4,7 @@ const root=new URL("../",import.meta.url);
 const dist=new URL("dist/",root);
 const sources=[
  ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","sense.mjs","rewind.mjs","rhythm.mjs","materials.css","privacy.css","privacy.mjs","capture-audit.mjs","brand.css","wordmark-he.svg","wordmark-en.svg","appearance.mjs","dock.mjs","elastic-reveal.mjs","time-context.mjs","time-picker.mjs","worktime.mjs","worktime-view.mjs","pull-ladder.mjs","attention.mjs","attention-policy.mjs","finance-preview.mjs","semantic.mjs"].map(p=>["packages/design-system/"+p,"packages/design-system/"+p]),
- ...["style.css","app.mjs","model.mjs","boot.js","welcome.html","welcome.mjs","welcome.css","sheilta-core.mjs","sheilta-view.mjs","experience-44.mjs"].map(p=>["apps/demo/"+p,p]),
+ ...["style.css","app.mjs","model.mjs","boot.js","welcome.html","welcome.mjs","welcome.css","sheilta-core.mjs","sheilta-view.mjs","experience-44.mjs","motion-lab.html","motion-lab.css","motion-lab.mjs"].map(p=>["apps/demo/"+p,p]),
  ...["context.mjs","engine.mjs","registry.mjs"].map(p=>["packages/omnisurface/"+p,"packages/omnisurface/"+p]),
  ...["runtime.mjs","catalogs.mjs"].map(p=>["packages/language/"+p,"packages/language/"+p])
 ];
