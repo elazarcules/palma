@@ -46,7 +46,8 @@ export function mountTools(root,{allowed,open,welcome,reset,first}){
  const defs=[["sheilta","שאילתא · תצוגת דוגמה","שיחה, מקורות, השוואה ותוצרי עבודה"],["docs","מסמכים והשוואה","גרסאות, סעיפים ושינויים"],["time","זמן ומועדים","יומן, ארבע שכבות זמן ורישום שעות"],["finance","כספים · תצוגת דוגמה","חיובים, הוצאות ותצוגת תהליכים"],["inbox","קליטת מסמכים","טיוטות נכנסות, שיוך ותיוק"],["tasks","משימות","סקירה והשלמת פעולות"],["help","הדרכה","התנסות במסלולי העבודה"],["settings","הגדרות חוויה","תנועה, נראות, פרטיות ומשוב"],["history","היסטוריית פעולות","סקירה וחזרה לפעולות בדמו"]];
  for(const [kind,title,desc] of defs){const card=el("article",undefined,"row-item palma-tool-card palma-template-tile");card.dataset.tool=kind;const body=el("div",undefined,"palma-tool-body");body.append(livingIcon(kind),el("h3",title),el("p",desc,"muted"));const b=button("פתיחה",()=>{if(allowed())open(kind);},kind==="sheilta"?"primary":"quiet");b.classList.add("palma-tile-action");card.append(body,b);grid.append(card);}
  const access=el("article",undefined,"row-item palma-tool-card palma-template-tile"),body=el("div",undefined,"palma-tool-body");body.append(livingIcon("welcome"),el("h3","Hi, Palma"),el("p","המחשת הרשמה והתחברות","muted"));const a=el("a","תצוגת מסך הכניסה","quiet");a.href=welcome;a.classList.add("palma-tile-action");access.append(body,a);grid.append(access);
- root.append(grid,button("איפוס נתוני דמה במרחב",()=>{if(allowed())reset();}));
+ const lab=el("a","Palma Motion Lab · מעבדת תנועה","quiet");lab.href=new URL("./motion-lab.html",import.meta.url).href;lab.addEventListener("click",e=>{if(!allowed())e.preventDefault();});
+ root.append(grid,lab,button("איפוס נתוני דמה במרחב",()=>{if(allowed())reset();}));
 }
 export function mountConversation(root,{scope,seed,store,data,allowed,back,openDocument,semanticLabel}){
  const wrap=el("section",undefined,"palma-dm-thread");root.append(wrap);let reply=null,attachment="";
