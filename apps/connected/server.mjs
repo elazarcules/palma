@@ -11,10 +11,12 @@ const files=new Map([
  ["/app.mjs",["app.mjs","text/javascript; charset=utf-8"]],
  ["/capture.mjs",["capture.mjs","text/javascript; charset=utf-8"]],
  ["/time-live-view.mjs",["time-live-view.mjs","text/javascript; charset=utf-8"]],
+ ["/evidence-reader.mjs",["evidence-reader.mjs","text/javascript; charset=utf-8"]],
+ ["/evidence-reader.css",["evidence-reader.css","text/css; charset=utf-8"]],
  ["/calendar.mjs",["calendar.mjs","text/javascript; charset=utf-8"]],
  ["/capture.css",["capture.css","text/css; charset=utf-8"]],
  ["/style.css",["../demo/style.css","text/css; charset=utf-8"]],
- ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","cascade.mjs","time-live.mjs","worktime.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
+ ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","cascade.mjs","attention-policy.mjs","time-live.mjs","worktime.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
  ["/packages/omnisurface/engine.mjs",["../../packages/omnisurface/engine.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/registry.mjs",["../../packages/omnisurface/registry.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/context.mjs",["../../packages/omnisurface/context.mjs","text/javascript; charset=utf-8"]]
@@ -251,6 +253,10 @@ async function dispatch(req,res,p,d){
  }
  if(p==="/api/unassigned-capture-reports")return rpc(s,"palma_list_unassigned_capture_reports",{p_workspace:w});
  // P0 review: authenticated user JWT, no model execution or external action.
+ if(p==="/api/evidence-reader"){
+  if(!["scan","read"].includes(d.mode)||!Number.isSafeInteger(d.block)||d.block<1||d.block>10000||!Number.isSafeInteger(d.offset)||d.offset<1||d.offset>6291456)fail(400);
+  return rpc(s,"palma_evidence_reader",{p_workspace:w,p_version:uuid(d.version),p_mode:d.mode,p_block:d.block,p_offset:d.offset});
+ }
  if(p==="/api/review-source-block"){
   if(!Number.isSafeInteger(d.block)||d.block<1||d.block>10000)fail(400);
   return rpc(s,"palma_review_source_block",{p_workspace:w,p_version:uuid(d.version),p_block:d.block});

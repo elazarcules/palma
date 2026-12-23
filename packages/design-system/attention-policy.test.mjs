@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {attentionRoute,queueEvents} from "./attention-policy.mjs";
+const ctx={workspace:"a",authorized:true,inContext:true};
+const e=(kind,extra={})=>({id:kind,workspace:"a",kind,...extra});
+test("routine history never interrupts",()=>assert.equal(attentionRoute(e("audit.recorded"),ctx).channel,"history"));
+test("capture inline, queued outside context or focus",()=>{assert.equal(attentionRoute(e("capture.reported"),ctx).channel,"inline");assert.equal(attentionRoute(e("capture.reported"),{...ctx,focus:true}).channel,"queue");assert.equal(attentionRoute(e("capture.reported"),{...ctx,inContext:false}).channel,"queue")});
+test("decision gate only when explicitly initiated",()=>{assert.equal(attentionRoute(e("review.decision"),ctx).channel,"queue");assert.equal(attentionRoute(e("review.decision"),{...ctx,initiated:true}).channel,"decision")});
+test("material interruption requires trusted confirmed nonsynthetic event",()=>{for(const kind of ["security.material","deadline.verified_imminent"]){assert.equal(attentionRoute(e(kind,{confirmed:true,assurance:"client",synthetic:false}),ctx).channel,"queue");assert.equal(attentionRoute(e(kind,{confirmed:true,assurance:"trusted_server",synthetic:true}),ctx).channel,"queue");assert.equal(attentionRoute(e(kind,{confirmed:true,assurance:"trusted_server",synthetic:false}),{...ctx,focus:true}).channel,"interrupt")}});
+test("unknown, scope mismatch, unauthorized fail closed",()=>{for(const event of [e("unknown"),e("task.pending",{workspace:"b"})])assert.equal(attentionRoute(event,ctx).channel,"none");assert.equal(attentionRoute(e("task.pending"),{...ctx,authorized:false}).channel,"none")});
+test("protected context does not disclose even urgent content",()=>assert.equal(attentionRoute(e("security.material",{confirmed:true,assurance:"trusted_server",synthetic:false}),{...ctx,protected:true}).reveal,false));
+test("queue deduplication and no cross-scope content",()=>{const list=[e("task.pending"),e("task.pending"),e("inbox.pending",{workspace:"b"}),e("audit.recorded")];assert.equal(queueEvents(list,ctx).length,1);assert.equal(queueEvents(list,{...ctx,protected:true}).length,0)});

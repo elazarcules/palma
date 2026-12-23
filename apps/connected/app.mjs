@@ -1,5 +1,7 @@
 import {mountConnectedTime} from "/time-live-view.mjs";
 import {mountCalendar} from "/calendar.mjs";
+import {mountEvidenceReader} from "/evidence-reader.mjs";
+import {attentionRoute} from "/packages/design-system/attention-policy.mjs";
 import {mountCapture} from "/capture.mjs";
 import {skeleton,motionControl,motionEnter,cancelMotion} from "/packages/design-system/flow.mjs";
 import {createReadScope,startCascade} from "/packages/design-system/cascade.mjs";
@@ -272,6 +274,11 @@ function evidenceControl(v){
 }
 
 // P0 local preview: intentional claim review, not an AI generator or legal certification.
+function standaloneEvidenceReader(v){
+ const w=active,g=generation,controller=new AbortController();
+ const root=mountEvidenceReader({workspace:w,version:v.id,request:p=>api("/api/evidence-reader",{workspace:w,...p},controller.signal),valid:()=>!controller.signal.aborted&&generation===g&&active===w&&ctx!==null});
+ disposeExports.push(()=>{controller.abort();root.replaceChildren();});return root;
+}
 function claimReviewControl(v){
  const root=el("section"),w=active,g=generation,controller=new AbortController(),body=el("div"),notice=el("p");
  notice.setAttribute("role","status");body.hidden=true;
@@ -356,6 +363,7 @@ function claimReviewControl(v){
      }
     }
    }
+   if(x.anchor)source.append(mountEvidenceReader({workspace:w,version:v.id,anchor:x.anchor,request:p=>call("/api/evidence-reader",p),valid:()=>valid()&&!body.hidden&&epoch===local}));
    decisions(Boolean(x.anchor));
   })));
   if(!c.has_anchor)decisions(false);
@@ -403,6 +411,8 @@ function reviewInbox(controls){
    if(!valid())return;if(r?.workspace!==w||!Array.isArray(r.items)||r.items.length>30)throw Error();
    for(const x of r.items){
     if(!Object.hasOwn(names,x.status)||!Number.isInteger(x.next_claim)||x.next_claim<1||x.next_claim>8)throw Error();
+    const route=attentionRoute({kind:x.status==="source_changed"?"review.source_changed":"review.pending",workspace:w},{workspace:w,authorized:valid()});
+    if(route.channel!=="queue"||!route.reveal)continue;
     const target=controls.get(x.version_id),title=data.resources.find(d=>d.id===x.document_id)?.title??"גרסת מסמך";
     const row=el("div");row.append(el("p",title+" · "+names[x.status]),el("p",x.accepted+" מתוך "+x.total+" טענות התקבלו"));
     const go=button(x.status==="source_changed"?"פתח סקירה היסטורית":"המשך ביקורת",async()=>{
@@ -423,7 +433,7 @@ function renderVersions(){
  for(const dispose of disposeExports)dispose();disposeExports=[];
  const versions=$("versions"),controls=new Map();versions.replaceChildren(el("h2","גרסאות מאושרות להשוואה"),reviewInbox(controls));
  if(!data.versions.length)versions.append(el("p","אין גרסאות מוכנות. אפשר לקלוט ולתייק קובץ; עיבוד מתבצע בנפרד ב־Worker המקומי."));
- for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.classList.add("palma-select-row");label.append(motionControl(cb,"checkbox"),document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));const review=claimReviewControl(v);controls.set(v.id,review);versions.append(label,exportControl(v),evidenceControl(v),review.root,el("p"));}
+ for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.classList.add("palma-select-row");label.append(motionControl(cb,"checkbox"),document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));const review=claimReviewControl(v);controls.set(v.id,review);versions.append(label,exportControl(v),evidenceControl(v),standaloneEvidenceReader(v),review.root,el("p"));}
 }
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;try{let a=await api("/api/login",{email:$("email").value,password:$("password").value});$("password").value="";let list=await api("/api/workspaces");if(!list.length)throw Error();ctx=createContext({actor:a.actor,session:crypto.randomUUID(),workspace:list[0].id});$("login").hidden=true;$("app").hidden=false;await workspaces(undefined,list);}catch{clear();status("ההתחברות נכשלה");}finally{busy=false;}});
 $("logout").addEventListener("click",async()=>{clear();try{let x=await api("/api/logout");status(x.upstream?"נותקת":"החיבור המקומי נותק; יציאת Auth לא אומתה");}catch{status("התנתקות מקומית בלבד");}});
