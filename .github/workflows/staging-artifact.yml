@@ -1,0 +1,24 @@
+name: Palma private staging artifact
+on:
+  push:
+    branches: [testing]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  artifact:
+    if: github.ref == 'refs/heads/testing'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test packages/omnisurface/engine.test.mjs apps/demo/model.test.mjs apps/demo/sheilta-core.test.mjs apps/demo/experience-44.test.mjs packages/language/runtime.test.mjs
+      - run: node scripts/build-demo.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: palma-static-demo
+          path: dist/
+          include-hidden-files: true
