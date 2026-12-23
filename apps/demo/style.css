@@ -516,3 +516,45 @@ html:has(#focus-review[open]){overflow:hidden}
 
 /* Keep the shared minimum authoritative after local card layout overrides. */
 .palma-tool-card.row-item.palma-template-tile{min-block-size:var(--palma-tile-min);align-self:stretch;}
+
+/* Fluid product 01 — real synthetic routes, not a second lab.
+   Keep approved tokens, opaque surfaces, navigation and domain semantics. */
+:root[data-protection=normal] #content{container:palma-work/inline-size}
+:root[data-protection=normal] #content .palma-page-heading{display:grid;align-content:center;gap:var(--palma-space-2);margin-block-end:var(--palma-space-6)}
+:root[data-protection=normal] #content .palma-page-heading h1{font-size:clamp(1.625rem,2.4vw,2.25rem);font-weight:650;line-height:1.22;letter-spacing:-.025em;overflow-wrap:anywhere}
+:root[data-protection=normal] #content .palma-page-heading p{margin:0;font-size:14px;line-height:1.5}
+:root[data-protection=normal] #content .section-title{margin-block:var(--palma-space-6) var(--palma-space-2);align-items:center}
+:root[data-protection=normal] #content .section-title h2{font-size:1.125rem;font-weight:650;line-height:1.4}
+:root[data-protection=normal] #content :is(.panel,.pf-card,.pt-card,.matter-context){box-shadow:none}
+:root[data-protection=normal] #content .row-main h3{font-weight:600;line-height:1.4;margin-block-end:var(--palma-space-1)}
+:root[data-protection=normal] #content .row-main{overflow-wrap:anywhere}
+.palma-fluid-today{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-3);align-items:stretch}
+.palma-fluid-focus.panel{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;justify-items:start;gap:var(--palma-space-3);padding:var(--palma-space-6);background:var(--soft);border:1px solid var(--hairline);border-radius:var(--palma-card-radius);min-inline-size:0;box-shadow:none}
+.palma-fluid-kicker{display:flex;align-items:center;gap:var(--palma-space-2);color:var(--accent);font-size:13px;font-weight:650}
+.palma-fluid-kicker svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.palma-fluid-focus h2{font-size:clamp(1.375rem,2.4vw,1.875rem);line-height:1.32;font-weight:650;overflow-wrap:anywhere;margin:0}
+.palma-fluid-focus p{margin:0;font-variant-numeric:tabular-nums}
+.palma-fluid-focus button{min-block-size:var(--palma-target);margin-block-start:var(--palma-space-1);max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.palma-fluid-focus[data-state=empty]{background:var(--paper)}
+.palma-fluid-today>.palma-time-dial-compact{margin:0;align-content:center;min-inline-size:0}
+.today-queue{margin-block-start:0}
+.palma-fluid-links{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-2);border-block-start:1px solid var(--hairline);padding-block-start:var(--palma-space-3)}
+.palma-fluid-links>.row-item{min-inline-size:0;border:1px solid var(--hairline);border-radius:var(--palma-radius);padding:var(--palma-space-3);background:var(--quiet)}
+.palma-fluid-links>.row-item:last-child{border-block-end:1px solid var(--hairline)}
+.palma-fluid-links .row-main{min-inline-size:min(100%,100px)}
+.palma-fluid-links .row-main p{font-variant-numeric:tabular-nums}
+@container palma-work (min-width:760px){
+ .palma-fluid-today{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:var(--palma-space-4)}
+ .palma-fluid-focus.panel{min-block-size:200px}
+ .palma-fluid-today>.palma-time-dial-compact{padding:var(--palma-space-4)}
+ .palma-fluid-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ :root[data-protection=normal] #content .palma-page-heading{margin-block-end:var(--palma-space-4)}
+ .palma-fluid-focus.panel{padding:var(--palma-space-4)}
+ .palma-fluid-focus button{justify-self:stretch}
+}
+@media(forced-colors:active){
+ .palma-fluid-focus.panel,.palma-fluid-links>.row-item{background:Canvas;color:CanvasText;border-color:CanvasText}
+ .palma-fluid-kicker{color:CanvasText}
+}
