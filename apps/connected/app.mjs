@@ -1,3 +1,4 @@
+import {semanticLabel} from "/packages/design-system/semantic.mjs";
 import {mountConnectedTime} from "/time-live-view.mjs";
 import {mountCalendar} from "/calendar.mjs";
 import {mountEvidenceReader} from "/evidence-reader.mjs";
@@ -188,7 +189,7 @@ function renderMatters(){
  for(const m of data.matters){
   let panel=el("section");panel.className="panel";panel.append(el("h3",m.title));
   const intake=data.intakes?.find(x=>x.matter_id===m.id);if(intake){const line=el("p","לקוח: ");line.append(el("bdi",intake.client_name));panel.append(line);}
-  for(const r of data.resources.filter(r=>r.matter_id===m.id)){let row=el("p",r.title+" · "+(r.status==="completed"?"הושלמה":r.kind==="task"?"משימה":"מסמך"));if(r.kind==="task"&&r.status!=="completed")row.append(button("סקירה והשלמה",()=>{select("task",r.id);choose("task.complete");}));panel.append(row);}
+  for(const r of data.resources.filter(r=>r.matter_id===m.id)){let row=el("div");row.className="palma-resource-row";row.append(el("span",r.title),semanticLabel(document,r.kind==="task"?(r.status==="completed"?"success":"review"):"document",r.kind==="task"?(r.status==="completed"?"הושלמה":"משימה"):"מסמך",{pill:true}));if(r.kind==="task"&&r.status!=="completed")row.append(button("סקירה והשלמה",()=>{select("task",r.id);choose("task.complete");}));panel.append(row);}
   const input=el("input");input.maxLength=240;input.placeholder="כותרת סינתטית";input.setAttribute("aria-label","כותרת משימה או מסמך בתיק "+m.title);
   const create=kind=>async()=>{if(!input.value.trim()||busy)return;busy=true;const g=generation;try{await api("/api/create-"+kind,{workspace:active,matter:m.id,title:input.value});if(g===generation)await load(active);}catch{status("יצירת הפריט נכשלה");}finally{busy=false;}};
   panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));panel.append(deadlinePanel(m),professionalAuditPanel(m));$("matters").append(panel);

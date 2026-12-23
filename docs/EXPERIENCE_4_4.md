@@ -9,3 +9,6 @@
 
 ## Evidence gates
 Unit tests for scope and reset, deterministic read-only answers, invalid references and one-shot motion; browser tests at 320px and desktop, reduced motion, existing attention and artifact regressions. User study remains planned (8–12 qualitative legal participants). Preserve manual paths. Separate product expansion from P0 security/performance/identity gates. New requirements IDs are illustrative pending private register reconciliation.
+
+## Mandatory cross-screen consistency
+All current and future UI must follow [Geometry & Semantic Color](GEOMETRY_AND_SEMANTIC_COLOR.md). The former finance/tools-only pilot is superseded by the whole-web rollout. Preserve explicit semantics, accessibility and security.

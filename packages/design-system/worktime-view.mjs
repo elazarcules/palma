@@ -1,3 +1,4 @@
+import {semanticLabel} from "./semantic.mjs";
 import {worktimeLabel} from "./worktime.mjs";
 // Both surfaces mount the same in-memory model. All controls are synthetic.
 export function mountWorktime(host,{model,scope,matters=[],allowed=()=>true,initial="today",preferred=null,exit=null}){
@@ -35,7 +36,7 @@ export function mountWorktime(host,{model,scope,matters=[],allowed=()=>true,init
    const p=panel("סקירת פעילות");p.append(el("p","רישום ידני או מדידה אינם חיוב. רשומות ללא שיוך דורשות סקירה.","muted"));
    if(!s.entries.length)p.append(el("p","אין פעילויות מתועדות."));
    for(const e of [...s.entries].reverse()){
-    const row=el("section",undefined,"pt-entry");row.append(el("strong",e.label),el("p",e.date+" · "+worktimeLabel(e.ms)+" · "+(e.source==="manual"?"ידני":"שעון")+" · "+(e.status==="reviewed"?"נסקר":"טיוטה")));
+    const row=el("section",undefined,"pt-entry");row.append(el("strong",e.label),el("p",e.date+" · "+worktimeLabel(e.ms)+" · "+(e.source==="manual"?"ידני":"שעון")),semanticLabel(doc,e.status==="reviewed"?"success":"review",e.status==="reviewed"?"נסקר":"טיוטה",{pill:true}));
     if(e.status==="draft"){const pick=select(e.matter??"");const minutes=el("input");minutes.type="number";minutes.min="1";minutes.max="1440";minutes.step="1";minutes.placeholder="ללא שינוי";minutes.setAttribute("aria-label","תיקון משך בדקות (אופציונלי)");row.append(pick,minutes,button("אשר סקירה",()=>action(()=>model.review(scope,e.id,{matter:pick.value||null,label:targetLabel(pick.value),...(minutes.value?{minutes:Number(minutes.value)}:{})}),"הפעילות נסקרה בדמו; לא נוצר חיוב.")));}
     p.append(row);
    }
