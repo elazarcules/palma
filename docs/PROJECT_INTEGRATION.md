@@ -51,3 +51,6 @@ See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md)
 
 ## Proposed finance architecture (2026-12-22)
 [Palma Finance](PALMA_FINANCE.md) defines PF-01–18: critical adoption review of Commit, Digital Office and SUMIT, canonical legal economics, office finance orchestration, provider-first statutory accounting, expense intake, receivables, accountant handoff and isolated trust controls. Reuses Time, identity, matter, Connect and audit; no runtime or provider activation. Reconcile private requirements before approval.
+
+## Palma Fluid / Experience 5.0 (2026-12-23)
+[Palma Fluid](PALMA_FLUID.md) records the approved cross-system design direction and staged implementation gates. The repository [design-engineering skill](../.agents/skills/palma-fluid/SKILL.md) governs design research, implementation and rendered review. Skill/documentation only; no new UI or release status implied. Preserve domain/security gates and reconcile the private register separately.
