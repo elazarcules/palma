@@ -172,3 +172,14 @@ button[aria-busy=true]{cursor:progress}
 .palma-semantic-symbol{inline-size:var(--palma-icon-md);block-size:var(--palma-icon-md);flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:359px){.palma-template-grid{grid-template-columns:minmax(0,1fr)}.palma-template-tile{padding:var(--palma-space-3)}}
 @media(forced-colors:active){.palma-semantic{color:CanvasText}.palma-semantic-symbol{stroke:CanvasText}}
+
+.palma-semantic[data-role=appointment]{--palma-semantic-ink:var(--palma-role-appointment)}
+.palma-semantic[data-role=deadline]{--palma-semantic-ink:var(--palma-role-deadline)}
+.palma-semantic[data-role=factual]{--palma-semantic-ink:var(--palma-role-factual)}
+.palma-semantic[data-role=authority]{--palma-semantic-ink:var(--palma-role-authority)}
+.palma-semantic[data-role=work]{--palma-semantic-ink:var(--palma-role-work)}
+.palma-semantic[data-role=human]{--palma-semantic-ink:var(--palma-role-human)}
+.palma-semantic[data-role=assistant]{--palma-semantic-ink:var(--palma-role-assistant)}
+.palma-semantic[data-role=document]{--palma-semantic-ink:var(--palma-role-document)}
+.palma-semantic.pill{display:inline-flex;align-items:center;gap:var(--palma-space-1);background:var(--paper);border:1px solid currentColor;font-size:12px;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}.palma-semantic.pill .palma-semantic-symbol{inline-size:16px;block-size:16px}.palma-semantic-label>span{min-inline-size:0}
+@media(forced-colors:active){.palma-semantic.pill{background:Canvas;color:CanvasText;border-color:CanvasText}}
