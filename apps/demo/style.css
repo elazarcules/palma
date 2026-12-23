@@ -539,7 +539,7 @@ html:has(#focus-review[open]){overflow:hidden}
 .palma-fluid-today>.palma-time-dial-compact{margin:0;align-content:center;min-inline-size:0}
 .today-queue{margin-block-start:0}
 .palma-fluid-links{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-2);border-block-start:1px solid var(--hairline);padding-block-start:var(--palma-space-3)}
-.palma-fluid-links>.row-item{min-inline-size:0;border:1px solid var(--hairline);border-radius:var(--palma-radius);padding:var(--palma-space-3);background:var(--quiet)}
+.today-queue .palma-fluid-links>.row-item{min-inline-size:0;border:1px solid var(--hairline);border-radius:var(--palma-radius);padding:var(--palma-space-3);background:var(--quiet)}
 .palma-fluid-links>.row-item:last-child{border-block-end:1px solid var(--hairline)}
 .palma-fluid-links .row-main{min-inline-size:min(100%,100px)}
 .palma-fluid-links .row-main p{font-variant-numeric:tabular-nums}
