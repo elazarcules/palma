@@ -11,16 +11,31 @@ try{
   await go("today");
   const board=p.locator(".palma-fluid-today"),focus=board.locator(".palma-fluid-focus"),dial=board.locator(".palma-time-dial");
   assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);
-  assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button").isEnabled());
+  assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());
   assert.equal(await p.locator(".palma-fluid-links .row-item").count(),2);
   const fb=await focus.boundingBox(),db=await dial.boundingBox();
-  if(width>=1440){assert.ok(Math.abs(fb.y-db.y)<2,"wide focus and timer share a stable top edge");assert.ok(Math.abs(fb.height-db.height)<2,"wide focus and timer share height");}
+  if(width>=1440){assert.ok(Math.abs(fb.y-db.y)<2,"wide focus and timer share a stable top edge");assert.ok(db.height<=fb.height,"timer remains compact rather than stretching to the task height");}
   else assert.ok(fb.y+fb.height<=db.y+1,"narrow focus precedes timer");
-  assert.ok(await focus.getByRole("button").evaluate(e=>e.getBoundingClientRect().height>=48));
+  assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).evaluate(e=>e.getBoundingClientRect().height>=48));
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.equal(await focus.evaluate(e=>e.getAnimations().length),0,"OS reduced motion leaves primary surface static");
   const evidence=process.env.PALMA_FLUID_EVIDENCE;
   if(evidence){await mkdir(evidence,{recursive:true});await p.screenshot({path:evidence+"/today-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});}
+  const toggle=focus.locator("#fluid-focus-toggle"),detail=focus.locator("#fluid-focus-context");
+  assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+  assert.ok(await detail.evaluate(e=>e.inert));assert.equal(await detail.getAttribute("aria-hidden"),"true");
+  assert.equal(await p.locator(".palma-fluid-agenda .row-item").count(),3);
+  const initialHeight=(await focus.boundingBox()).height;
+  await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await detail.evaluate(e=>e.inert),false);
+  assert.ok((await focus.boundingBox()).height>initialHeight+35,"same surface grows to show real context");
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  if(evidence)await p.screenshot({path:evidence+"/today-expanded-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
+  await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).focus();
+  await p.keyboard.press("Escape");assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+  assert.ok(await toggle.evaluate(e=>e===document.activeElement));assert.ok(await detail.evaluate(e=>e.inert));
+  assert.ok(Math.abs((await focus.boundingBox()).height-initialHeight)<2);
+  await toggle.click();await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).click();
+  assert.equal(await p.locator('main[data-page="matter"]').count(),1);assert.equal(await detail.count(),0);
   await go("inbox");assert.equal(await p.locator(".palma-fluid-today").count(),0);
   for(const route of ["matters","people","tools"]){await go(route);assert.ok(await p.locator(".palma-page-heading").isVisible());}
   const tiles=await p.locator(".palma-template-tile").evaluateAll(es=>es.map(e=>({tool:e.dataset.tool??"welcome",h:e.getBoundingClientRect().height,top:e.getBoundingClientRect().top,min:getComputedStyle(e).minBlockSize})));
