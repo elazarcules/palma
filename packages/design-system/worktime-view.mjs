@@ -52,3 +52,52 @@ export function mountWorktime(host,{model,scope,matters=[],allowed=()=>true,init
  doc.addEventListener("visibilitychange",visibility);draw();interval=setInterval(tick,1000);
  return ()=>{disposed=true;clearInterval(interval);doc.removeEventListener("visibilitychange",visibility);root.remove();};
 }
+
+/** MOT-11: compact Today entry. No new clock: project the same scoped synthetic model. */
+export function mountTimeDial(host,{model,scope,allowed=()=>true,open,feedback=()=>{}}){
+ const doc=host.ownerDocument,ns="http://www.w3.org/2000/svg";
+ const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+ const root=el("section",undefined,"palma-time-dial palma-time-dial-compact");root.setAttribute("aria-label","שעון עבודה מהיר");host.append(root);
+ const entry=el("button",undefined,"palma-time-dial-entry quiet");entry.type="button";entry.setAttribute("aria-label","Palma Time · שעון עבודה");entry.addEventListener("click",()=>{if(valid())open();});
+ const dial=doc.createElementNS(ns,"svg");dial.setAttribute("viewBox","0 0 100 100");dial.setAttribute("aria-hidden","true");dial.setAttribute("class","palma-time-dial-face");
+ const ticks=[];for(let i=0;i<60;i++){const t=doc.createElementNS(ns,"line");t.setAttribute("x1","50");t.setAttribute("x2","50");t.setAttribute("y1","5");t.setAttribute("y2",i%5===0?"14":"10");t.setAttribute("transform","rotate("+i*6+" 50 50)");t.setAttribute("class",i%5===0?"major":"");dial.append(t);ticks.push(t);}
+ const hands=doc.createElementNS(ns,"path");hands.setAttribute("d","M50 32V50L63 57");hands.setAttribute("class","dial-hands");dial.append(hands);
+ const body=el("span",undefined,"palma-time-dial-readout"),label=el("span","שעון פעילות","palma-time-dial-label"),clock=el("strong","00:00:00","palma-time-dial-clock"),state=el("span","מוכן למדידה","palma-time-dial-state");clock.dir="ltr";body.append(label,clock,state);const bevel=el("span",undefined,"palma-time-dial-bezel palma-optical-recess");bevel.append(dial);entry.append(bevel,body);
+ const controls=el("div",undefined,"palma-time-dial-actions");
+ const control=(fn,cls="quiet")=>{const b=el("button",undefined,cls);b.type="button";b.addEventListener("click",fn);return b;};
+ const main=control(()=>act("activity"),"primary palma-optical-accent"),stop=control(()=>act("finish"));controls.append(main,stop);
+ const actionIcon=(b,path,caption,accessible)=>{const svg=doc.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");const p=doc.createElementNS(ns,"path");p.setAttribute("d",path);svg.append(p);b.replaceChildren(svg,el("span",caption));b.setAttribute("aria-label",accessible);b.title=accessible;};
+ actionIcon(stop,"M7 7h10v10H7z","סיום","סיים מדידה");
+ const attendance=el("div",undefined,"palma-time-dial-attendance"),dayText=el("span","יום עבודה סגור","muted"),day=control(()=>act("day"));attendance.append(dayText,day);
+ const notice=el("p","","palma-time-dial-notice sr");notice.setAttribute("role","status");
+ const row=el("div",undefined,"palma-time-dial-main");row.append(entry,controls);root.append(row,attendance,notice);
+ let disposed=false,rendered=null;
+ function valid(){return !disposed&&root.isConnected&&allowed()&&!doc.hidden;}
+ function clear(){root.hidden=true;clock.textContent="";dayText.textContent="";state.textContent="";notice.textContent="";rendered=null;}
+ function refresh(){
+  if(!valid()){clear();return;}
+  let s;try{s=model.snapshot(scope);}catch{root.hidden=false;clock.textContent="—";state.textContent="השעון אינו זמין";main.disabled=stop.disabled=day.disabled=true;dayText.textContent="";rendered=null;return;}
+  root.hidden=false;const a=s.activity,d=s.attendance,k=s.otherActivity?"blocked":a?.state??"idle";
+  const seconds=Math.floor((a?.ms??0)/1000)%60;
+  clock.textContent=worktimeLabel(a?.ms??0);
+  if(rendered!==k){root.dataset.state=k;state.textContent={running:"מדידה פעילה",paused:"בהשהיה",idle:"מוכן למדידה",blocked:"פעילות פתוחה במרחב אחר"}[k];const action={running:["M9 5v14m6-14v14","השהיה","השהה פעילות"],paused:["M9 5l11 7-11 7z","המשך","המשך פעילות"],idle:["M9 5l11 7-11 7z","התחלה","התחל מדידה"],blocked:["M9 5l11 7-11 7z","התחלה","התחל מדידה"]}[k];actionIcon(main,...action);rendered=k;}
+  main.disabled=k==="blocked";stop.disabled=!a;stop.hidden=!a;
+  for(let i=0;i<ticks.length;i++)ticks[i].classList.toggle("elapsed",!!a&&i<seconds);
+  dayText.textContent=d?(d.state==="running"?"יום עבודה פתוח · ":"יום עבודה בהפסקה · ")+worktimeLabel(d.ms):"יום עבודה סגור";
+  day.disabled=false;day.textContent=d?"ניהול יום":"התחל יום";
+ }
+ function act(which){
+  if(!valid())return;
+  try{
+   const s=model.snapshot(scope);
+   if(which==="day"){if(s.attendance){open();return;}model.startDay(scope);notice.textContent="יום העבודה נפתח בדמו.";}
+   else if(which==="finish"){if(!s.activity)return;const draft=model.stopActivity(scope);notice.textContent=draft?"המדידה הסתיימה. נוצרה טיוטה לסקירה.":"המדידה הסתיימה ללא זמן חיובי.";}
+   else{if(s.otherActivity)return;if(!s.activity){model.startActivity(scope);notice.textContent="המדידה החלה ללא שיוך לתיק.";}else if(s.activity.state==="running"){model.pauseActivity(scope);notice.textContent="המדידה בהשהיה.";}else{model.resumeActivity(scope);notice.textContent="המדידה חודשה.";}}
+   notice.classList.add("sr");feedback();
+  }catch{notice.textContent="לא ניתן לבצע את הפעולה.";notice.classList.remove("sr");}
+  refresh();if(which==="finish"&&doc.activeElement===stop)main.focus({preventScroll:true});
+ }
+ doc.addEventListener("visibilitychange",refresh);refresh();
+ const interval=setInterval(refresh,1000);
+ return ()=>{disposed=true;clearInterval(interval);doc.removeEventListener("visibilitychange",refresh);root.remove();};
+}

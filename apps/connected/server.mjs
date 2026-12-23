@@ -10,10 +10,12 @@ const files=new Map([
  ["/",["index.html","text/html; charset=utf-8"]],
  ["/app.mjs",["app.mjs","text/javascript; charset=utf-8"]],
  ["/capture.mjs",["capture.mjs","text/javascript; charset=utf-8"]],
+ ["/evidence-reader.mjs",["evidence-reader.mjs","text/javascript; charset=utf-8"]],
+ ["/evidence-reader.css",["evidence-reader.css","text/css; charset=utf-8"]],
  ["/calendar.mjs",["calendar.mjs","text/javascript; charset=utf-8"]],
  ["/capture.css",["capture.css","text/css; charset=utf-8"]],
  ["/style.css",["../demo/style.css","text/css; charset=utf-8"]],
- ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","cascade.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
+ ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","cascade.mjs","attention-policy.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
  ["/packages/omnisurface/engine.mjs",["../../packages/omnisurface/engine.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/registry.mjs",["../../packages/omnisurface/registry.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/context.mjs",["../../packages/omnisurface/context.mjs","text/javascript; charset=utf-8"]]
@@ -152,6 +154,14 @@ async function dispatch(req,res,p,d){
  if(p==="/api/workspaces")return query(s,"workspaces",{select:"id,name,kind",order:"created_at.asc",limit:"50"});
  if(p==="/api/create-workspace")return rpc(s,"palma_create_workspace",{p_name:text(d.name,160),p_kind:"firm"});
  const w=uuid(d.workspace);
+ if(p==="/api/time-snapshot")return rpc(s,"palma_time_snapshot",{p_workspace:w});
+ if(p==="/api/time-drafts")return rpc(s,"palma_time_drafts",{p_workspace:w});
+ if(p==="/api/time-command"){
+  if(!["start","pause","resume","finish"].includes(d.command)||!Number.isSafeInteger(d.revision)||d.revision<0)fail(400);
+  if((d.command==="start")!==(d.session===null))fail(400);
+  return rpc(s,"palma_time_command",{p_workspace:w,p_session:d.session===null?null:uuid(d.session),p_operation:uuid(d.operation),p_command:d.command,p_expected_revision:d.revision});
+ }
+
  // Partial reads use the same authenticated actor, RLS and explicit workspace check.
  if(p==="/api/workspace-core"||p==="/api/workspace-versions"){
   const ws=await query(s,"workspaces",{select:"id,name,kind",id:"eq."+w,limit:"1"});
@@ -232,7 +242,7 @@ async function dispatch(req,res,p,d){
  if(p==="/api/case-activity")return rpc(s,"palma_list_case_activity",{p_workspace:w,p_matter:uuid(d.matter)});
  if(p==="/api/audit-explorer"){
   const c=d.category??"all",after=d.before??null;
-  if(!["all","capture","export","tasks","resources"].includes(c))fail(400);
+  if(!["all","capture","export","tasks","resources","review"].includes(c))fail(400);
   if(after!==null&&(typeof after!=="object"||Array.isArray(after)||typeof after.at!=="string"||after.at.length>64||!Number.isFinite(Date.parse(after.at))||typeof after.id!=="string"||after.id.length>64))fail(400);
   return rpc(s,"palma_explore_case_activity",{p_workspace:w,p_matter:uuid(d.matter),p_category:c,p_before:after?.at??null,p_before_id:after?.id??null});
  }
@@ -241,6 +251,38 @@ async function dispatch(req,res,p,d){
   return rpc(s,"palma_ingest_capture_report",{p_workspace:w,p_matter:d.matter===null?null:uuid(d.matter),p_request:uuid(d.request),p_source:d.source,p_reported_at:d.reportedAt});
  }
  if(p==="/api/unassigned-capture-reports")return rpc(s,"palma_list_unassigned_capture_reports",{p_workspace:w});
+ // P0 review: authenticated user JWT, no model execution or external action.
+ if(p==="/api/evidence-reader"){
+  if(!["scan","read"].includes(d.mode)||!Number.isSafeInteger(d.block)||d.block<1||d.block>10000||!Number.isSafeInteger(d.offset)||d.offset<1||d.offset>6291456)fail(400);
+  return rpc(s,"palma_evidence_reader",{p_workspace:w,p_version:uuid(d.version),p_mode:d.mode,p_block:d.block,p_offset:d.offset});
+ }
+ if(p==="/api/review-source-block"){
+  if(!Number.isSafeInteger(d.block)||d.block<1||d.block>10000)fail(400);
+  return rpc(s,"palma_review_source_block",{p_workspace:w,p_version:uuid(d.version),p_block:d.block});
+ }
+ if(p==="/api/create-review"){
+  if(!Array.isArray(d.claims)||d.claims.length<1||d.claims.length>8)fail(400);
+  return rpc(s,"palma_create_review_revision",{p_workspace:w,p_version:uuid(d.version),p_request:uuid(d.request),p_claims:d.claims,p_previous:d.previous==null?null:uuid(d.previous)});
+ }
+ if(p==="/api/review-inbox"){
+  const before=d.before??null;
+  if(before!==null&&(typeof before!=="object"||Array.isArray(before)||typeof before.at!=="string"||before.at.length>64||!Number.isFinite(Date.parse(before.at))))fail(400);
+  return rpc(s,"palma_review_inbox",{p_workspace:w,p_before:before?.at??null,p_before_id:before===null?null:uuid(before.id)});
+ }
+ if(p==="/api/list-reviews")return rpc(s,"palma_list_review_revisions",{p_workspace:w,p_version:uuid(d.version)});
+ if(p==="/api/get-review")return rpc(s,"palma_get_review_revision",{p_workspace:w,p_revision:uuid(d.revision)});
+ if(p==="/api/review-anchor"){
+  if(!Number.isSafeInteger(d.claim)||d.claim<1||d.claim>8)fail(400);
+  return rpc(s,"palma_get_review_anchor",{p_workspace:w,p_revision:uuid(d.revision),p_claim:d.claim});
+ }
+ if(p==="/api/review-decision"){
+  if(!Number.isSafeInteger(d.claim)||d.claim<1||d.claim>8||!Number.isSafeInteger(d.seq)||d.seq<0||d.seq>99||!["accept","correct","reject","needs_source","defer"].includes(d.decision)||typeof d.digest!=="string"||! /^[a-f0-9]{64}$/.test(d.digest))fail(400);
+  return rpc(s,"palma_decide_review_claim",{p_workspace:w,p_revision:uuid(d.revision),p_claim:d.claim,p_expected_seq:d.seq,p_decision:d.decision,p_digest:d.digest});
+ }
+ if(p==="/api/complete-review"){
+  if(d.confirmed!==true||typeof d.digest!=="string"||! /^[a-f0-9]{64}$/.test(d.digest))fail(400);
+  return rpc(s,"palma_complete_review",{p_workspace:w,p_revision:uuid(d.revision),p_digest:d.digest});
+ }
  if(p==="/api/document-evidence")return rpc(s,"palma_document_evidence",{p_workspace:w,p_version:uuid(d.version)});
  if(p==="/api/capture-policy")return rpc(s,"palma_capture_policy",{p_workspace:w});
  if(p==="/api/request-capture-exception"){

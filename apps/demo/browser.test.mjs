@@ -13,6 +13,16 @@ try{
  await page.reload();
  await page.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  const desktop=page.locator("#desktop-nav");
+ // MOT-11: quick control shares the detailed Time surface, and never starts attendance.
+ const dial=page.locator(".palma-time-dial");
+ await dial.getByRole("button",{name:"התחל מדידה",exact:true}).click();
+ await dial.getByText("מדידה פעילה",{exact:true}).waitFor();
+ await dial.getByText("יום עבודה סגור",{exact:true}).waitFor();
+ await dial.getByRole("button",{name:"השהה פעילות",exact:true}).click();
+ await dial.getByText("בהשהיה",{exact:true}).waitFor();
+ await dial.getByRole("button",{name:"המשך פעילות",exact:true}).click();
+ await dial.getByRole("button",{name:"סיים מדידה",exact:true}).click();
+ await dial.getByText("מוכן למדידה",{exact:true}).waitFor();
  // PT-A: shared demo state and separate attendance/activity.
  await page.getByRole("button",{name:"Palma Time · שעון עבודה",exact:true}).click();
  const time=page.locator(".pt-shell");
@@ -116,13 +126,16 @@ try{
  await page.getByText("הושלמה",{exact:true}).waitFor();
  assert.equal(await initialNav.evaluate(e=>e.isConnected),true);
  const recovery=page.locator("#recovery");
- await recovery.getByRole("button",{name:"ביטול",exact:true}).click();
+ assert.equal(await recovery.isVisible(),false);
+ await page.locator("#rewind-quick").click();
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),0);
- await recovery.getByRole("button",{name:"ביצוע מחדש",exact:true}).click();
+ assert.equal(await page.locator("#rewind-quick").getAttribute("data-direction"),"redo");
+ const quickRewind=page.locator("#rewind-quick");await quickRewind.click({button:"right"});await page.locator("#rewind-dialog").waitFor();assert.equal(await page.locator("#rewind-menu-undo").isDisabled(),true);assert.equal(await page.locator("#rewind-menu-redo").isEnabled(),true);await page.locator("#rewind-menu-redo").click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
- await recovery.getByRole("button",{name:"היסטוריה",exact:true}).click();
+ await desktop.getByRole("button",{name:"כלים",exact:true}).click();
+ await page.locator(".row-item").filter({hasText:"היסטוריית פעולות"}).getByRole("button",{name:"פתיחה"}).click();
  await page.getByRole("heading",{name:"היסטוריית פעולות",exact:true}).waitFor();
- await page.getByRole("button",{name:"ביטול פעולה אחרונה",exact:true}).click();
+ await page.locator("#content").getByRole("button",{name:"ביטול פעולה אחרונה",exact:true}).click();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
  await page.locator(".row-item").filter({hasText:"הגדרות חוויה"}).getByRole("button",{name:"פתיחה"}).click();
  const touch=page.getByRole("switch",{name:"משוב הפטי",exact:true});
@@ -302,10 +315,10 @@ try{
  const dp=await browser.newPage({viewport:{width:320,height:740},isMobile:true,hasTouch:true,colorScheme:"dark"});
  dp.on("pageerror",e=>errors.push(e.message));await dp.goto("http://127.0.0.1:4173/");
  await dp.evaluate(()=>localStorage.setItem("palma-dock-pilot","0"));await dp.reload();
- await dp.locator("#settings-toggle").click();assert.equal(await dp.getByRole("checkbox",{name:"סרגל אדפטיבי (ניסוי)"}).count(),0);
+ await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();assert.equal(await dp.getByRole("checkbox",{name:"סרגל אדפטיבי (ניסוי)"}).count(),0);
  assert.equal(await dp.evaluate(()=>localStorage.getItem("palma-dock-pilot")),null);
  assert.equal(await dp.locator("html").getAttribute("data-dock"),"adaptive");
- await dp.locator('#mobile-nav [data-page="today"]').click();const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
+ await dp.locator('#mobile-nav [data-page="today"]').click();assert.ok((await dp.locator("#demo-status").boundingBox()).height<=24);const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
  await dp.locator("#dock-grip").click();assert.equal(await dp.locator("#dock-shelf").isVisible(),true);
  const anchorAfter=await dp.locator("#mobile-nav").boundingBox();assert.ok(Math.abs(anchorBefore.y-anchorAfter.y)<1);
  await dp.keyboard.press("Escape");assert.equal(await dp.locator("#dock-shelf").isVisible(),false);
@@ -313,8 +326,8 @@ try{
  await dp.mouse.move(gx,gy);await dp.mouse.down();await dp.mouse.move(gx,gy-80,{steps:6});await dp.mouse.up();
  assert.equal(await dp.locator("#dock-shelf").isVisible(),true);
  await dp.locator("#omni-toggle").click();assert.equal(await dp.locator("#dock-shelf").isVisible(),false);assert.equal(await dp.locator("#omni").isVisible(),true);
- await dp.locator("#omni-toggle").click();await dp.locator("#settings-toggle").click();
- await dp.locator("#privacy").click();assert.equal(await dp.locator("#dock-grip").isDisabled(),true);assert.equal(await dp.locator("#dock-shelf").innerText(),"");
+ await dp.locator("#omni-toggle").click();await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();
+ await dp.locator("#privacy").click();assert.equal(await dp.locator("#rewind-quick").isVisible(),false);assert.equal(await dp.locator("#dock-grip").isDisabled(),true);assert.equal(await dp.locator("#dock-shelf").innerText(),"");
  assert.equal(await dp.locator("#omni").isVisible(),false);
  await dp.locator("#resume").click();
  await dp.locator('#mobile-nav [data-page="today"]').click();
@@ -337,10 +350,12 @@ try{
  await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
  await dp.getByText("הושלמה",{exact:true}).waitFor();
  assert.equal(await modal.isVisible(),false);
- assert.equal(await dp.locator("#recovery").isVisible(),true);
- await dp.locator("#recovery").getByRole("button",{name:"ביטול",exact:true}).click();
+ assert.equal(await dp.locator("#recovery").isVisible(),false);
+ assert.equal(await dp.locator("#rewind-quick").isVisible(),true);
+ assert.equal(await dp.locator("#rewind-quick").evaluate(e=>e.parentElement.id),"demo-status");
+ const qbox=await dp.locator("#rewind-quick").boundingBox(),cdpHold=await dp.context().newCDPSession(dp);const qx=Math.round(qbox.x+qbox.width/2),qy=Math.round(qbox.y+qbox.height/2);await cdpHold.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:qx,y:qy,id:1}]});await dp.locator("#rewind-quick[data-hold=armed]").waitFor();await cdpHold.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await dp.locator("#rewind-dialog").waitFor();assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),1);await dp.locator("#rewind-menu-undo").click();
  assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),0);
- await dp.locator("#settings-toggle").click();
+ await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();
  await dp.getByRole("checkbox",{name:/השהיית השלמת משימה/}).check();
  await dp.getByRole("checkbox",{name:/המתנה לאישור מפורש/}).check();
  await dp.locator('#mobile-nav [data-page="today"]').click();await reviewOrigin.click();
@@ -358,7 +373,7 @@ try{
  for(const dir of ["rtl","ltr"]){
   const frames=await geometry.evaluate(async dir=>{
    document.documentElement.dir=dir;
-   const brand=document.querySelector(".brand-anchor"),workspace=document.querySelector("#workspace-control"),mark=document.querySelector(".palma-mark"),settings=document.querySelector("#settings-toggle"),header=document.querySelector(".compact-header");
+   const brand=document.querySelector(".brand-anchor"),workspace=document.querySelector("#workspace-control"),mark=document.querySelector(".palma-mark"),settings=document.querySelector("#attention-alerts"),header=document.querySelector(".compact-header");
    const sample=()=>[brand.getBoundingClientRect().width,workspace.getBoundingClientRect().width,mark.getBoundingClientRect().x,settings.getBoundingClientRect().x,header.getBoundingClientRect().height,document.documentElement.scrollWidth];
    const frames=[sample()];document.querySelector("#brand").click();
    const start=performance.now();while(performance.now()-start<1450){await new Promise(requestAnimationFrame);frames.push(sample());}return frames;
@@ -411,7 +426,7 @@ try{
  // Native control semantics, real intermediate transform and reduced motion.
  const motionPage=await browser.newPage({viewport:{width:390,height:740},reducedMotion:"no-preference"});
  motionPage.on("pageerror",e=>errors.push(e.message));await motionPage.goto("http://127.0.0.1:4173/");
- await motionPage.locator("#settings-toggle").click();
+ await motionPage.locator("#dock-grip").click();await motionPage.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();
  const control=motionPage.getByRole("switch",{name:"מראה וחומר",exact:true});
  const frames=await control.evaluate(async input=>{
   const visual=input.nextElementSibling,measure=()=>{const t=getComputedStyle(visual,"::before").transform;return t==="none"?0:new DOMMatrixReadOnly(t).m41;};

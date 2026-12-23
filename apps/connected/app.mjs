@@ -1,4 +1,6 @@
 import {mountCalendar} from "/calendar.mjs";
+import {mountEvidenceReader} from "/evidence-reader.mjs";
+import {attentionRoute} from "/packages/design-system/attention-policy.mjs";
 import {mountCapture} from "/capture.mjs";
 import {skeleton,motionControl,motionEnter,cancelMotion} from "/packages/design-system/flow.mjs";
 import {createReadScope,startCascade} from "/packages/design-system/cascade.mjs";
@@ -134,7 +136,7 @@ function professionalAuditPanel(m){
  const log=el("div"),msg=el("p"),actions=el("div");
  msg.setAttribute("role","status");let working=false;
  const filter=el("select");filter.setAttribute("aria-label","סינון ביקורת מקצועית");
- for(const [value,label] of [["all","כל האירועים"],["capture","צילומי מסך מדווחים"],["export","ייצוא"],["tasks","משימות וביטול"],["resources","יצירת פריטים"]]){const o=el("option",label);o.value=value;filter.append(o);}
+ for(const [value,label] of [["all","כל האירועים"],["capture","צילומי מסך מדווחים"],["export","ייצוא"],["tasks","משימות וביטול"],["resources","יצירת פריטים"],["review","ביקורת טענות ומקורות"]]){const o=el("option",label);o.value=value;filter.append(o);}
  let next=null;
  const more=button("אירועים קודמים",()=>readPage(false));more.hidden=true;
  const refresh=button("רענון ביקורת מקצועית",()=>readPage(true));
@@ -147,7 +149,7 @@ function professionalAuditPanel(m){
    const r=await api("/api/audit-explorer",{workspace:w,matter:m.id,category:selected,before},controller.signal);
    if(!valid())return;if(!Array.isArray(r?.items)||r.items.length>50)throw Error();
    for(const e of r.items){
-    const label=({"capture.reported":"דיווח אפליקציה על צילום (לא אימות צילום)","matter.summary.generated":"תקציר תיק נוצר · לא אישור מסירה","resource.created":"נוצר פריט בתיק","task.completed":"הושלמה משימה","task.completion_undone":"בוטלה השלמת משימה","task.completion_redone":"בוצעה מחדש השלמת משימה"})[e.kind]??"אירוע מערכת";
+    const label=({"capture.reported":"דיווח אפליקציה על צילום (לא אימות צילום)","matter.summary.generated":"תקציר תיק נוצר · לא אישור מסירה","resource.created":"נוצר פריט בתיק","task.completed":"הושלמה משימה","task.completion_undone":"בוטלה השלמת משימה","task.completion_redone":"בוצעה מחדש השלמת משימה","review.candidate.created":"נוצרה טיוטת ביקורת","review.source.opened":"התבקש מקור לבדיקה","review.claim.decided":"נרשמה החלטת ביקורת","review.internal.completed":"הושלמה ביקורת פנימית"})[e.kind]??"אירוע מערכת";
     const detail=el("details"),summary=el("summary",label+" · "+new Date(e.received_at).toLocaleString("he-IL"));detail.append(summary,el("p","מזהה: "+e.id),el("p","גורם: "+e.actor),el("p","מקור: "+e.source));
     detail.append(el("p","זמן קליטה בשרת: "+new Date(e.received_at).toLocaleString("he-IL")));if(e.kind==="capture.reported")detail.append(el("p",e.reported_at?"זמן צילום מדווח (שעון המכשיר): "+new Date(e.reported_at).toLocaleString("he-IL"):"זמן צילום מדווח: לא זמין"));if(e.content_sha256)detail.append(el("p","SHA-256: "+e.content_sha256));log.append(detail);
    }
@@ -269,11 +271,167 @@ function evidenceControl(v){
  root.append(open,notice,details);return root;
 }
 
+// P0 local preview: intentional claim review, not an AI generator or legal certification.
+function standaloneEvidenceReader(v){
+ const w=active,g=generation,controller=new AbortController();
+ const root=mountEvidenceReader({workspace:w,version:v.id,request:p=>api("/api/evidence-reader",{workspace:w,...p},controller.signal),valid:()=>!controller.signal.aborted&&generation===g&&active===w&&ctx!==null});
+ disposeExports.push(()=>{controller.abort();root.replaceChildren();});return root;
+}
+function claimReviewControl(v){
+ const root=el("section"),w=active,g=generation,controller=new AbortController(),body=el("div"),notice=el("p");
+ notice.setAttribute("role","status");body.hidden=true;
+ const valid=()=>!controller.signal.aborted&&g===generation&&active===w&&ctx!==null&&root.isConnected;
+ let working=false,epoch=0,selected=null,position=0,pending=null,editing=false;
+ const call=(path,payload)=>api(path,{workspace:w,...payload},controller.signal);
+ const labels={accept:"התקבל בביקורת",correct:"דורש תיקון",reject:"נדחה",needs_source:"נדרש מקור",defer:"נדחה להמשך"};
+ async function run(fn){
+  if(!valid()||working)return;working=true;notice.textContent="";
+  try{return await fn();}catch{if(valid()){notice.textContent="הפעולה לא אומתה. בדוק הרשאות וגרסה, או נסה שוב.";}}
+  finally{working=false;}
+ }
+ async function list(){
+  selected=null;position=0;editing=false;
+  const rows=await call("/api/list-reviews",{version:v.id});if(!valid()||body.hidden)return;
+  if(!Array.isArray(rows))throw Error();body.replaceChildren(el("p","סקירה יזומה של טענות על בסיס חילוץ טקסט. אין כאן מנוע AI פעיל או אישור משפטי."));
+  body.append(button("טיוטת ביקורת חדשה",()=>editor(null)));
+  for(const r of rows)body.append(button((r.current?"טיוטה":"גרסה היסטורית")+" · "+new Date(r.created_at).toLocaleString("he-IL")+(r.previously_approved?" · סקירה הושלמה בעבר":""),()=>run(()=>show(r.id,0))));
+  if(!rows.length)body.append(el("p","אין טיוטות ביקורת."));
+ }
+ function editor(previous){
+  epoch++;const local=epoch;pending=null;editing=true;body.replaceChildren(el("h4",previous?"גרסה מתוקנת חדשה":"טיוטת ביקורת ידנית"));
+  const rows=el("div");let inputs=[];
+  function add(){
+   if(inputs.length>=4)return;
+   const field=el("fieldset"),legend=el("legend","טענה "+(inputs.length+1));
+   const text=el("textarea");text.maxLength=600;text.setAttribute("aria-label","טקסט "+legend.textContent);
+   const block=el("input");block.type="number";block.min="1";block.max="10000";block.value="1";block.setAttribute("aria-label","מספר מקטע "+legend.textContent);
+   const quote=el("textarea");quote.maxLength=500;quote.setAttribute("aria-label","ציטוט מדויק "+legend.textContent);
+   const source=el("p");
+   const preview=button("הצג מקטע מקור",()=>run(async()=>{
+    const n=Number(block.value);if(!Number.isInteger(n)||n<1||n>10000)throw Error();
+    const r=await call("/api/review-source-block",{version:v.id,block:n});
+    if(!valid()||body.hidden||epoch!==local)return;
+    source.textContent="מקטע "+r.block+" מתוך "+r.count+" · חילוץ, לא מקור חזותי\n"+r.text+(r.truncated?"\n[תצוגה מקוצרת]":"");
+   }));
+   const use=el("p","הזן ציטוט מדויק מהחילוץ, או השאר אותו ריק אם לא נמצא מקור.");
+   field.append(legend,text,block,preview,source,use,quote);rows.append(field);inputs.push({text,block,quote});
+  }
+  add();body.append(rows,button("הוסף טענה",add),button("שמור טיוטה",()=>run(async()=>{
+   const claims=inputs.map(x=>({text:x.text.value.trim(),...(x.quote.value?{block:Number(x.block.value),quote:x.quote.value}:{})}));
+   if(claims.some(x=>!x.text||x.text.length>600))throw Error();
+   const key=JSON.stringify({previous,claims});if(!pending||pending.key!==key)pending={key,request:crypto.randomUUID()};
+   const id=await call("/api/create-review",{version:v.id,request:pending.request,previous,claims});
+   if(!valid()||body.hidden||epoch!==local)return;pending=null;await show(id,0);
+  })),button("חזרה לרשימה",()=>run(list)));
+ }
+ async function show(id,index){
+  const local=++epoch;const r=await call("/api/get-review",{revision:id});
+  if(!valid()||body.hidden||epoch!==local)return;
+  if(r?.id!==id||r.version!==v.id||!Array.isArray(r.claims)||r.claims.length<1)throw Error();
+  selected=id;editing=false;position=Math.min(Math.max(index,0),r.claims.length-1);
+  const c=r.claims[position],n=c.number,d=r.decisions.find(x=>x.claim_no===n),done=r.decisions.filter(x=>x.decision==="accept").length;
+  body.replaceChildren(el("h4","סקירת טענה "+(position+1)+" מתוך "+r.claims.length),el("p",done+" טענות התקבלו · "+(r.current?"גרסה נוכחית":"גרסה היסטורית, אין אפשרות לאשר")));
+  body.append(el("p",c.text),el("p",d?labels[d.decision]:"טרם נבדקה"));
+  const source=el("div"),actions=el("div");body.append(source,actions);
+  const canDecide=r.current&&!r.approval;
+  function decisions(hasAnchor){
+   actions.replaceChildren();if(!canDecide)return;
+   for(const key of ["accept","correct","reject","needs_source","defer"]){
+    if(key==="accept"&&!hasAnchor)continue;
+    actions.append(button(labels[key],()=>run(async()=>{
+     if(epoch!==local||body.hidden)return;
+     await call("/api/review-decision",{revision:id,claim:n,seq:d?.seq??0,decision:key,digest:r.artifact_sha256});
+     if(valid()&&!body.hidden&&epoch===local)await show(id,key==="defer"?Math.min(position+1,r.claims.length-1):position);
+    })));
+   }
+  }
+  body.append(button("בדיקת המקור",()=>run(async()=>{
+   const x=await call("/api/review-anchor",{revision:id,claim:n});
+   if(!valid()||body.hidden||epoch!==local)return;
+   if(x.revision!==id||x.claim!==n||x.version!==v.id)throw Error();
+   source.replaceChildren(el("h5","מקטע מחולץ · לא בדיקת המקור החזותי"),el("p",x.anchor?.quote??"אין מקור מקושר"));
+   if(x.anchor){
+    source.append(el("p","מקטע "+x.anchor.block+(x.anchor.page?" · עמוד "+x.anchor.page:x.anchor.paragraph?" · פסקה "+x.anchor.paragraph:"")));
+    if(x.context&&typeof x.context.text==="string"){
+     const chars=Array.from(x.context.text),start=x.context.quote_start-1,end=start+x.context.quote_length;
+     if(Number.isInteger(start)&&Number.isInteger(end)&&start>=0&&end<=chars.length&&chars.slice(start,end).join("")===x.anchor.quote){
+      const p=el("p"),highlight=el("mark",chars.slice(start,end).join(""));p.dir="auto";
+      p.append(document.createTextNode((x.context.before_truncated?"…":"")+chars.slice(0,start).join("")),highlight,document.createTextNode(chars.slice(end).join("")+(x.context.after_truncated?"…":"")));
+      const context=el("details");context.append(el("summary","הקשר סביב הציטוט · טקסט מחולץ"),p);source.append(context);
+     }
+    }
+   }
+   if(x.anchor)source.append(mountEvidenceReader({workspace:w,version:v.id,anchor:x.anchor,request:p=>call("/api/evidence-reader",p),valid:()=>valid()&&!body.hidden&&epoch===local}));
+   decisions(Boolean(x.anchor));
+  })));
+  if(!c.has_anchor)decisions(false);
+  if(position>0)body.append(button("הקודם",()=>run(()=>show(id,position-1))));
+  if(position<r.claims.length-1)body.append(button("הבא",()=>run(()=>show(id,position+1))));
+  if(canDecide&&done===r.claims.length){
+   const confirm=el("div");body.append(button("סקירה סופית",()=>{confirm.replaceChildren(el("p","אישור פנימי לגרסה זו בלבד. אינו אישור להגשה, מסירה או תקפות משפטית."),button("אישור השלמת ביקורת",()=>run(async()=>{await call("/api/complete-review",{revision:id,digest:r.artifact_sha256,confirmed:true});if(valid()&&!body.hidden&&epoch===local)await show(id,position);})),button("ביטול",()=>confirm.replaceChildren()));}),confirm);
+  }
+  if(r.approval)body.append(el("p",r.approval_current?"הביקורת הפנימית הושלמה":"אישור היסטורי בלבד — נדרשת סקירה מחודשת"));
+  if(r.current)body.append(button("יצירת גרסה מתוקנת",()=>editor(id)));
+  body.append(button("חזרה לרשימה",()=>run(list)));
+  return true;
+ }
+ const open=button("ביקורת טענות ומקורות",()=>{
+  if(working||!valid())return;
+  if(body.hidden){body.hidden=false;void run(()=>selected?show(selected,position):list());}
+  else{epoch++;editing=false;body.hidden=true;body.replaceChildren();notice.textContent=selected?"ניתן להמשיך מהטענה האחרונה שנפתחה.":"";pending=null;}
+ });
+ disposeExports.push(()=>{controller.abort();pending=null;root.replaceChildren();});
+ root.append(open,notice,body);
+ return {root,async openRevision(id,claim){
+  if(!valid()||working||editing)return false;
+  body.hidden=false;
+  const ok=await run(()=>show(id,claim-1));
+  if(!ok||!valid()||body.hidden)return false;
+  const heading=body.querySelector("h4");if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:"nearest"});}
+  return true;
+ }};
+}
+
+// Quiet, user-initiated queue. No auto polling, popups, attention tracking or persisted case data.
+function reviewInbox(controls){
+ const root=el("section"),w=active,g=generation,controller=new AbortController();
+ const valid=()=>!controller.signal.aborted&&g===generation&&active===w&&ctx!==null&&root.isConnected;
+ const results=el("div"),statusLine=el("p");statusLine.setAttribute("role","status");
+ let next=null,busyRead=false;const names={pending:"ממתין לבדיקה",needs_revision:"נדרש תיקון או מקור",ready_for_completion:"מוכן לסקירה סופית",source_changed:"המקור השתנה · אישור קודם אינו תקף"};
+ const more=button("ביקורות קודמות",()=>read(false));more.hidden=true;
+ const refresh=button("הצגת משימות ביקורת",()=>read(true));
+ async function read(reset){
+  if(!valid()||busyRead||(!reset&&!next))return;busyRead=true;refresh.disabled=true;more.disabled=true;
+  if(reset){results.replaceChildren();next=null;more.hidden=true;}
+  statusLine.textContent="טוען ביקורות";
+  try{
+   const r=await api("/api/review-inbox",{workspace:w,before:reset?null:next},controller.signal);
+   if(!valid())return;if(r?.workspace!==w||!Array.isArray(r.items)||r.items.length>30)throw Error();
+   for(const x of r.items){
+    if(!Object.hasOwn(names,x.status)||!Number.isInteger(x.next_claim)||x.next_claim<1||x.next_claim>8)throw Error();
+    const route=attentionRoute({kind:x.status==="source_changed"?"review.source_changed":"review.pending",workspace:w},{workspace:w,authorized:valid()});
+    if(route.channel!=="queue"||!route.reveal)continue;
+    const target=controls.get(x.version_id),title=data.resources.find(d=>d.id===x.document_id)?.title??"גרסת מסמך";
+    const row=el("div");row.append(el("p",title+" · "+names[x.status]),el("p",x.accepted+" מתוך "+x.total+" טענות התקבלו"));
+    const go=button(x.status==="source_changed"?"פתח סקירה היסטורית":"המשך ביקורת",async()=>{
+     if(!valid()||!target)return;
+     if(!await target.openRevision(x.id,x.next_claim)&&valid())statusLine.textContent="לא ניתן לפתוח את הביקורת כרגע. סיים עריכה פתוחה או רענן.";
+    });go.disabled=!target;row.append(go);results.append(row);
+   }
+   next=r.next??null;more.hidden=!next;
+   if(reset&&!r.items.length)results.append(el("p","אין ביקורות פתוחות במרחב זה."));
+   statusLine.textContent="מוצגות "+results.children.length+" שורות. אין כאן אישור משפטי או תעדוף לפי דחיפות.";
+  }catch{if(valid())statusLine.textContent="לא ניתן לטעון את מרכז הביקורת";}finally{busyRead=false;if(valid()){refresh.disabled=false;more.disabled=false;}}
+ }
+ root.append(el("h3","מרכז ביקורת"),el("p","סקירה מרוכזת ביוזמתך. לא ייפתחו התראות בזמן העבודה."),refresh,statusLine,results,more);
+ disposeExports.push(()=>{controller.abort();root.replaceChildren();});return root;
+}
+
 function renderVersions(){
  for(const dispose of disposeExports)dispose();disposeExports=[];
- const versions=$("versions");versions.replaceChildren(el("h2","גרסאות מאושרות להשוואה"));
+ const versions=$("versions"),controls=new Map();versions.replaceChildren(el("h2","גרסאות מאושרות להשוואה"),reviewInbox(controls));
  if(!data.versions.length)versions.append(el("p","אין גרסאות מוכנות. אפשר לקלוט ולתייק קובץ; עיבוד מתבצע בנפרד ב־Worker המקומי."));
- for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.classList.add("palma-select-row");label.append(motionControl(cb,"checkbox"),document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));versions.append(label,exportControl(v),evidenceControl(v),el("p"));}
+ for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.classList.add("palma-select-row");label.append(motionControl(cb,"checkbox"),document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));const review=claimReviewControl(v);controls.set(v.id,review);versions.append(label,exportControl(v),evidenceControl(v),standaloneEvidenceReader(v),review.root,el("p"));}
 }
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;try{let a=await api("/api/login",{email:$("email").value,password:$("password").value});$("password").value="";let list=await api("/api/workspaces");if(!list.length)throw Error();ctx=createContext({actor:a.actor,session:crypto.randomUUID(),workspace:list[0].id});$("login").hidden=true;$("app").hidden=false;await workspaces(undefined,list);}catch{clear();status("ההתחברות נכשלה");}finally{busy=false;}});
 $("logout").addEventListener("click",async()=>{clear();try{let x=await api("/api/logout");status(x.upstream?"נותקת":"החיבור המקומי נותק; יציאת Auth לא אומתה");}catch{status("התנתקות מקומית בלבד");}});
