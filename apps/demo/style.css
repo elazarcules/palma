@@ -434,3 +434,6 @@ html:has(#focus-review[open]){overflow:hidden}
 .pf-future{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:8px}
 @media(max-width:520px){.pf-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-metric,.pf-card{padding:12px}.pf-row{gap:5px}}
 @media(forced-colors:active){.pf-nav button[aria-current=page]{border:2px solid Highlight}}
+
+/* Sheilta S1: stable, bounded, no decorative motion. */
+.sheilta{max-inline-size:1080px;margin-inline:auto;min-inline-size:0}.sheilta-body{display:grid;gap:12px;min-inline-size:0}.sheilta-body>textarea{min-block-size:100px;resize:vertical}.sheilta textarea{inline-size:100%;min-inline-size:0;max-inline-size:100%;font:inherit;line-height:1.65;padding:12px;border:1px solid var(--line);border-radius:12px;color:inherit;background:var(--surface);overflow-wrap:anywhere}.sheilta button{min-block-size:44px;white-space:normal;overflow-wrap:anywhere;text-align:start}.sheilta-work{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}.sheilta-work>section{min-inline-size:0;overflow-wrap:anywhere}.sheilta-work>section>button{margin-block-start:8px}@media(max-width:760px){.sheilta-work{grid-template-columns:minmax(0,1fr)}}
