@@ -1,4 +1,3 @@
-import {semanticLabel} from "./packages/design-system/semantic.mjs";
 // Synthetic UX only. No transport, model, customer data or persistent browser storage.
 const scopes=["personal","firm"], validScope=s=>scopes.includes(s);
 const clone=v=>structuredClone(v);
@@ -49,7 +48,7 @@ export function mountTools(root,{allowed,open,welcome,reset,first}){
  const access=el("article",undefined,"row-item palma-tool-card palma-template-tile"),body=el("div",undefined,"palma-tool-body");body.append(livingIcon("welcome"),el("h3","Hi, Palma"),el("p","המחשת הרשמה והתחברות","muted"));const a=el("a","תצוגת מסך הכניסה","quiet");a.href=welcome;a.classList.add("palma-tile-action");access.append(body,a);grid.append(access);
  root.append(grid,button("איפוס נתוני דמה במרחב",()=>{if(allowed())reset();}));
 }
-export function mountConversation(root,{scope,seed,store,data,allowed,back,openDocument}){
+export function mountConversation(root,{scope,seed,store,data,allowed,back,openDocument,semanticLabel}){
  const wrap=el("section",undefined,"palma-dm-thread");root.append(wrap);let reply=null,attachment="";
  const valid=()=>allowed()&&wrap.isConnected;
  const title=el("div",undefined,"palma-dm-head");title.append(button("חזרה לשיחות",()=>{if(valid())back();}),el("span","שיחה מקומית · לא נשלחת הודעה אמיתית","muted"));wrap.append(title);
@@ -60,7 +59,7 @@ export function mountConversation(root,{scope,seed,store,data,allowed,back,openD
  item.append(semanticLabel(document,"human",m.role==="self"?"הודעת דמה מקומית":"הודעה לדוגמה",{tag:"small"}),button("תגובה",()=>{if(!valid())return;reply=m.id;replyText.textContent="תגובה ל: "+(m.text||"מסמך").slice(0,100);replyLine.hidden=false;input.focus();}));log.append(item);}log.scrollTop=log.scrollHeight;}
  selection.addEventListener("change",()=>{attachment=selection.value;});form.addEventListener("submit",e=>{e.preventDefault();if(!valid())return;if(!store.send(scope,seed,input.value,reply,attachment,data)){status.textContent="יש להזין הודעה או לבחור מסמך. ייתכן שהגעת למגבלת הדמו.";return;}input.value="";selection.value="";attachment="";reply=null;replyLine.hidden=true;status.textContent="ההודעה נוספה להדגמה בלבד.";draw();input.focus();});draw();
 }
-export function mountChat(root,{store,scope,matter,data,allowed}){
+export function mountChat(root,{store,scope,matter,data,allowed,semanticLabel}){
  const section=el("section",undefined,"panel palma-sheilta-chat");root.append(section);section.append(el("h2","שיחה עם שאילתא"),el("p","שאילתות מובנות על נתוני הדמה. אין מודל AI פעיל.","muted"));
  const log=el("div",undefined,"palma-chat-log");log.setAttribute("role","log");log.setAttribute("aria-label","היסטוריית השיחה");section.append(log);
  const form=el("form",undefined,"palma-chat-composer"),input=el("textarea");input.setAttribute("aria-label","שאלה לשאילתא");input.placeholder="מה תרצה לבדוק?";input.rows=2;input.maxLength=400;input.dir="auto";const hints=el("div",undefined,"palma-chat-hints");

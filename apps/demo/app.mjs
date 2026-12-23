@@ -306,7 +306,7 @@ function renderContent(){
  disposeWorktime?.();disposeWorktime=null;disposeSheilta?.();disposeSheilta=null;
  const root=$("content");$("main").dataset.page=page;root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);root.append(p);return;}
  const data=model.read(key);
- if(page==="sheilta"){const scope=key,m=matterId;if(m!==null&&!data.matters.some(x=>x.id===m)){openPage("matters");return;}const allowed=()=>safe()&&key===scope&&page==="sheilta"&&matterId===m;disposeSheilta=mountSheilta(root,{store:sheilta,scope,matter:m,data,allowed,exit:m?()=>openPage("matter",m):null,chat:host=>mountChat(host,{store:communication,scope,matter:m,data,allowed})});return;}
+ if(page==="sheilta"){const scope=key,m=matterId;if(m!==null&&!data.matters.some(x=>x.id===m)){openPage("matters");return;}const allowed=()=>safe()&&key===scope&&page==="sheilta"&&matterId===m;disposeSheilta=mountSheilta(root,{store:sheilta,scope,matter:m,data,allowed,exit:m?()=>openPage("matter",m):null,chat:host=>mountChat(host,{store:communication,scope,matter:m,data,allowed,semanticLabel})});return;}
  if(page==="finance"){const scope=key;heading(root,"כספים");mountFinancePreview(root,{allowed:()=>safe()&&key===scope});return;}
  if(page==="worktime"){const scope=key;disposeWorktime=mountWorktime(root,{model:worktime,scope,matters:data.matters,allowed:()=>safe()&&key===scope,preferred:worktimePreferred,exit:()=>openPage("time")});worktimePreferred=null;return;}
  if(page==="history"){history(root);return;}
@@ -564,7 +564,7 @@ function drawAttention(detailId=null){
  root.replaceChildren();title.textContent=attentionLabels[channel];$("attention-dialog").dataset.channel=channel;
  if(detailId){
   const r=rows.find(x=>x.id===detailId);if(!r)return;
-  title.textContent=r.title;const scope=key;mountConversation(root,{scope,seed:r,store:communication,data:model.read(scope),allowed:()=>safe()&&!document.hidden&&key===scope&&attentionScope===scope&&attentionChannel==="messages"&&$("attention-dialog").open,back:()=>{drawAttention();title.focus();},openDocument:d=>{closeAttention(false);openPage("matter",d.matter);}});
+  title.textContent=r.title;const scope=key;mountConversation(root,{semanticLabel,scope,seed:r,store:communication,data:model.read(scope),allowed:()=>safe()&&!document.hidden&&key===scope&&attentionScope===scope&&attentionChannel==="messages"&&$("attention-dialog").open,back:()=>{drawAttention();title.focus();},openDocument:d=>{closeAttention(false);openPage("matter",d.matter);}});
   attention.read(key,channel,r.id);updateAttention();title.focus();return;
  }
  root.append(el("p",channel==="messages"?"שיחות במרחב הנוכחי · דמה":"התראות מקצועיות במרחב הנוכחי","muted"));
