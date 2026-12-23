@@ -612,5 +612,33 @@ try{
  assert.equal(await railControl.isVisible(),false);
  await railPage.locator("#resume").click();assert.equal(await railControl.isVisible(),true);
  await railPage.close();assert.deepEqual(errors,[]);
+ // Finance placement: four navigable placeholders, never a real financial action.
+ const fp=await browser.newPage({viewport:{width:1280,height:900},colorScheme:"dark",reducedMotion:"reduce"});
+ fp.on("pageerror",e=>errors.push(e.message));
+ await fp.goto("http://127.0.0.1:4173/");
+ await fp.locator("#desktop-nav [data-page=finance]").click();
+ const finance=fp.locator(".pf-preview");
+ await finance.getByRole("heading",{name:"נגבה החודש",exact:true}).waitFor();
+ assert.equal(await finance.locator(".pf-value").count(),4);
+ assert.deepEqual(await finance.locator(".pf-value").allTextContents(),["—","—","—","—"]);
+ await finance.getByRole("button",{name:"הכנסות וגבייה",exact:true}).click();
+ await finance.locator(".pf-row").filter({has:finance.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"}).click();
+ await finance.getByRole("heading",{name:"תצוגת אשף — הכנת חשבונית",exact:true}).waitFor();
+ assert.equal(await finance.locator("input,form").count(),0);
+ await finance.getByRole("button",{name:"סגירת המחשה"}).click();
+ await finance.getByRole("button",{name:"הוצאות",exact:true}).click();
+ await finance.getByRole("heading",{name:"קליטת הוצאה",exact:true}).waitFor();
+ await finance.getByRole("button",{name:"דוחות ותקופות",exact:true}).click();
+ await finance.getByRole("heading",{name:"סקירת תקופה",exact:true}).waitFor();
+ await fp.locator("#settings-toggle").click();await fp.locator("#lock").click();
+ assert.equal(await finance.count(),0);
+ await fp.locator("#resume").click();
+ await fp.setViewportSize({width:320,height:740});
+ await fp.locator("#mobile-nav [data-page=tools]").click();
+ await fp.locator(".row-item").filter({has:fp.getByRole("heading",{name:"כספים · תצוגת דוגמה",exact:true})}).getByRole("button",{name:"פתיחה",exact:true}).click();
+ await finance.getByRole("heading",{name:"נגבה החודש",exact:true}).waitFor();
+ assert.equal(await fp.locator("#mobile-nav button[data-page]").count(),5);
+ assert.ok(await fp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await fp.close();assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}
