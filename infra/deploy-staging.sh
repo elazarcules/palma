@@ -19,8 +19,7 @@ assert re.fullmatch("[a-f0-9]{40}", j["headSha"])
 print(j["headSha"])
 PY
 )
-# Require successful browser and DB jobs on same commit, or on an ancestor with identical runtime files.
-# Conservative first release: exact SHA required, so a docs-only update can require a fresh full CI run.
+# Require successful browser and DB jobs on the exact same commit. Fail closed.
 for name in "Palma browser smoke tests" "Palma database security tests"; do
   gh run list -R "$repo" --branch testing --commit "$sha" --workflow "$name" --limit 20 --json conclusion,status > "$tmp/check.json"
   python3 - "$tmp/check.json" "$name" <<'PY'
@@ -56,6 +55,9 @@ systemctl --user show-environment >/dev/null
 base="$HOME/.local/share/palma-staging"
 unit="$HOME/.config/systemd/user/palma-staging.service"
 mkdir -p "$base/releases" "$(dirname "$unit")"
+command -v flock >/dev/null
+command -v ss >/dev/null
+[[ -x /usr/bin/python3 ]] || { echo "Missing /usr/bin/python3"; exit 1; }
 exec 9>"$base/.deploy.lock"; flock -n 9 || { echo "Deployment already running"; exit 1; }
 printf '%s  %s\n' "$digest" "$tmp/release.tgz" | sha256sum -c -
 release="$base/releases/$sha"
@@ -77,6 +79,7 @@ else
  mv "$tmp/unpack" "$release"
 fi
 old=$(readlink "$base/current" || true)
+if [[ ! -f "$unit" ]] && ss -H -ltn 'sport = :4180' | grep -q .; then echo "Port 4180 already in use; refusing to change service"; exit 1; fi
 if [[ -f "$unit" ]] && ! grep -qx '# Managed by Palma synthetic staging v1' "$unit"; then echo "Existing unrelated unit; refusing overwrite"; exit 1; fi
 # No root, no public listener, no DNS or proxy changes.
 cat > "$unit" <<'UNIT'
@@ -110,7 +113,7 @@ for i in range(10):
 sys.exit(1)
 PY
 then rollback; echo "Health check failed; restored previous pointer"; exit 1; fi
-systemctl --user enable palma-staging.service
+if ! systemctl --user is-active --quiet palma-staging.service || ! systemctl --user enable palma-staging.service; then rollback; exit 1; fi
 echo "Staging verified: $sha (loopback:4180). Previous: $old"
 loginctl show-user "$(id -un)" -p Linger 2>/dev/null || true
 REMOTE
