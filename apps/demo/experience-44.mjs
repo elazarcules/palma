@@ -1,0 +1,71 @@
+// Synthetic UX only. No transport, model, customer data or persistent browser storage.
+const scopes=["personal","firm"], validScope=s=>scopes.includes(s);
+const clone=v=>structuredClone(v);
+export function createCommunication(){
+ const map=new Map(),chats=new Map(),visited=new Set();let seq=0;
+ const threadKey=(s,id)=>JSON.stringify([s,id]);
+ return Object.freeze({
+  firstTools(s){if(!validScope(s)||visited.has(s))return false;visited.add(s);return true;},
+  messages(s,seed){if(!validScope(s)||!seed?.id)return [];const k=threadKey(s,seed.id);if(!map.has(k))map.set(k,[{id:"initial",role:"peer",text:seed.detail}]);return clone(map.get(k));},
+  send(s,seed,text,reply,attachment,data){if(!validScope(s)||!seed?.id||typeof text!=="string"||text.length>1000||(!text.trim()&&!attachment))return null;
+   const k=threadKey(s,seed.id);this.messages(s,seed);const rows=map.get(k);if(rows.length>=100||reply&&!rows.some(m=>m.id===reply))return null;
+   const doc=attachment?data.documents.find(d=>d.id===attachment):null;if(attachment&&!doc)return null;
+   const entry={id:"m"+(++seq),role:"self",text:text.trim(),reply:reply??null,attachment:doc?{id:doc.id,matter:doc.matter}:null};rows.push(entry);return clone(entry);
+  },
+  chat(s,m){return validScope(s)?clone(chats.get(threadKey(s,m??null))??[]):[];},
+  ask(s,m,text,data){if(!validScope(s)||typeof text!=="string"||!text.trim()||text.length>400||m!==null&&!data.matters.some(x=>x.id===m))return false;
+   const k=threadKey(s,m),rows=chats.get(k)??[];if(rows.length>=30)return false;
+   const q=text.trim(),n=q.replace(/[?؟.]+$/,"").trim(),byMatter=x=>m===null||x.matter===m;
+   let answer,items=[];
+   if(["משימות פתוחות","הצג משימות פתוחות","מה המשימות הפתוחות"].includes(n)){answer="משימות פתוחות בהקשר הנבחר (נתוני דמה):";items=data.tasks.filter(x=>byMatter(x)&&!x.done).map(x=>x.title);}
+   else if(["מסמכים בתיק","הצג מסמכים","אילו מסמכים קיימים"].includes(n)){answer="מסמכים בהקשר הנבחר (נתוני דמה):";items=data.documents.filter(byMatter).map(x=>x.title);}
+   else if(["תיקים פעילים","הצג תיקים פעילים"].includes(n)){answer="תיקים פעילים בהקשר הנבחר (נתוני דמה):";items=data.matters.filter(x=>(m===null||x.id===m)&&x.status==="פעיל").map(x=>x.title);}
+   else answer="אין עדיין מנוע AI פעיל. אפשר לבחור אחת מהשאילתות המובנות או לפתוח תוצר דמה להשוואה ועריכה.";
+   rows.push({id:++seq,q,answer,items,matched:answer.startsWith("אין עדיין")===false});chats.set(k,rows);return true;
+  },
+  reset(s){if(!validScope(s))return;for(const k of [...map.keys()])if(JSON.parse(k)[0]===s)map.delete(k);for(const k of [...chats.keys()])if(JSON.parse(k)[0]===s)chats.delete(k);visited.delete(s);}
+ });
+}
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+const button=(text,fn,cls="quiet")=>{const b=el("button",text,cls);b.type="button";b.addEventListener("click",fn);return b;};
+const svgParts={
+ sheilta:["M4 5h16v12H9l-5 4z","M8 9h8M8 13h5"],
+ docs:["M4 3h10l4 4v13H4zM14 3v5h4","M8 12h6M8 16h6M19 10h2v12H8"],
+ tasks:["M5 4h14v16H5z","m8 11 2 2 5-5M8 16h7"],
+ time:["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z","M12 6v6l4 2"],
+ finance:["M3 6h18v14H3zM3 6V4h15","M15 11h6v5h-6zM6 10h4"],
+ inbox:["M4 4h16l2 11v5H2v-5zM2 15h6l2 3h4l2-3h6","M6 8h12"],
+ help:["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z","M9 9a3 3 0 1 1 4 3c-1 1-1 2-1 2m0 3h.01"],
+ settings:["M3 6h18M3 12h18M3 18h18","M8 3v6M15 9v6M10 15v6"],
+ history:["M4 6v6h6M4 12a8 8 0 1 1 2 6","M12 8v5l3 2"],
+ welcome:["M5 20V4h11v16M3 20h18","M12 12h.01M19 8l3 4-3 4"]
+};
+function livingIcon(kind){const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");svg.setAttribute("class","palma-living-icon");svg.dataset.kind=kind;for(const [i,d] of svgParts[kind].entries()){const p=document.createElementNS(ns,"path");p.setAttribute("d",d);if(i)p.setAttribute("class","living-detail");svg.append(p);}return svg;}
+export function mountTools(root,{allowed,open,welcome,reset,first}){
+ const grid=el("div",undefined,"palma-tools-grid");if(first)grid.dataset.enter="once";
+ const defs=[["sheilta","שאילתא · תצוגת דוגמה","שיחה, מקורות, השוואה ותוצרי עבודה"],["docs","מסמכים והשוואה","גרסאות, סעיפים ושינויים"],["time","זמן ומועדים","יומן, ארבע שכבות זמן ורישום שעות"],["finance","כספים · תצוגת דוגמה","חיובים, הוצאות ותצוגת תהליכים"],["inbox","קליטת מסמכים","טיוטות נכנסות, שיוך ותיוק"],["tasks","משימות","סקירה והשלמת פעולות"],["help","הדרכה","התנסות במסלולי העבודה"],["settings","הגדרות חוויה","תנועה, נראות, פרטיות ומשוב"],["history","היסטוריית פעולות","סקירה וחזרה לפעולות בדמו"]];
+ for(const [kind,title,desc] of defs){const card=el("article",undefined,"row-item palma-tool-card");card.dataset.tool=kind;const body=el("div",undefined,"palma-tool-body");body.append(livingIcon(kind),el("h3",title),el("p",desc,"muted"));const b=button("פתיחה",()=>{if(allowed())open(kind);},kind==="sheilta"?"primary":"quiet");card.append(body,b);grid.append(card);}
+ const access=el("article",undefined,"row-item palma-tool-card"),body=el("div",undefined,"palma-tool-body");body.append(livingIcon("welcome"),el("h3","Hi, Palma"),el("p","המחשת הרשמה והתחברות","muted"));const a=el("a","תצוגת מסך הכניסה","quiet");a.href=welcome;access.append(body,a);grid.append(access);
+ root.append(grid,button("איפוס נתוני דמה במרחב",()=>{if(allowed())reset();}));
+}
+export function mountConversation(root,{scope,seed,store,data,allowed,back,openDocument}){
+ const wrap=el("section",undefined,"palma-dm-thread");root.append(wrap);let reply=null,attachment="";
+ const valid=()=>allowed()&&wrap.isConnected;
+ const title=el("div",undefined,"palma-dm-head");title.append(button("חזרה לשיחות",()=>{if(valid())back();}),el("span","שיחה מקומית · לא נשלחת הודעה אמיתית","muted"));wrap.append(title);
+ const log=el("div",undefined,"palma-dm-log");log.setAttribute("role","log");log.setAttribute("aria-label","הודעות בשיחה");wrap.append(log);
+ const form=el("form",undefined,"palma-dm-composer"),input=el("textarea");input.rows=2;input.maxLength=1000;input.dir="auto";input.placeholder="כתיבת הודעה בדמו…";input.setAttribute("aria-label","כתיבת הודעה");const selection=el("select");selection.setAttribute("aria-label","צירוף מסמך דמה");const empty=el("option","ללא מסמך");empty.value="";selection.append(empty);for(const d of data.documents){const o=el("option",d.title);o.value=d.id;selection.append(o);}
+ const replyLine=el("div",undefined,"palma-dm-reply");replyLine.hidden=true;const replyText=el("span");replyLine.append(replyText,button("ביטול תגובה",()=>{reply=null;replyLine.hidden=true;}));const send=el("button","שליחה בדמו","primary");send.type="submit";const status=el("p","","muted");status.setAttribute("role","status");form.append(replyLine,input,selection,send,status);wrap.append(form);
+ function draw(){if(!valid())return;log.replaceChildren();const rows=store.messages(scope,seed);for(const m of rows){const item=el("article",undefined,"palma-dm-bubble");item.dataset.role=m.role;if(m.reply){const parent=rows.find(x=>x.id===m.reply);if(parent)item.append(el("small","בתגובה: "+parent.text.slice(0,100),"muted"));}if(m.text){const text=el("p",m.text);text.dir="auto";item.append(text);}if(m.attachment){const d=data.documents.find(d=>d.id===m.attachment.id&&d.matter===m.attachment.matter);if(d)item.append(button("מסמך מקושר: "+d.title,()=>{if(valid())openDocument(d);}));}
+ item.append(el("small",m.role==="self"?"הודעת דמה מקומית":"הודעה לדוגמה","muted"),button("תגובה",()=>{if(!valid())return;reply=m.id;replyText.textContent="תגובה ל: "+(m.text||"מסמך").slice(0,100);replyLine.hidden=false;input.focus();}));log.append(item);}log.scrollTop=log.scrollHeight;}
+ selection.addEventListener("change",()=>{attachment=selection.value;});form.addEventListener("submit",e=>{e.preventDefault();if(!valid())return;if(!store.send(scope,seed,input.value,reply,attachment,data)){status.textContent="יש להזין הודעה או לבחור מסמך. ייתכן שהגעת למגבלת הדמו.";return;}input.value="";selection.value="";attachment="";reply=null;replyLine.hidden=true;status.textContent="ההודעה נוספה להדגמה בלבד.";draw();input.focus();});draw();
+}
+export function mountChat(root,{store,scope,matter,data,allowed}){
+ const section=el("section",undefined,"panel palma-sheilta-chat");root.append(section);section.append(el("h2","שיחה עם שאילתא"),el("p","שאילתות מובנות על נתוני הדמה. אין מודל AI פעיל.","muted"));
+ const log=el("div",undefined,"palma-chat-log");log.setAttribute("role","log");log.setAttribute("aria-label","היסטוריית השיחה");section.append(log);
+ const form=el("form",undefined,"palma-chat-composer"),input=el("textarea");input.setAttribute("aria-label","שאלה לשאילתא");input.placeholder="מה תרצה לבדוק?";input.rows=2;input.maxLength=400;input.dir="auto";const hints=el("div",undefined,"palma-chat-hints");
+ const valid=()=>allowed()&&section.isConnected;
+ for(const q of ["משימות פתוחות","הצג מסמכים","תיקים פעילים"])hints.append(button(q,()=>{if(valid()){input.value=q;input.focus();}}));
+ const send=el("button","בדיקה בדמו","primary");send.type="submit";const status=el("p","","muted");status.setAttribute("role","status");form.append(input,hints,send,status);section.append(form);
+ function draw(){if(!valid())return;log.replaceChildren();for(const m of store.chat(scope,matter)){const q=el("p",m.q,"palma-chat-question");q.dir="auto";const a=el("div",undefined,"palma-chat-answer");a.append(el("p",m.answer));if(m.items.length){const ul=el("ul");for(const item of m.items)ul.append(el("li",item));a.append(ul);}else if(m.matched)a.append(el("p","אין פריטים בהקשר זה.","muted"));log.append(q,a);}log.scrollTop=log.scrollHeight;}
+ form.addEventListener("submit",e=>{e.preventDefault();if(!valid())return;if(!store.ask(scope,matter,input.value,data)){status.textContent="יש להזין שאלה או לאפס את נתוני הדמו.";return;}input.value="";status.textContent="";draw();input.focus();});draw();
+}

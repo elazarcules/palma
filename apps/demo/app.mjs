@@ -1,3 +1,4 @@
+import {createCommunication,mountTools,mountConversation,mountChat} from "./experience-44.mjs";
 import {createSheiltaPreview} from "./sheilta-core.mjs";
 import {mountSheilta} from "./sheilta-view.mjs";
 import {mountFinancePreview} from "./packages/design-system/finance-preview.mjs";
@@ -21,7 +22,7 @@ import {discover,propose,executeReviewed} from "./packages/omnisurface/engine.mj
 import {createModel,WORKSPACES} from "./model.mjs";
 const $=id=>document.getElementById(id);
 const attention=createAttention();
-const sheilta=createSheiltaPreview();let disposeSheilta=null;
+const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null;
 const worktime=createWorktime();let disposeWorktime=null,worktimePreferred=null;
 const model=createModel(),ctx=createContext({actor:"10000000-0000-0000-0000-000000000003",session:"10000000-0000-0000-0000-000000000004",workspace:WORKSPACES.personal});
 let key="personal",page="today",matterId=null,comparisonId=null,dark=matchMedia('(prefers-color-scheme:dark)').matches,busy=false,omniOpen=false,themeChoice="system",appearance=appearancePreferences(),previewReveal=null;
@@ -304,7 +305,7 @@ function renderContent(){
  disposeWorktime?.();disposeWorktime=null;disposeSheilta?.();disposeSheilta=null;
  const root=$("content");$("main").dataset.page=page;root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);root.append(p);return;}
  const data=model.read(key);
- if(page==="sheilta"){const scope=key,m=matterId;if(m!==null&&!data.matters.some(x=>x.id===m)){openPage("matters");return;}disposeSheilta=mountSheilta(root,{store:sheilta,scope,matter:m,data,allowed:()=>safe()&&key===scope&&page==="sheilta"&&matterId===m,exit:m?()=>openPage("matter",m):null});return;}
+ if(page==="sheilta"){const scope=key,m=matterId;if(m!==null&&!data.matters.some(x=>x.id===m)){openPage("matters");return;}const allowed=()=>safe()&&key===scope&&page==="sheilta"&&matterId===m;disposeSheilta=mountSheilta(root,{store:sheilta,scope,matter:m,data,allowed,exit:m?()=>openPage("matter",m):null,chat:host=>mountChat(host,{store:communication,scope,matter:m,data,allowed})});return;}
  if(page==="finance"){const scope=key;heading(root,"כספים");mountFinancePreview(root,{allowed:()=>safe()&&key===scope});return;}
  if(page==="worktime"){const scope=key;disposeWorktime=mountWorktime(root,{model:worktime,scope,matters:data.matters,allowed:()=>safe()&&key===scope,preferred:worktimePreferred,exit:()=>openPage("time")});worktimePreferred=null;return;}
  if(page==="history"){history(root);return;}
@@ -333,7 +334,7 @@ function renderContent(){
  if(page==="people"){heading(root,"אנשים","לקוחות וקולגות בסביבה הנוכחית.");root.append(btn("הודעות ושיחות",()=>openAttention("messages"),"quiet"));let p=section(root,"אנשי קשר");for(const a of data.people)row(p,a.name,a.role,a.matter?btn("תיק קשור",()=>openPage("matter",a.matter)):null,a.initial);return;}
  if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן");for(const [a,b] of [["יומן וזמינות","פגישות, זמינות ופגרות"],["מועדים משפטיים","מועדים לפי דין והחלטות"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם"],["מועדי רשויות","מסים, מכס והגשות"]])row(p,a,b);section(root,"בחירת תאריך ושעה").append(createTimePicker(document));section(root,"רישום שעות עבודה").append(btn("פתיחת Palma Time",()=>openPage("worktime"),"primary"));return;}
  if(page==="help"){heading(root,"עזרה","נסה לקלוט טיוטה, לפתוח תיק, להשוות שתי גרסאות ולהשלים משימה. הנתונים נשמרים ברענון פנימי ומתאפסים בטעינה מחדש של הדפדפן.");root.append(btn("חזרה להיום",()=>openPage("today"),"primary"));return;}
- heading(root,"כלים","פעולות מהירות וסביבות עבודה");let p=section(root,"כלים זמינים בדמו");const welcomeLink=el("a","תצוגת מסך הכניסה","quiet");welcomeLink.href=new URL("./welcome.html",import.meta.url).href;row(p,"Hi, Palma","בדיקת תהליך הרשמה והתחברות מדומה",welcomeLink);for(const [a,b] of [["docs","מסמכים והשוואה"],["tasks","משימות"],["time","זמן ומועדים"],["finance","כספים · תצוגת דוגמה"],["sheilta","שאילתא · תצוגת דוגמה"],["inbox","קליטת מסמכים"],["help","הדרכה"],["settings","הגדרות חוויה"],["history","היסטוריית פעולות"]])row(p,b,"",btn("פתיחה",()=>openPage(a)));p.append(btn("איפוס נתוני דמה במרחב",()=>{cancelPending();rewind.clear(key);model.reset(key);worktime.reset(key);attention.reset(key);captureAudit.reset(key);sheilta.reset(key);openPage("today");},"quiet"));
+ heading(root,"כלים","סביבות עבודה ופעולות מהירות");const scope=key;mountTools(root,{allowed:()=>safe()&&key===scope&&page==="tools",first:communication.firstTools(scope),open:openPage,welcome:new URL("./welcome.html",import.meta.url).href,reset:()=>{cancelPending();rewind.clear(key);model.reset(key);worktime.reset(key);attention.reset(key);captureAudit.reset(key);sheilta.reset(key);communication.reset(key);openPage("today");}});
 }
 function renderNav(id,filter){let n=$(id);if(!n.classList.contains("palma-glide-nav")){n.classList.add("palma-glide-nav");for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){const b=btn("",()=>{if(!safe())return;if(p!==page)feedback();openPage(p);},"nav-button");b.dataset.page=p;b.append(icon(p),el("span",l));n.append(b);}}for(const b of n.querySelectorAll("button[data-page]")){const p=b.dataset.page;if(p==="today"){b.querySelector("span").textContent=currentRhythm.label;drawCelestial(b.querySelector("svg"),currentRhythm,{size:id==="mobile-nav"?20:21,variant:"nav"});}b.disabled=!safe();if(safe()&&(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs")||(["finance","sheilta"].includes(page)&&id==="mobile-nav"&&p==="tools")))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}glide(n,{animate:safe()});}
 const workspaceReveal=createElasticReveal($("workspace-name"),{reduced:reduceMotion,allowed:()=>safe()&&!document.hidden});
@@ -506,7 +507,7 @@ $("omni-toggle").addEventListener("click",()=>{feedback();if(!dockMounted&&omniO
 $("desktop-command").addEventListener("keydown",desktopResultKeys);
 document.addEventListener("pointerdown",e=>{if(!dockMounted&&omniOpen&&!$("desktop-command").contains(e.target)&&!$("recovery").contains(e.target))dismissDesktopOmni();},{capture:true});
 document.addEventListener("focusin",e=>{if(!dockMounted&&omniOpen&&!$("desktop-command").contains(e.target)&&!$("recovery").contains(e.target))dismissDesktopOmni();});
-$("reset").addEventListener("click",()=>{if(safe()){cancelPending();rewind.clear(key);model.reset(key);worktime.reset(key);attention.reset(key);openPage("today");}});
+$("reset").addEventListener("click",()=>{if(safe()){cancelPending();rewind.clear(key);model.reset(key);worktime.reset(key);attention.reset(key);sheilta.reset(key);communication.reset(key);openPage("today");}});
 $("query").addEventListener("focus",()=>{if(!dockMounted&&safe()&&!omniOpen)setOmni(true);});
 $("query").addEventListener("click",()=>{if(!dockMounted&&safe()&&!omniOpen)setOmni(true);});
 $("query").addEventListener("input",e=>{if(!safe()){e.target.value="";return;}if(!omniOpen)setOmni(true);if(grace.active())cancelPending();ctx.setQuery(e.target.value);$("review").replaceChildren();renderSuggestions();});
@@ -552,24 +553,24 @@ function updateAttention(){
 }
 function closeAttention(restore=true){
  const d=$("attention-dialog"),origin=attentionOrigin,wasOpen=d.open;
- attentionChannel=null;attentionScope=null;attentionOrigin=null;
+ attentionChannel=null;attentionScope=null;attentionOrigin=null;delete d.dataset.channel;
  cancelEnter(d);if(wasOpen)d.close();$("attention-content").replaceChildren();$("attention-title").textContent="";
  if(restore&&wasOpen&&safe()&&origin?.isConnected&&!origin.hidden)origin.focus({preventScroll:true});
 }
 function drawAttention(detailId=null){
  if(!safe()||document.hidden||attentionScope!==key||!attentionChannel||!$("attention-dialog").open){closeAttention(false);return;}
  const channel=attentionChannel,root=$("attention-content"),rows=attention.list(key,channel),title=$("attention-title");
- root.replaceChildren();title.textContent=attentionLabels[channel];
+ root.replaceChildren();title.textContent=attentionLabels[channel];$("attention-dialog").dataset.channel=channel;
  if(detailId){
   const r=rows.find(x=>x.id===detailId);if(!r)return;
-  title.textContent=r.title;root.append(el("p",r.detail,"palma-attention-detail"),el("p","שיחה לקריאה בהדגמה; שליחת הודעות עדיין אינה זמינה.","muted"),btn("חזרה לשיחות",()=>{drawAttention();title.focus();},"quiet"));
+  title.textContent=r.title;const scope=key;mountConversation(root,{scope,seed:r,store:communication,data:model.read(scope),allowed:()=>safe()&&!document.hidden&&key===scope&&attentionScope===scope&&attentionChannel==="messages"&&$("attention-dialog").open,back:()=>{drawAttention();title.focus();},openDocument:d=>{closeAttention(false);openPage("matter",d.matter);}});
   attention.read(key,channel,r.id);updateAttention();title.focus();return;
  }
- root.append(el("p",channel==="messages"?"שיחות שלא נקראו במרחב הנוכחי":"התראות מקצועיות במרחב הנוכחי","muted"));
+ root.append(el("p",channel==="messages"?"שיחות במרחב הנוכחי · דמה":"התראות מקצועיות במרחב הנוכחי","muted"));
  if(!rows.length)root.append(el("p","אין פריטים להצגה."));
  for(const r of rows){
   const item=el("article",undefined,"palma-attention-item"),body=el("div",undefined,"palma-attention-body"),head=el("h3",r.title);
-  body.append(head,el("p",channel==="messages"?"שיחת דמה במרחב הנוכחי":r.detail,"muted"),el("span",r.unread?"חדש":"נקרא","palma-attention-read-state"));
+  const last=channel==="messages"?communication.messages(key,r).at(-1):null;if(channel==="messages"){item.classList.add("palma-dm-list-row");item.append(el("div",r.title.slice(0,2),"avatar"));}body.append(head,el("p",channel==="messages"?(last?.text||"מסמך מקושר"):r.detail,"muted"),el("span",r.unread?"חדש":"נקרא","palma-attention-read-state"));
   item.dataset.unread=String(r.unread);item.append(body);
   if(channel==="messages")item.append(btn("פתיחת שיחה",()=>drawAttention(r.id),"quiet"));
   else{

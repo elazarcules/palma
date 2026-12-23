@@ -1,6 +1,6 @@
 import {translate} from "./packages/language/runtime.mjs";
 import {examplesFor} from "./sheilta-core.mjs";
-export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,lang="he"}){
+export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,chat,lang="he"}){
  const examples=examplesFor(data,matter),wrap=document.createElement("section");wrap.className="sheilta";
  const t=(k,p)=>translate(lang,"sheilta."+k,p).text;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -8,7 +8,7 @@ export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,lan
  const valid=()=>allowed()&&wrap.isConnected;
  let selected=null,active=null;
  const content=el("div",undefined,"sheilta-body");
- wrap.append(el("h1",t("title")),el("p",t("notice"),"muted"));if(exit)wrap.append(btn(t("return"),exit,"quiet"));wrap.append(content);root.append(wrap);
+ wrap.append(el("h1",t("title")),el("p",t("notice"),"muted"));if(exit)wrap.append(btn(t("return"),exit,"quiet"));const chatHost=el("div",undefined,"sheilta-chat-host");wrap.append(chatHost,content);root.append(wrap);if(chat)chat(chatHost);
  function render(){
   if(!valid())return;content.replaceChildren();
   const list=store.list(scope,matter);
