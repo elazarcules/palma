@@ -6,3 +6,11 @@
 
 /* Shared auth geometry; narrow focus is intentional. */
 .welcome{gap:var(--palma-space-6);padding:clamp(var(--palma-space-4),4vw,var(--palma-target))}.welcome-content{width:min(100%,var(--palma-auth-width))}.welcome-content section,.providers{gap:var(--palma-space-3)}button,.link,input:not([type=checkbox]){min-height:var(--palma-target);border-radius:var(--palma-radius)}
+
+/* SSE-04c: canonical silhouette, stable layout, no mandatory visual delay. */
+.welcome-mark{display:block;margin-inline:auto;color:var(--welcome-accent);transform-origin:50% 87.5%;overflow:visible}
+.welcome-mark path{stroke-dasharray:1 1;stroke-dashoffset:0}
+.welcome-content select{font:inherit;min-block-size:var(--palma-target);inline-size:100%;border:1px solid var(--welcome-line);border-radius:var(--palma-radius);background:var(--welcome-surface);color:var(--welcome-fg);padding:var(--palma-space-2)}
+.check{min-block-size:var(--palma-target)}
+#step-status:not([hidden]){border-inline-start:3px solid currentColor;padding-inline-start:var(--palma-space-2)}
+@media(forced-colors:active){.welcome-mark{color:CanvasText}}

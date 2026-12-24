@@ -12,7 +12,7 @@ export const BEHAVIOR_PROFILES=Object.freeze({
  creation:profile("L2","context",true,"--palma-panel",6,"solid"),
  sheilta:profile("L2","context",true,"--palma-panel",12,"solid"),
  identity:profile("L3","identity",false,"--palma-panel",0,"solid"),
- signature:profile("L4","identity",false,"--palma-panel",0,"solid")
+ signature:profile("L4","identity",false,"--palma-expressive-motion",0,"solid")
 });
 export function behaviorProfile(family,{neighbor,reason}={}){
  if(!Object.hasOwn(BEHAVIOR_PROFILES,family))throw new TypeError("Unknown surface family");
