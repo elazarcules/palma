@@ -921,3 +921,14 @@ button[data-action-kind]:disabled{opacity:.5}
 @media(max-height:360px){#attention-dialog[open][data-view=thread]{overflow:auto;display:block}#attention-dialog[data-view=thread] #attention-content{overflow:visible;display:block}#attention-dialog[data-view=thread] .palma-dm-log{max-block-size:32dvh}}
 
 .palma-attachment-chip{display:flex;align-items:center;gap:var(--palma-space-2);padding:var(--palma-space-1) var(--palma-space-2);border:1px solid var(--hairline);border-radius:var(--palma-radius);min-inline-size:0;background:var(--quiet)}.palma-attachment-chip[hidden]{display:none}.palma-attachment-chip>span{flex:1;min-inline-size:0;overflow-wrap:anywhere}.palma-attachment-chip>svg{inline-size:20px;block-size:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}.palma-attachment-chip button{flex:none;inline-size:48px;padding:0}
+
+/* SSE-08c: one default question input in Sheilta. Command search is still
+   explicitly available from the conversation header or Ctrl/Cmd+K. */
+.palma-chat-title-row{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);min-inline-size:0}
+.palma-chat-title-row button{flex:none;inline-size:48px;padding:0}
+:root[data-command-mode=conversation] #omni-toggle{color:var(--ink)}
+@media(min-width:701px){
+ :root[data-command-mode=conversation] #desktop-query-slot,:root[data-command-mode=conversation] .desktop-command-field>.desktop-shortcut{display:none}
+ :root[data-command-mode=conversation] #desktop-command .omni-dock{flex:1;inline-size:auto;justify-content:flex-start;padding-inline:var(--palma-space-2)}
+ :root[data-command-mode=conversation] #desktop-command .omni-dock span{display:block}
+}

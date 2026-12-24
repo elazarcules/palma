@@ -20,7 +20,7 @@ export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,cha
    const status=el("p");status.setAttribute("role","status");
    const options=el("div",undefined,"sheilta-example-options");options.setAttribute("role","group");options.setAttribute("aria-label",t("examples"));
    content.append(el("p",t("fixed"),"muted"),el("h3",t("examples")),options);
-   for(const x of examples){const choice=btn(t(x.kind,{title:x.title}),()=>{selected=x;for(const b of options.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===choice));start.disabled=false;},"quiet");choice.setAttribute("aria-pressed",String(selected?.id===x.id));options.append(choice);}
+   for(const x of examples){const choice=btn(t(x.kind,{title:x.title}),()=>{selected=x;for(const b of options.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===choice));start.disabled=false;},"quiet");choice.setAttribute("aria-pressed",String(selected===x));options.append(choice);}
    content.append(start,status);
    if(!examples.length)content.append(el("p",t("empty"),"muted"));
    if(list.length){content.append(el("h3",t("history")));for(const s of list)content.append(btn(s.title+" · "+t("revision",{number:s.revision}),()=>{active=s;render();},"quiet"));}

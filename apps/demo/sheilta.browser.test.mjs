@@ -9,10 +9,13 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await page.locator('[data-tool="sheilta"] button').click();
  const r=page.locator(".sheilta");await r.getByRole("heading",{name:"שאילתא",exact:true}).waitFor();
  // A compact Magic Box draft becomes a full Sheilta question, but only explicit send adds history.
- await page.locator("#omni-toggle").click();await page.locator("#query").fill("משימות פתוחות");
+ const questionBefore=r.getByRole("textbox",{name:"שאלה לשאילתא"});const originalQuestion=await questionBefore.elementHandle();
+ await page.locator("#omni-toggle").click();assert.equal(await questionBefore.evaluate(e=>document.activeElement===e),true);assert.equal(await page.locator("#omni").isVisible(),false);assert.equal(await page.locator("#query").isVisible(),false);
+ await r.getByRole("button",{name:"חיפוש פעולות",exact:true}).click();await page.locator("#query").fill("משימות פתוחות");
  await page.locator("#omni-sheilta").click();
  const question=r.getByRole("textbox",{name:"שאלה לשאילתא"});
- assert.equal(await question.inputValue(),"משימות פתוחות");
+ assert.equal(await question.inputValue(),"משימות פתוחות");assert.ok(await originalQuestion.evaluate(e=>e.isConnected));
+ await r.getByRole("button",{name:"חיפוש פעולות",exact:true}).click();await page.locator("#query").fill("הצג מסמכים");await page.locator("#omni-sheilta").click();assert.equal(await question.inputValue(),"משימות פתוחות");assert.equal(await page.locator("#query").inputValue(),"הצג מסמכים");assert.ok(await page.locator("#omni").isVisible());await page.keyboard.press("Escape");
  assert.equal(await r.locator(".palma-chat-question").count(),0);
  await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
  assert.equal(await r.locator(".palma-chat-question").count(),1);

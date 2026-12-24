@@ -3,7 +3,8 @@ import {applyBehaviorProfile,applyAttentionProfile} from "./packages/design-syst
 import {mountFinanceComposer} from "./packages/design-system/finance-composer.mjs";
 import {createInlineCardGroup,mountActionReview} from "./packages/design-system/surface-controller.mjs";
 import {semanticLabel} from "./packages/design-system/semantic.mjs";
-import {createCommunication,mountTools,mountConversation,mountChat} from "./experience-44.mjs";
+import {mountTools,mountConversation,mountChat} from "./experience-44.mjs";
+import {createCommunication} from "./communication-model.mjs";
 import {createSheiltaPreview} from "./sheilta-core.mjs";
 import {mountSheilta} from "./sheilta-view.mjs";
 import {mountFinancePreview} from "./packages/design-system/finance-preview.mjs";
@@ -183,7 +184,17 @@ function history(root){
  const policy=section(root,"שינויים בהגנת צילום · דמו");for(const e of captureAudit.policyHistory(key))policy.append(el("p",(e.kind==="policy.disabled"?"ההגנה כובתה":"ההגנה הופעלה מחדש")+" · "+new Date(e.at).toLocaleString("he-IL")));
 }
 
-function setOmni(open){if(open){cancelDockDrag();closeShelf();}const panel=$("omni"),wasOpen=omniOpen;applyAttentionProfile(panel,"inspect");omniOpen=Boolean(open)&&safe();if(!omniOpen){cancelEnter(panel);cancelEnter($("review"));}panel.hidden=!omniOpen;if(omniOpen&&!wasOpen){panel.scrollTop=0;$("dock-focus").scrollTop=0;}$("query").disabled=!safe();$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));syncDock();if(omniOpen&&!wasOpen)motionEnter(panel,"context");}
+function focusSheiltaQuestion(){const field=$("content").querySelector("#sheilta-question");if(page!=="sheilta"||!safe()||!field)return false;field.focus();return true;}
+function syncCommandPresentation(){
+ const contextual=page==="sheilta"&&safe()&&!omniOpen,control=$("omni-toggle");
+ document.documentElement.dataset.commandMode=contextual?"conversation":"search";
+ control.setAttribute("aria-label",contextual?"שאלה לשאילתא":"חיפוש ופעולות");
+ control.querySelector("span").textContent=contextual?"שאלה לשאילתא":"מה תרצה לעשות?";
+ control.setAttribute("aria-controls",contextual?"sheilta-question":"omni");
+ if(contextual)control.removeAttribute("aria-expanded");else control.setAttribute("aria-expanded",String(omniOpen));
+}
+function openGlobalCommands(){if(!safe()||document.querySelector("dialog[open]"))return;setOmni(true);$("query").focus();}
+function setOmni(open){if(open){cancelDockDrag();closeShelf();}const panel=$("omni"),wasOpen=omniOpen;applyAttentionProfile(panel,"inspect");omniOpen=Boolean(open)&&safe();if(!omniOpen){cancelEnter(panel);cancelEnter($("review"));}panel.hidden=!omniOpen;if(omniOpen&&!wasOpen){panel.scrollTop=0;$("dock-focus").scrollTop=0;}$("query").disabled=!safe();$("omni-toggle").disabled=!safe();syncCommandPresentation();syncDock();if(omniOpen&&!wasOpen)motionEnter(panel,"context");}
 // Explicit route navigation starts at the top; ordinary in-page rerenders retain position.
 function savePreviewRoute(){try{if(!safe())sessionStorage.removeItem("palma-preview-route-v1");else sessionStorage.setItem("palma-preview-route-v1",JSON.stringify({key,page,matter:["matter","sheilta"].includes(page)?matterId:null}));}catch{}}
 function restorePreviewRoute(){try{const r=JSON.parse(sessionStorage.getItem("palma-preview-route-v1")??"null");if(!r||!Object.hasOwn(WORKSPACES,r.key)||![...navs.map(x=>x[0]),"matter","comparison","worktime","history","help","create","settings","sheilta"].includes(r.page))return;key=r.key;ctx.switchWorkspace(WORKSPACES[key]);page=r.page==="comparison"?"docs":r.page;matterId=null;if(["matter","sheilta"].includes(page)&&r.matter!==null){if(model.read(key).matters.some(x=>x.id===r.matter))matterId=r.matter;else page="matters";}else if(page==="matter")page="matters";}catch{}}
@@ -262,6 +273,13 @@ function openSheiltaFromMagic(){
  if(!safe()||busy||grace.active()||$("focus-review").open)return;
  const m=["matter","sheilta"].includes(page)?matterId:null;
  const text=$("query").value.trim();
+ // Already in this conversation: preserve DOM, work products, and both drafts.
+ if(page==="sheilta"){
+  const field=$("content").querySelector("#sheilta-question");if(!field)return;
+  if(text&&field.value.trim()&&field.value.trim()!==text){say("קיימת טיוטה בשאילתא. חיפוש הפעולות נשמר; יש לסיים או לנקות את הטיוטה לפני ההעברה.");return;}
+  if(text){field.value=text;field.dispatchEvent(new Event("input",{bubbles:true}));}
+  ctx.setQuery("");$("query").value="";$("review").replaceChildren();setOmni(false);focusSheiltaQuestion();return;
+ }
  sheiltaHandoff={scope:key,matter:m,text};
  const before=$("query").getBoundingClientRect();
  openPage("sheilta",m);
@@ -367,7 +385,7 @@ function renderContent(){
  disposeWorktime?.();disposeWorktime=null;disposeSheilta?.();disposeSheilta=null;
  const root=$("content");applySurface($("main"),page,{protected:!safe()});root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);const preferences=btn("הגדרות חוויה",()=>openPage("settings"),"quiet");preferences.id="protected-settings";p.append(preferences);root.append(p);return;}
  const data=model.read(key);
- if(page==="sheilta"){const scope=key,m=matterId;if(m!==null&&!data.matters.some(x=>x.id===m)){openPage("matters");return;}const allowed=()=>safe()&&key===scope&&page==="sheilta"&&matterId===m;disposeSheilta=mountSheilta(root,{store:sheilta,scope,matter:m,data,allowed,exit:m?()=>openPage("matter",m):null,chat:host=>{const draft=sheiltaHandoff?.scope===scope&&sheiltaHandoff.matter===m?sheiltaHandoff.text:"";sheiltaHandoff=null;return mountChat(host,{mountComposer:mountFinanceComposer,store:communication,scope,matter:m,data,allowed,semanticLabel,draft,onArrival:node=>{if(allowed())motionEnter(node,"context");},openThread:next=>{if(allowed())openPage("sheilta",next);}});}});return;}
+ if(page==="sheilta"){const scope=key,m=matterId;if(m!==null&&!data.matters.some(x=>x.id===m)){openPage("matters");return;}const allowed=()=>safe()&&key===scope&&page==="sheilta"&&matterId===m;disposeSheilta=mountSheilta(root,{store:sheilta,scope,matter:m,data,allowed,exit:m?()=>openPage("matter",m):null,chat:host=>{const draft=sheiltaHandoff?.scope===scope&&sheiltaHandoff.matter===m?sheiltaHandoff.text:"";sheiltaHandoff=null;return mountChat(host,{mountComposer:mountFinanceComposer,store:communication,scope,matter:m,data,allowed,semanticLabel,draft,openCommands:openGlobalCommands,onArrival:node=>{if(allowed())motionEnter(node,"context");},openThread:next=>{if(allowed())openPage("sheilta",next);}});}});return;}
  if(page==="finance"){const scope=key;heading(root,"כספים");const view=mountFinancePreview(root,{allowed:()=>safe()&&key===scope&&page==="finance"});disposeFinance=()=>view.dispose();return;}
  if(page==="worktime"){heading(root,"רישום שעות עבודה","מדידת פעילות, יום עבודה ושעות לחיוב.");const scope=key;disposeWorktime=mountWorktime(root,{model:worktime,scope,matters:data.matters,allowed:()=>safe()&&key===scope,preferred:worktimePreferred,exit:()=>openPage("time")});worktimePreferred=null;return;}
  if(page==="history"){history(root);return;}
@@ -664,7 +682,7 @@ matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if
 const appleShortcut=/Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform||navigator.platform||"");
 document.querySelector(".desktop-shortcut").textContent=appleShortcut?"⌘ K":"Ctrl K";
 $("omni-toggle").setAttribute("aria-keyshortcuts","Control+K Meta+K");
-$("omni-toggle").addEventListener("click",()=>{feedback();if(!dockMounted&&omniOpen){dismissDesktopOmni();return;}setOmni(!omniOpen);if(omniOpen)$("query").focus();});
+$("omni-toggle").addEventListener("click",()=>{feedback();if(!omniOpen&&focusSheiltaQuestion())return;if(!dockMounted&&omniOpen){dismissDesktopOmni();return;}setOmni(!omniOpen);if(omniOpen)$("query").focus();});
 $("desktop-command").addEventListener("keydown",desktopResultKeys);
 document.addEventListener("pointerdown",e=>{if(!dockMounted&&omniOpen&&!$("desktop-command").contains(e.target)&&!$("recovery").contains(e.target))dismissDesktopOmni();},{capture:true});
 document.addEventListener("focusin",e=>{if(!dockMounted&&omniOpen&&!$("desktop-command").contains(e.target)&&!$("recovery").contains(e.target))dismissDesktopOmni();});
