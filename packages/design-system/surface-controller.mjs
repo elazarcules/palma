@@ -89,3 +89,43 @@ export function createSurfaceController({family="card",mode="docked",onChange=()
  function destroy(){if(destroyed)return;cancelGestures();for(const e of entries.values())e.dispose();entries.clear();destroyed=true;}
  return Object.freeze({register,sync,setFamily,setMode,dispatch,resetGestures,suspend,resume,destroy,get mode(){return current;},get profile(){return profile;}});
 }
+
+// In-flow card adapter: dense lists use intrinsic layout instead of absolute
+// anchors or scaling text. It shares the visual lifecycle but not domain state.
+// Exactly one disclosed card per local group. No gesture on a scrolling list.
+export function createInlineCardGroup({allowed=()=>true}={}){
+ const members=new Map();
+ let active=null,disposed=false;
+ function valid(host){return !disposed&&host.isConnected&&allowed()&&!["privacy","locked"].includes(host.ownerDocument.documentElement.dataset.protection);}
+ function register({host,toggle,detail}){
+  if(disposed||members.has(host)||!host.contains(toggle)||!host.contains(detail)||!detail.id)throw new TypeError("Invalid inline card");
+  const p=behaviorProfile("card");
+  host.dataset.surfaceFamily="card";host.dataset.surfaceAdapter="inline-card";host.dataset.motionLevel=p.level;
+  write(host,"--palma-surface-duration","var("+p.token+")");
+  const commit=mode=>{
+   const open=mode==="expanded";
+   if(!open&&detail.contains(host.ownerDocument.activeElement)&&valid(host))toggle.focus({preventScroll:true});
+   host.dataset.surfaceMode=mode;host.dataset.expanded=String(open);
+   toggle.setAttribute("aria-expanded",String(open));detail.inert=!open;detail.setAttribute("aria-hidden",String(!open));
+  };
+  const controller=createSurfaceController({family:"card",collapseTo:()=>"docked",onChange:commit});
+  toggle.setAttribute("aria-controls",detail.id);commit("docked");
+  const close=()=>{controller.setMode("docked");if(active===host)active=null;};
+  const click=()=>{
+   if(!valid(host))return;
+   if(controller.mode==="expanded"){close();return;}
+   if(active&&active!==host)members.get(active)?.close();
+   active=host;controller.dispatch("toggle-expand");
+  };
+  const escape=event=>{
+   if(event.key!=="Escape"||event.defaultPrevented||event.isComposing||controller.mode!=="expanded"||!valid(host))return;
+   event.preventDefault();event.stopPropagation();close();toggle.focus({preventScroll:true});
+  };
+  toggle.addEventListener("click",click);host.addEventListener("keydown",escape);
+  const dispose=()=>{toggle.removeEventListener("click",click);host.removeEventListener("keydown",escape);controller.destroy();detail.inert=true;detail.setAttribute("aria-hidden","true");host.dataset.expanded="false";host.dataset.surfaceMode="docked";toggle.setAttribute("aria-expanded","false");};
+  members.set(host,{close,dispose});
+  return ()=>{if(!members.has(host))return;dispose();members.delete(host);if(active===host)active=null;};
+ }
+ function destroy(){if(disposed)return;disposed=true;for(const m of members.values())m.dispose();members.clear();active=null;}
+ return Object.freeze({register,destroy});
+}

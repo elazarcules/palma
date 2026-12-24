@@ -1,4 +1,5 @@
 import {applySurface,pageHeading} from "./packages/design-system/surface-system.mjs";
+import {createInlineCardGroup} from "./packages/design-system/surface-controller.mjs";
 import {semanticLabel} from "./packages/design-system/semantic.mjs";
 import {createCommunication,mountTools,mountConversation,mountChat} from "./experience-44.mjs";
 import {createSheiltaPreview} from "./sheilta-core.mjs";
@@ -24,7 +25,7 @@ import {discover,propose,executeReviewed} from "./packages/omnisurface/engine.mj
 import {createModel,WORKSPACES} from "./model.mjs";
 const $=id=>document.getElementById(id);
 const attention=createAttention();
-const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null,disposeFluidAgenda=null;let sheiltaHandoff=null;
+const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null,disposeFluidAgenda=null,disposeMatterCards=null;let sheiltaHandoff=null;
 const worktime=createWorktime();let disposeWorktime=null,worktimePreferred=null;
 const model=createModel(),ctx=createContext({actor:"10000000-0000-0000-0000-000000000003",session:"10000000-0000-0000-0000-000000000004",workspace:WORKSPACES.personal});
 let key="personal",page="today",matterId=null,comparisonId=null,dark=matchMedia('(prefers-color-scheme:dark)').matches,busy=false,omniOpen=false,themeChoice="system",appearance=appearancePreferences(),previewReveal=null;
@@ -290,7 +291,28 @@ function taskList(root,items){
  const open=items.filter(t=>!t.done).length;const p=section(root,"משימות",null,open+" פתוחות · "+(items.length-open)+" הושלמו");p.classList.add("palma-work-list");
  for(const t of items)row(p,t.title,t.done?"הושלמה":"ממתינה",t.done?semanticLabel(document,"success","בוצע",{pill:true}):btn("סקירה והשלמה",()=>{if(selectOne("task",t.id)){renderSuggestions();choose("task.complete");}}),null,t.done?null:{role:"review",label:"ממתינה"});
 }
-function matterList(root,items){const p=section(root,"תיקים פעילים",btn("תיק חדש",()=>openPage("create"),"quiet"),items.length+" תיקים במרחב");p.classList.add("palma-work-list");for(const m of items)row(p,m.title,m.number+" · "+m.type,btn("פתיחה",()=>openPage("matter",m.id)),null,{role:m.status==="פעיל"||m.status==="בטיפול"?"info":"neutral",label:m.status});}
+function matterList(root,items){
+ const scope=key,allowed=()=>safe()&&key===scope&&page==="matters"&&root.isConnected;
+ const p=section(root,"תיקים פעילים",btn("תיק חדש",()=>{if(allowed())openPage("create");},"quiet"),items.length+" תיקים במרחב");
+ p.classList.add("palma-work-list","palma-matter-list");
+ const group=createInlineCardGroup({allowed});disposeMatterCards=()=>group.destroy();
+ for(const [index,m] of items.entries()){
+  const host=el("article",undefined,"palma-matter-card");p.append(host);
+  const open=()=>{if(allowed()&&host.isConnected)openPage("matter",m.id);};
+  const actions=el("div",undefined,"palma-matter-card-actions"),toggle=btn("פרטים",()=>{},"quiet");
+  toggle.setAttribute("aria-label","פרטים · "+m.title);
+  actions.append(toggle,btn("פתיחה",open));
+  row(host,m.title,m.number+" · "+m.type,actions,null,{role:m.status==="פעיל"||m.status==="בטיפול"?"info":"neutral",label:m.status});
+  const detail=el("div",undefined,"palma-card-disclosure");detail.id="matter-card-detail-"+index;
+  const clip=el("div",undefined,"palma-card-disclosure-clip"),inner=el("div",undefined,"palma-matter-card-facts");
+  const facts=el("dl");
+  for(const [label,value] of [["איש קשר",m.person],["תחום",m.type],["מצב",m.status]]){
+   const fact=el("div");fact.append(el("dt",label),el("dd",value||"לא צוין"));facts.append(fact);
+  }
+  inner.append(facts);clip.append(inner);detail.append(clip);host.append(detail);
+  group.register({host,toggle,detail});
+ }
+}
 // DX-03a: one matter, one work surface; context is an ephemeral disclosure.
 function renderMatterWorkspace(root,data,m){
  const toolbar=el("div",undefined,"matter-toolbar");
@@ -322,6 +344,7 @@ function renderMatterWorkspace(root,data,m){
 function renderContent(){
  cancelMotion($("content"));
  disposeFluidAgenda?.();disposeFluidAgenda=null;
+ disposeMatterCards?.();disposeMatterCards=null;
  disposeWorktime?.();disposeWorktime=null;disposeSheilta?.();disposeSheilta=null;
  const root=$("content");applySurface($("main"),page,{protected:!safe()});root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);const preferences=btn("הגדרות חוויה",()=>openPage("settings"),"quiet");preferences.id="protected-settings";p.append(preferences);root.append(p);return;}
  const data=model.read(key);

@@ -196,6 +196,37 @@ try{
  await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).click();
  await page.getByText("טיוטה שנקלטה מהתיבה (דמה)",{exact:true}).waitFor();
  await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
+ // SSE-02: one in-flow expanded card; original direct-open action stays separate.
+ const cards=page.locator(".palma-matter-card"),firstCard=cards.first(),firstToggle=firstCard.getByRole("button",{name:/^פרטים ·/}),firstDetail=firstCard.locator(".palma-card-disclosure");
+ assert.ok(await cards.count()>0);assert.equal(await firstCard.getAttribute("data-motion-level"),"L2");
+ assert.equal(await firstDetail.getAttribute("aria-hidden"),"true");
+ await firstToggle.press("Enter");assert.equal(await firstToggle.getAttribute("aria-expanded"),"true");
+ assert.equal(await firstDetail.getAttribute("aria-hidden"),"false");
+ assert.equal(await firstDetail.evaluate(e=>e.inert),false);
+ assert.equal(await page.locator('main').getAttribute("data-page"),"matters");
+ if(await cards.count()>1){
+  const second=cards.nth(1),secondToggle=second.getByRole("button",{name:/^פרטים ·/});
+  await secondToggle.press("Enter");assert.equal(await firstToggle.getAttribute("aria-expanded"),"false");
+  assert.equal(await secondToggle.getAttribute("aria-expanded"),"true");await secondToggle.press("Escape");
+  assert.equal(await secondToggle.getAttribute("aria-expanded"),"false");
+ }
+ await firstToggle.press("Enter");assert.equal(await firstToggle.getAttribute("aria-expanded"),"true");
+ await firstToggle.press("Escape");assert.equal(await firstToggle.getAttribute("aria-expanded"),"false");
+ assert.equal(await firstToggle.evaluate(e=>document.activeElement===e),true);
+ await firstToggle.press("Enter");await firstCard.getByRole("button",{name:"פתיחה",exact:true}).click();
+ assert.equal(await page.locator(".palma-matter-card").count(),0);
+ await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
+ assert.equal(await page.locator('.palma-matter-card[data-expanded=true]').count(),0);
+ await page.locator(".palma-matter-card").first().getByRole("button",{name:/^פרטים ·/}).press("Enter");
+ await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=firm]").click();
+ assert.equal(await page.locator('.palma-matter-card[data-expanded=true]').count(),0);
+ await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=personal]").click();
+ await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
+ await page.locator(".palma-matter-card").first().getByRole("button",{name:/^פרטים ·/}).press("Enter");
+ await page.locator("#workspace").click();await page.locator("#settings-toggle").click();await page.locator("#privacy").click();
+ assert.equal(await page.locator(".palma-matter-card").count(),0);
+ await page.locator("#resume").click();await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
+ assert.equal(await page.locator('.palma-matter-card[data-expanded=true]').count(),0);
  await page.getByRole("button",{name:"תיק חדש",exact:true}).click();
  await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
  await page.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
