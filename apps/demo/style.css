@@ -719,3 +719,58 @@ html:has(#focus-review[open]){overflow:hidden}
  :root[data-protection=normal]:not([data-optical=baseline]) .palma-fluid-focus-actions button.primary:not(:disabled){background:ButtonFace;color:ButtonText;box-shadow:none}
  .palma-fluid-agenda-grab span{background:CanvasText}
 }
+
+/* Surface System 5.0: one profile owner, one page rhythm, one scroll policy.
+   Long names wrap; minimum is fluid, never a forced desktop-width canvas. */
+:root{--palma-screen-head:88px;--palma-screen-gap:var(--palma-space-6);--palma-section-gap:var(--palma-space-4);--palma-screen-min:320px}
+.workspace-layout[data-surface]{inline-size:100%;min-inline-size:0;max-inline-size:100%;--palma-profile-max:var(--palma-shell-standard)}
+.workspace-layout[data-surface=work]{--palma-profile-max:var(--palma-shell-work)}
+.workspace-layout[data-surface=review]{--palma-profile-max:var(--palma-shell-review)}
+.workspace-layout[data-surface=protected]{--palma-profile-max:var(--palma-content)}
+#main[data-surface],#content{min-inline-size:0}
+@media(min-width:701px){
+ html{scrollbar-gutter:stable}
+ .workspace-layout[data-surface]:has(main[data-page]){max-width:var(--palma-profile-max);max-inline-size:var(--palma-profile-max)}
+ :root[data-protection]:not([data-protection=normal]) .workspace-layout[data-surface]{max-inline-size:var(--palma-content)}
+}
+:root[data-protection=normal] #content .palma-page-heading,
+:root[data-protection=normal] main[data-page=today] #content>.palma-page-heading{
+ display:grid;align-content:center;gap:var(--palma-space-2);min-block-size:var(--palma-screen-head);margin-block:0 var(--palma-screen-gap);
+}
+:root[data-protection=normal] #content .palma-page-heading h1,
+:root[data-protection=normal] main[data-page=today] #content>.palma-page-heading h1{
+ font-size:clamp(1.5rem,2.4vw,2.125rem);line-height:1.25;font-weight:650;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere
+}
+:root[data-protection=normal] #content .palma-page-heading p{margin:0;line-height:1.5;font-size:14px}
+:root[data-protection=normal] #content .section-title{min-block-size:var(--palma-target);margin-block:var(--palma-screen-gap) var(--palma-space-2);gap:var(--palma-space-2)}
+:root[data-protection=normal] #content .section-title h2{margin:0}
+#content .matter-toolbar{margin-block:0 var(--palma-section-gap)}
+#content :is(.pt-shell,.sheilta,.matter-workspace,.matter-work){min-inline-size:0;max-inline-size:100%}
+#content :is(.panel,.pf-card,.pt-card,.matter-context){overflow-wrap:anywhere}
+#content :is(.row-item,.palma-template-tile,.pf-metric){min-inline-size:0}
+#content :is(.palma-dm-log,.palma-chat-log,.matter-context,.sheilta textarea),#desktop-command .omni-panel,#dock-shelf,#dock-focus,#attention-dialog{
+ scrollbar-width:thin;scrollbar-color:var(--field) transparent;scrollbar-gutter:stable;overscroll-behavior:contain;
+}
+html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
+@media(max-width:700px){
+ :root{--palma-screen-head:76px;--palma-screen-gap:var(--palma-space-4);--palma-section-gap:var(--palma-space-3)}
+ html{scrollbar-gutter:auto}
+ #content :is(.palma-chat-log,.matter-context,.sheilta textarea),#dock-shelf,#dock-focus,#attention-dialog{scrollbar-gutter:auto}
+}
+/* Compact -> full Sheilta: explicit handoff, same scoped conversation store. */
+.palma-magic-handoff{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);flex-wrap:wrap;border-block-start:1px solid var(--hairline);margin-block-start:var(--palma-space-3);padding-block-start:var(--palma-space-2)}
+.palma-magic-handoff button{display:flex;align-items:center;gap:var(--palma-space-2);min-block-size:var(--palma-target);color:var(--accent)}
+.palma-magic-handoff svg{inline-size:20px;block-size:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.palma-magic-handoff small{color:var(--muted);font-size:12px}
+.sheilta-chat-host{margin-block:0 var(--palma-screen-gap)}
+.palma-chat-history{border-block-end:1px solid var(--hairline);padding-block-end:var(--palma-space-2)}
+.palma-chat-history summary{font-size:14px;font-weight:600}
+.palma-chat-history-list{display:grid;gap:var(--palma-space-2)}
+.palma-chat-history-list button{display:grid;gap:4px;min-inline-size:0;text-align:start;white-space:normal;overflow-wrap:anywhere;border:1px solid var(--hairline);border-radius:var(--palma-radius)}
+.palma-chat-history-list small{font-weight:400;font-size:12px}
+.palma-chat-history-list button:disabled{opacity:1;background:var(--soft);color:var(--ink)}
+.palma-sheilta-chat .palma-chat-composer{border:1px solid var(--field);padding:var(--palma-space-3);border-radius:var(--palma-card-radius);background:var(--paper)}
+.palma-sheilta-chat .palma-chat-composer textarea{border:0;min-block-size:56px;background:transparent}
+.palma-sheilta-chat .palma-chat-composer:focus-within{border-color:var(--accent)}
+.palma-chat-log:empty{display:none}
+@media(forced-colors:active){html,#content :is(.palma-chat-log,.matter-context,.sheilta textarea),#attention-dialog{scrollbar-color:auto}.palma-sheilta-chat .palma-chat-composer{border-color:CanvasText}}
