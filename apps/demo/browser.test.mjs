@@ -82,7 +82,7 @@ try{
  await commandInput.click();await commandInput.fill("");
  await page.locator(".rail-bottom .sub").click(); // genuinely outside the overlay, without bypassing hit-testing
  assert.equal(await page.locator("#omni").isVisible(),false);
- await commandInput.click();await page.locator("#settings-toggle").focus();
+ await commandInput.click();await page.locator("#attention-alerts").focus();
  assert.equal(await page.locator("#omni").isVisible(),false);
  await commandInput.click();await commandInput.fill("השווה");
  await page.keyboard.press("ArrowDown");await page.keyboard.press("Enter");
@@ -167,17 +167,17 @@ try{
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
  await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
  await recovery.getByText("ממתינה לאישור מפורש",{exact:true}).waitFor();
- await page.locator("#settings-toggle").click();
+ await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
  await page.locator("#lock").click();
  assert.equal(await recovery.isVisible(),false);
  assert.equal(await desktop.getByRole("button",{name:"תיקים",exact:true}).isDisabled(),true);
  assert.equal(await page.locator("#workspace").isDisabled(),true);
  assert.equal(await page.locator("#workspace-name").innerText(),"");
  await page.locator("#brand").click();await page.locator("#brand-name").waitFor({state:"visible"});
- await page.locator("#settings-toggle").click();
+ await page.locator("#protected-settings").click();
  await page.getByRole("heading",{name:"הגדרות חוויה"}).waitFor();
  assert.equal(await page.locator("#privacy").isDisabled(),true);
- await page.locator("#settings-toggle").click();
+ await page.locator("#settings-back").click();
  await page.locator("#resume").click();
  await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=firm]").click();
  assert.equal(await page.locator("#workspace-control").getAttribute("data-kind"),"firm");
@@ -193,7 +193,7 @@ try{
  await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
  await page.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
  await page.locator("#omni-toggle").click();
- await page.locator("#settings-toggle").click();
+ await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
  await page.locator("#lock").click();
  await page.getByRole("heading",{name:"סביבת העבודה נעולה"}).waitFor();
  assert.equal(await page.locator("#omni-toggle").isDisabled(),true);
@@ -201,7 +201,7 @@ try{
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.ok(!(await page.locator("#content").innerText()).includes("תיק חדש להדגמה"));
  await page.locator("#resume").click();
- await page.locator("#settings-toggle").click();
+ await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
  assert.equal(await page.getByRole("switch",{name:"מראה וחומר"}).isChecked(),true);
  await page.getByRole("switch",{name:"לוגו דינמי"}).uncheck();
  await page.getByRole("switch",{name:"תנועה עדינה"}).uncheck();
@@ -228,7 +228,7 @@ try{
  assert.equal(await page.locator("#workspace").isDisabled(),true);
  assert.equal(await page.locator("#workspace-name").innerText(),"");
  await page.locator("#resume").click();
- await page.locator("#settings-toggle").click();
+ await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
  await page.getByRole("switch",{name:"מראה וחומר"}).uncheck();
  assert.equal(await page.locator("html").getAttribute("data-optical"),"baseline");
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-appearance-v1")).material),false);
@@ -608,7 +608,7 @@ try{
  await railControl.click();assert.equal(await railPage.locator("html").getAttribute("data-rail"),"full");
  assert.equal(await railPage.locator(".rail").isVisible(),true);
  assert.ok(await railPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- await railPage.locator("#settings-toggle").click();await railPage.locator("#lock").click();
+ await railPage.locator("#workspace").click();await railPage.locator("#settings-toggle").click();await railPage.locator("#lock").click();
  assert.equal(await railControl.isVisible(),false);
  await railPage.locator("#resume").click();assert.equal(await railControl.isVisible(),true);
  await railPage.close();assert.deepEqual(errors,[]);
@@ -640,7 +640,7 @@ try{
  await contextPage.locator("#desktop-nav").getByRole("button",{name:"תיקים",exact:true}).click();
  await contextPage.locator("#content").getByRole("button",{name:"פתיחה",exact:true}).first().click();
  await toggleContext.click();assert.ok((await panel.innerText()).includes("F-201"));assert.ok(!(await panel.innerText()).includes("P-101"));
- await contextPage.locator("#settings-toggle").click();await contextPage.locator("#lock").click();
+ await contextPage.locator("#workspace").click();await contextPage.locator("#settings-toggle").click();await contextPage.locator("#lock").click();
  assert.equal(await panel.count(),0);assert.equal(await toggleContext.count(),0);
  await contextPage.close();assert.deepEqual(errors,[]);
  // Finance placement: four navigable placeholders, never a real financial action.
@@ -661,7 +661,7 @@ try{
  await finance.getByRole("heading",{name:"קליטת הוצאה",exact:true}).waitFor();
  await finance.getByRole("button",{name:"דוחות ותקופות",exact:true}).click();
  await finance.getByRole("heading",{name:"סקירת תקופה",exact:true}).waitFor();
- await fp.locator("#settings-toggle").click();await fp.locator("#lock").click();
+ await fp.locator("#workspace").click();await fp.locator("#settings-toggle").click();await fp.locator("#lock").click();
  assert.equal(await finance.count(),0);
  await fp.locator("#resume").click();
  await fp.setViewportSize({width:320,height:740});
