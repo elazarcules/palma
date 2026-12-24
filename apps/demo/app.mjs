@@ -413,7 +413,7 @@ $("workspace-name").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key==="
 $("workspace-close").addEventListener("click",closeWorkspaceChooser);
 $("workspace-dialog").addEventListener("cancel",e=>{e.preventDefault();closeWorkspaceChooser();});
 $("workspace-dialog").addEventListener("close",()=>{if(!$("workspace-dialog").open){clearChooserReveals();clearChooserEdges();$("workspace-choices").replaceChildren();$("workspace").setAttribute("aria-expanded","false");}});
-function render(){closePrecisionDialogs(false);closeAttention(false);closeCaptureDialog();captureAudit.cancelDisable();closeFocusReview({invalidate:false,restore:false});cancelDockDrag();closeShelf();previewReveal?.hide();previewReveal=null;closeWorkspaceChooser();const state=ctx.snapshot(),allowed=safe(),name=$("workspace-name"),changed=allowed&&name.textContent!==WORKSPACE_NAMES[key];if(!allowed){workspaceReveal.stop({reset:true});name.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(name.textContent!==WORKSPACE_NAMES[key]){name.textContent=WORKSPACE_NAMES[key];name.scrollLeft=0;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").disabled=!allowed;name.hidden=!allowed;workspaceEdge.refresh();if(changed)workspaceReveal.play({delay:$("brand-name").hidden?350:1500});protectedLabel.hidden=allowed;$("reset").disabled=!allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);applyRailMode();updateAttention();renderContent();renderSuggestions();}
+function render(){hideTip();closePrecisionDialogs(false);closeAttention(false);closeCaptureDialog();captureAudit.cancelDisable();closeFocusReview({invalidate:false,restore:false});cancelDockDrag();closeShelf();previewReveal?.hide();previewReveal=null;closeWorkspaceChooser();const state=ctx.snapshot(),allowed=safe(),name=$("workspace-name"),changed=allowed&&name.textContent!==WORKSPACE_NAMES[key];if(!allowed){workspaceReveal.stop({reset:true});name.replaceChildren();$("status").textContent=state.locked?"סביבת העבודה נעולה":"מצב פרטיות";}else if(name.textContent!==WORKSPACE_NAMES[key]){name.textContent=WORKSPACE_NAMES[key];name.scrollLeft=0;}document.documentElement.dataset.protection=allowed?"normal":state.locked?"locked":"privacy";$("workspace-control").dataset.kind=allowed?key:"protected";$("workspace-symbol").replaceChildren(icon(allowed?(key==="firm"?"firm":"people"):(state.locked?"lock":"privacy")));$("workspace").disabled=!allowed;name.hidden=!allowed;workspaceEdge.refresh();if(changed)workspaceReveal.play({delay:$("brand-name").hidden?350:1500});protectedLabel.hidden=allowed;$("reset").disabled=!allowed;setOmni(omniOpen);$("query").value=allowed?state.query:"";$("review").replaceChildren();renderNav("desktop-nav");renderNav("mobile-nav",mobile);applyRailMode();updateAttention();renderContent();renderSuggestions();}
 // A native modal provides focus containment and disables background pointer/keyboard interaction.
 let reviewOrigin=null;
 function openFocusReview(title,origin){
@@ -566,6 +566,39 @@ function refreshCurrent(deep=false){
  say(deep?"נתוני הדמה נקראו מחדש מהזיכרון המקומי · אין שרת או מטמון נתונים":"התצוגה הנוכחית נטענה מחדש מנתוני הדמה");sense.emit("selection",{userInitiated:true});
 }
 
+// Desktop command tips: one overlay, no native duplicate, never show private data.
+const tip=$("palma-desktop-tooltip"),tipMedia=matchMedia("(min-width:701px) and (hover:hover) and (pointer:fine)");
+const tipSelector=".compact-header button, #desktop-nav .nav-button, #rail-brand button";
+let tipTarget=null,tipTimer=null,tipDismiss=null;
+for(const control of document.querySelectorAll(tipSelector)){if(control.title){control.dataset.tooltip=control.title;control.removeAttribute("title");}}
+function tipLabel(control){return control?.dataset.tooltip||control?.getAttribute("aria-label")||control?.textContent.trim();}
+function hideTip(){
+ clearTimeout(tipTimer);clearTimeout(tipDismiss);tipTimer=tipDismiss=null;
+ if(tipTarget){const ids=(tipTarget.getAttribute("aria-describedby")||"").split(/\s+/).filter(x=>x&&x!==tip.id);if(ids.length)tipTarget.setAttribute("aria-describedby",ids.join(" "));else tipTarget.removeAttribute("aria-describedby");}
+ tipTarget=null;tip.hidden=true;tip.textContent="";
+}
+function showTip(control,delay){
+ hideTip();
+ if(!tipMedia.matches||!safe()||!control||!tipLabel(control)||control.hidden||control.disabled||!control.getClientRects().length||document.querySelector("dialog[open]"))return;
+ tipTarget=control;
+ tipTimer=setTimeout(()=>{
+  if(tipTarget!==control||!safe()||document.hidden||!tipMedia.matches||!control.isConnected||control.disabled||!control.getClientRects().length||document.querySelector("dialog[open]")){hideTip();return;}
+  tip.textContent=tipLabel(control);tip.hidden=false;
+  const ids=new Set((control.getAttribute("aria-describedby")||"").split(/\s+/).filter(Boolean));ids.add(tip.id);control.setAttribute("aria-describedby",[...ids].join(" "));
+  const r=control.getBoundingClientRect(),t=tip.getBoundingClientRect();
+  const x=Math.max(8,Math.min(innerWidth-t.width-8,r.left+(r.width-t.width)/2));
+  const y=r.bottom+8+t.height<=innerHeight?r.bottom+8:Math.max(8,r.top-t.height-8);
+  tip.style.left=x+"px";tip.style.top=y+"px";
+ },delay);
+}
+function deferHideTip(){clearTimeout(tipDismiss);tipDismiss=setTimeout(()=>{if(!tip.matches(":hover")&&!tipTarget?.matches(":hover")&&document.activeElement!==tipTarget)hideTip();},180);}
+document.addEventListener("pointerover",e=>{if(e.pointerType!=="mouse"&&e.pointerType!=="pen")return;const control=e.target.closest?.(tipSelector);if(control&&control!==tipTarget)showTip(control,1200);else if(control===tipTarget||tip.contains(e.target))clearTimeout(tipDismiss);});
+document.addEventListener("pointerout",e=>{if(tipTarget&&(tipTarget.contains(e.target)||tip.contains(e.target))&&!tipTarget.contains(e.relatedTarget)&&!tip.contains(e.relatedTarget)){if(tip.hidden&&document.activeElement!==tipTarget)hideTip();else deferHideTip();}});
+document.addEventListener("focusin",e=>{const control=e.target.closest?.(tipSelector);if(control?.matches(":focus-visible"))showTip(control,250);else if(control!==tipTarget)hideTip();});
+document.addEventListener("focusout",e=>{if(e.target===tipTarget)hideTip();});
+document.addEventListener("pointerdown",e=>{if(!tip.contains(e.target))hideTip();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip();});
+document.addEventListener("visibilitychange",hideTip);window.addEventListener("resize",hideTip);window.addEventListener("scroll",hideTip,{passive:true});tipMedia.addEventListener("change",hideTip);
 const pullIcons=["M22 11V6m0 5h-5m5 0a8 8 0 1 0 1 9","M22 11V6m0 5h-5m5 0a8 8 0 1 0 1 9","M7 15l9-8 9 8v10h-7v-7h-4v7H7z","M8 12a9 9 0 0 1 15-2l2 3m0-6v6h-6M24 20a9 9 0 0 1-15 2l-2-3m0 6v-6h6"];
 bindPullLadder({canStart:()=>dockMedia.matches&&canPull(),home:()=>page==="today",
  onPreview:p=>{const e=$("pull-preview");if(!p){e.hidden=true;e.removeAttribute("data-stage");return;}
