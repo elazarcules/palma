@@ -1,7 +1,7 @@
 import {createActionSurface,mountExecuteFrame} from "./surface-controller.mjs";
 import {FINANCE_INTENTS,DEMO_OUTCOMES,newFinanceDraft,financeDraft,parseDemoAgorot,formatDemoAgorot} from "./finance-draft.mjs";
 // Shared local synthetic composer; each mount owns its drafts, no cross-route persistence.
-export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idPrefix="pf-action"}={}){
+export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idPrefix="pf-action",onReview=null}={}){
  const doc=root.ownerDocument,drafts=new Map();
  let activeKey=null,disposed=false,context="";
  const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -19,7 +19,7 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
   drawDraft();if(actionSurface.open(trigger)){title.focus({preventScroll:true});return true;}
   activeKey=null;content.replaceChildren();dock.replaceChildren();title.textContent="";return false;
  }
- function update(action,value){if(!activeKey||!allowed()||disposed)return;drafts.set(activeKey,financeDraft(drafts.get(activeKey),action,value));drawDraft();title.focus({preventScroll:true});}
+ function update(action,value){if(!activeKey||!allowed()||disposed)return;const previous=drafts.get(activeKey),next=financeDraft(previous,action,value);drafts.set(activeKey,next);drawDraft();title.focus({preventScroll:true});if(previous.stage==="draft"&&next.stage==="review")onReview?.(parseDemoAgorot(next.amount));}
  function drawDraft(){
   if(!activeKey)return;
   const state=drafts.get(activeKey);title.textContent="תצוגת אשף — "+state.intent;content.replaceChildren();dock.replaceChildren();content.dataset.stage=state.stage;

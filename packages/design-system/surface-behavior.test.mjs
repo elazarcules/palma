@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {BEHAVIOR_PROFILES,behaviorProfile,ATTENTION_PROFILES,attentionProfile,applyAttentionProfile,applyBehaviorProfile,parseSurfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
+import {BEHAVIOR_PROFILES,behaviorProfile,ATTENTION_PROFILES,FOCUS_GEOMETRY,attentionProfile,attentionPresentation,applyAttentionProfile,applyBehaviorProfile,parseSurfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
 import {createSurfaceController} from "./surface-controller.mjs";
 test("family contracts are immutable and financial/reading motion is bounded",()=>{
  assert.equal(behaviorProfile("reading").token,null);assert.equal(behaviorProfile("reading").gesture,false);
@@ -60,4 +60,13 @@ test("attention intent is independent from motion and visual detent",()=>{
  const vars=new Map(),node={dataset:{},style:{setProperty:(k,v)=>vars.set(k,v)}};
  applyAttentionProfile(node,"execute");assert.equal(node.dataset.attentionMode,"execute");assert.equal(vars.get("--palma-focus-scrim"),"0.48");
  assert.throws(()=>attentionProfile("toString"));
+});
+
+test("shared attention presentation preserves modality and publishes geometry centrally",()=>{
+ assert.ok(Object.isFrozen(FOCUS_GEOMETRY));assert.ok(FOCUS_GEOMETRY.mobileExpanded>FOCUS_GEOMETRY.mobileWorking);
+ assert.equal(attentionPresentation("inspect").modal,false);assert.deepEqual(attentionPresentation("inspect",{modal:true}),{mode:"inspect",modal:true,scrim:attentionProfile("execute").scrim});
+ assert.throws(()=>attentionPresentation("browse",{modal:true}));assert.throws(()=>attentionPresentation("execute",{modal:false}));
+ const values=new Map(),node={dataset:{},style:{setProperty:(k,v)=>values.set(k,v)}};
+ applyAttentionProfile(node,"execute");assert.equal(node.dataset.attentionPresentation,"modal");assert.equal(values.get("--palma-focus-working-width"),FOCUS_GEOMETRY.workingWidth+"px");assert.equal(values.get("--palma-focus-mobile-expanded"),String(FOCUS_GEOMETRY.mobileExpanded));
+ applyAttentionProfile(node,"inspect");assert.equal(node.dataset.attentionPresentation,"inline");assert.equal(values.get("--palma-focus-scrim"),"0");
 });

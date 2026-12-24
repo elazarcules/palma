@@ -1,5 +1,5 @@
 import {bindSurfaceDrag,animateVisual,cancelMotion} from "./flow.mjs";
-import {behaviorProfile,applyBehaviorProfile,applyAttentionProfile,surfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
+import {behaviorProfile,applyBehaviorProfile,applyAttentionProfile,FOCUS_GEOMETRY,surfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
 const PREFIX="--palma-anchor-";
 const KEYS=["top","start","end","bottom"];
 function write(node,key,value){if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);}
@@ -97,11 +97,11 @@ export function createInlineCardGroup({allowed=()=>true}={}){
  function valid(host){return !disposed&&host.isConnected&&allowed()&&!["privacy","locked"].includes(host.ownerDocument.documentElement.dataset.protection);}
  function register({host,toggle,detail}){
   if(disposed||members.has(host)||!host.contains(toggle)||!host.contains(detail)||!detail.id)throw new TypeError("Invalid inline card");
-  applyBehaviorProfile(host,"card");host.dataset.surfaceAdapter="inline-card";
+  applyBehaviorProfile(host,"card");host.dataset.surfaceAdapter="inline-card";applyAttentionProfile(host,"browse");
   const commit=mode=>{
    const open=mode==="expanded";
    if(!open&&detail.contains(host.ownerDocument.activeElement)&&valid(host))toggle.focus({preventScroll:true});
-   host.dataset.surfaceMode=mode;host.dataset.expanded=String(open);
+   host.dataset.surfaceMode=mode;host.dataset.expanded=String(open);applyAttentionProfile(host,open?"inspect":"browse");
    toggle.setAttribute("aria-expanded",String(open));detail.inert=!open;detail.setAttribute("aria-hidden",String(!open));
   };
   const controller=createSurfaceController({family:"card",collapseTo:()=>"docked",onChange:commit});
@@ -118,7 +118,7 @@ export function createInlineCardGroup({allowed=()=>true}={}){
    event.preventDefault();event.stopPropagation();close();toggle.focus({preventScroll:true});
   };
   toggle.addEventListener("click",click);host.addEventListener("keydown",escape);
-  const dispose=()=>{toggle.removeEventListener("click",click);host.removeEventListener("keydown",escape);controller.destroy();detail.inert=true;detail.setAttribute("aria-hidden","true");host.dataset.expanded="false";host.dataset.surfaceMode="docked";toggle.setAttribute("aria-expanded","false");};
+  const dispose=()=>{toggle.removeEventListener("click",click);host.removeEventListener("keydown",escape);controller.destroy();detail.inert=true;detail.setAttribute("aria-hidden","true");host.dataset.expanded="false";host.dataset.surfaceMode="docked";applyAttentionProfile(host,"browse");toggle.setAttribute("aria-expanded","false");};
   members.set(host,{close,dispose});
   return ()=>{if(!members.has(host))return;dispose();members.delete(host);if(active===host)active=null;};
  }
@@ -161,7 +161,7 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  }
  function geometry(){
   const visibleHeight=viewport&&Math.abs(viewport.scale-1)<.01&&Number.isFinite(viewport.height)&&viewport.height>0?viewport.height:win.innerHeight;
-  dialog.dataset.shortViewport=String(visibleHeight<=440);
+  dialog.dataset.shortViewport=String(visibleHeight<=FOCUS_GEOMETRY.shortHeight);
   // Ignore pinch zoom; the browser retains its native zoom behavior.
   if(viewport&&Math.abs(viewport.scale-1)<.01&&Number.isFinite(viewport.height)&&viewport.height>0){
    write(dialog,"--palma-action-viewport",Math.floor(viewport.height)+"px");

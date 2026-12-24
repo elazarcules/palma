@@ -9,7 +9,7 @@ try{
   const p=await browser.newPage({viewport:{width,height:900},colorScheme:scheme,reducedMotion:"reduce"});const errors=[];p.on("pageerror",e=>errors.push(e.message));
   await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();const nav=width<700?"#mobile-nav":"#desktop-nav";
   const go=async name=>{await p.locator(nav+' [data-page="'+name+'"]').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" overflow at "+width);};
-  await go("today");
+  await go("today");assert.equal(await p.locator("#main").getAttribute("data-attention-mode"),"browse");
   const board=p.locator(".palma-fluid-today"),focus=board.locator(".palma-fluid-focus"),dial=board.locator(".palma-time-dial");
   assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);
   assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());
@@ -27,7 +27,7 @@ try{
   assert.ok(await detail.evaluate(e=>e.inert));assert.equal(await detail.getAttribute("aria-hidden"),"true");
   assert.equal(await p.locator(".palma-fluid-agenda .row-item").count(),3);
   const initialHeight=(await focus.boundingBox()).height;
-  await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await detail.evaluate(e=>e.inert),false);
+  await toggle.click();assert.equal(await focus.getAttribute("data-attention-mode"),"inspect");assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await detail.evaluate(e=>e.inert),false);
   assert.ok((await focus.boundingBox()).height>initialHeight+35,"same surface grows to show real context");
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   if(evidence)await p.screenshot({path:evidence+"/today-expanded-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
@@ -36,12 +36,12 @@ try{
   assert.ok(await toggle.evaluate(e=>e===document.activeElement));assert.ok(await detail.evaluate(e=>e.inert));
   assert.ok(Math.abs((await focus.boundingBox()).height-initialHeight)<2);
   const expand=p.getByRole("button",{name:"הרחבת סדר היום",exact:true}),agenda=p.locator(".palma-fluid-agenda"),dialog=p.locator("#fluid-agenda-dialog");
-  const original=await agenda.elementHandle();await expand.click();assert.equal(await dialog.evaluate(e=>e.open),true);
+  const original=await agenda.elementHandle();await expand.click();assert.equal(await dialog.evaluate(e=>e.open),true);assert.equal(await dialog.getAttribute("data-attention-presentation"),"modal");assert.equal(await dialog.getAttribute("data-attention-mode"),"inspect");
   assert.ok(await original.evaluate(e=>e.parentElement.id==="fluid-agenda-dialog"));assert.equal(await agenda.count(),1);
   if(evidence)await p.screenshot({path:evidence+"/agenda-expanded-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
   await p.keyboard.press("Escape");assert.equal(await dialog.evaluate(e=>e.open),false);assert.ok(await original.evaluate(e=>e.parentElement.classList.contains("palma-fluid-agenda-slot")));assert.ok(await expand.evaluate(e=>e===document.activeElement));
   await toggle.click();await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).click();
-  assert.equal(await p.locator('main[data-page="matter"]').count(),1);assert.equal(await detail.count(),0);
+  assert.equal(await p.locator('main[data-page="matter"]').count(),1);assert.equal(await p.locator("#main").getAttribute("data-attention-mode"),"inspect");assert.equal(await detail.count(),0);
   await go("inbox");assert.equal(await p.locator(".palma-fluid-today").count(),0);
   assert.ok(await p.locator(".palma-work-list").isVisible());
   await go("tools");await p.locator('[data-tool="docs"] button').click();
@@ -93,7 +93,7 @@ try{
   await go("tools");await p.locator('[data-tool="time"] button').click();assert.equal(await p.locator("#main").getAttribute("data-surface"),"work");if(evidence)await p.screenshot({path:evidence+"/surface-time-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
   assert.deepEqual(await p.locator(".row-item .palma-semantic").evaluateAll(es=>es.map(e=>e.dataset.role)),["appointment","deadline","factual","authority"]);await p.locator(".palma-time-picker select").first().selectOption("binding_deadline");assert.equal(await p.locator(".time-purpose-marker .palma-semantic").getAttribute("data-role"),"deadline");
   await go("tools");if(evidence)await p.screenshot({path:evidence+"/tools-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});await p.locator('[data-tool="sheilta"] button').click();assert.ok(await p.locator(".sheilta .palma-page-heading").isVisible());assert.equal(await p.locator("#main").getAttribute("data-surface"),"work");if(evidence)await p.screenshot({path:evidence+"/surface-sheilta-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
-  await p.locator("#attention-messages").click();assert.equal(await p.locator("#attention-dialog").getAttribute("data-surface-family"),"attention");assert.ok(await p.locator("#attention-dialog .palma-attention-read-state.palma-semantic").count()>0);await p.keyboard.press("Escape");
+  await p.locator("#attention-messages").click();assert.equal(await p.locator("#attention-dialog").getAttribute("data-surface-family"),"attention");assert.equal(await p.locator("#attention-dialog").getAttribute("data-attention-mode"),"inspect");assert.ok(await p.locator("#attention-dialog .palma-attention-read-state.palma-semantic").count()>0);await p.keyboard.press("Escape");
   await p.emulateMedia({forcedColors:"active"});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);await p.close();
  }
  // Motion-enabled regression: one DOM surface, reversible local transition and no stale disclosure.

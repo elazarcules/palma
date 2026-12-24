@@ -1,3 +1,4 @@
+import {applyAttentionProfile} from "./surface-behavior.mjs";
 // Shared screen geometry contract. Width tokens live in tokens.css, not in routes.
 export const SURFACE_ROUTES=Object.freeze({
  today:"standard",inbox:"standard",matters:"standard",matter:"work",docs:"standard",
@@ -10,9 +11,13 @@ export function surfaceProfile(route,{protected:concealed=false,context=false}={
  if(route==="matter"&&context)return "review";
  return Object.hasOwn(SURFACE_ROUTES,route)?SURFACE_ROUTES[route]:"standard";
 }
+export function routeAttentionMode(route,{protected:concealed=false}={}){
+ if(concealed)return "browse";
+ return ["matter","comparison","time","worktime","sheilta"].includes(route)?"inspect":"browse";
+}
 export function applySurface(main,route,{protected:concealed=false,context=false}={}){
  const profile=surfaceProfile(route,{protected:concealed,context});
- main.dataset.page=route;main.dataset.surface=profile;
+ main.dataset.page=route;main.dataset.surface=profile;applyAttentionProfile(main,routeAttentionMode(route,{protected:concealed}));
  const shell=main.closest(".workspace-layout");if(shell)shell.dataset.surface=profile;
  return profile;
 }

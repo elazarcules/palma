@@ -1,5 +1,5 @@
 import {applySurface,pageHeading} from "./packages/design-system/surface-system.mjs";
-import {applyBehaviorProfile} from "./packages/design-system/surface-behavior.mjs";
+import {applyBehaviorProfile,applyAttentionProfile} from "./packages/design-system/surface-behavior.mjs";
 import {mountFinanceComposer} from "./packages/design-system/finance-composer.mjs";
 import {createInlineCardGroup,mountActionReview} from "./packages/design-system/surface-controller.mjs";
 import {semanticLabel} from "./packages/design-system/semantic.mjs";
@@ -183,7 +183,7 @@ function history(root){
  const policy=section(root,"שינויים בהגנת צילום · דמו");for(const e of captureAudit.policyHistory(key))policy.append(el("p",(e.kind==="policy.disabled"?"ההגנה כובתה":"ההגנה הופעלה מחדש")+" · "+new Date(e.at).toLocaleString("he-IL")));
 }
 
-function setOmni(open){if(open){cancelDockDrag();closeShelf();}const panel=$("omni"),wasOpen=omniOpen;omniOpen=Boolean(open)&&safe();if(!omniOpen){cancelEnter(panel);cancelEnter($("review"));}panel.hidden=!omniOpen;if(omniOpen&&!wasOpen){panel.scrollTop=0;$("dock-focus").scrollTop=0;}$("query").disabled=!safe();$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));syncDock();if(omniOpen&&!wasOpen)motionEnter(panel,"context");}
+function setOmni(open){if(open){cancelDockDrag();closeShelf();}const panel=$("omni"),wasOpen=omniOpen;applyAttentionProfile(panel,"inspect");omniOpen=Boolean(open)&&safe();if(!omniOpen){cancelEnter(panel);cancelEnter($("review"));}panel.hidden=!omniOpen;if(omniOpen&&!wasOpen){panel.scrollTop=0;$("dock-focus").scrollTop=0;}$("query").disabled=!safe();$("omni-toggle").disabled=!safe();$("omni-toggle").setAttribute("aria-expanded",String(omniOpen));syncDock();if(omniOpen&&!wasOpen)motionEnter(panel,"context");}
 // Explicit route navigation starts at the top; ordinary in-page rerenders retain position.
 function savePreviewRoute(){try{if(!safe())sessionStorage.removeItem("palma-preview-route-v1");else sessionStorage.setItem("palma-preview-route-v1",JSON.stringify({key,page,matter:["matter","sheilta"].includes(page)?matterId:null}));}catch{}}
 function restorePreviewRoute(){try{const r=JSON.parse(sessionStorage.getItem("palma-preview-route-v1")??"null");if(!r||!Object.hasOwn(WORKSPACES,r.key)||![...navs.map(x=>x[0]),"matter","comparison","worktime","history","help","create","settings","sheilta"].includes(r.page))return;key=r.key;ctx.switchWorkspace(WORKSPACES[key]);page=r.page==="comparison"?"docs":r.page;matterId=null;if(["matter","sheilta"].includes(page)&&r.matter!==null){if(model.read(key).matters.some(x=>x.id===r.matter))matterId=r.matter;else page="matters";}else if(page==="matter")page="matters";}catch{}}
@@ -334,7 +334,7 @@ function peopleList(root,data){
 function renderMatterWorkspace(root,data,m){
  const toolbar=el("div",undefined,"matter-toolbar");
  const layout=el("div",undefined,"matter-workspace"),work=el("div",undefined,"matter-work");
- const context=el("aside",undefined,"matter-context");context.id="matter-context";context.hidden=true;context.setAttribute("aria-labelledby","matter-context-title");
+ const context=el("aside",undefined,"matter-context");applyAttentionProfile(context,"inspect");context.id="matter-context";context.hidden=true;context.setAttribute("aria-labelledby","matter-context-title");
  const scope=key;
  const docs=data.documents.filter(d=>d.matter===m.id),tasks=data.tasks.filter(t=>t.matter===m.id),people=data.people.filter(p=>p.matter===m.id);
  const valid=()=>safe()&&key===scope&&page==="matter"&&matterId===m.id&&layout.isConnected;
@@ -377,7 +377,7 @@ function renderContent(){
   const queue=queueEvents([...data.tasks.filter(t=>!t.done).map(t=>({...t,kind:"task.pending",workspace:scope})),...data.inbox.filter(i=>!i.read).map(i=>({...i,kind:"inbox.pending",workspace:scope}))],{workspace:scope,authorized:safe()});
   const pending=queue.filter(t=>t.kind==="task.pending"),incoming=queue.filter(i=>i.kind==="inbox.pending");
   const board=el("div",undefined,"palma-fluid-today");root.append(board);
-  const focus=el("section",undefined,"panel palma-fluid-focus");focus.dataset.state=pending.length?"pending":"empty";
+  const focus=el("section",undefined,"panel palma-fluid-focus");applyAttentionProfile(focus,"browse");focus.dataset.state=pending.length?"pending":"empty";
   const eyebrow=el("div",undefined,"palma-fluid-kicker");eyebrow.append(icon("tasks"),el("span","הפעולה הבאה"));focus.append(eyebrow);
   const title=el("h2",pending[0]?.title??"אין משימות פתוחות");title.id="fluid-today-focus";focus.setAttribute("aria-labelledby",title.id);focus.append(title);
   const count=pending.length===1?"משימה אחת פתוחה":pending.length+" משימות פתוחות";
@@ -391,20 +391,14 @@ function renderContent(){
    inner.append(el("span","הקשר המשימה","palma-fluid-context-label"),el("h3",matter?.title??"אין תיק משויך"));
    if(matter)inner.append(el("p",matter.number+" · "+matter.type),btn("פתיחת התיק",()=>{if(allowed())openPage("matter",matter.id);},"quiet"));
    clip.append(inner);detail.append(clip);
-   const toggle=btn("פרטי משימה",()=>{if(allowed())setExpanded(toggle.getAttribute("aria-expanded")!=="true");},"quiet");
-   toggle.id="fluid-focus-toggle";toggle.setAttribute("aria-controls",detail.id);toggle.setAttribute("aria-expanded","false");toggle.append(icon("chevron"));
+   const toggle=el("button","פרטי משימה","quiet");toggle.type="button";toggle.id="fluid-focus-toggle";toggle.append(icon("chevron"));
    const chevron=toggle.querySelector("path");chevron.setAttribute("d","m6 9 6 6 6-6");
-   function setExpanded(expanded){
-    if(!allowed())return;
-    if(!expanded&&detail.contains(document.activeElement))toggle.focus({preventScroll:true});
-    toggle.setAttribute("aria-expanded",String(expanded));detail.inert=!expanded;detail.setAttribute("aria-hidden",String(!expanded));focus.dataset.expanded=String(expanded);
-   }
-   focus.addEventListener("keydown",e=>{if(e.key==="Escape"&&focus.dataset.expanded==="true"){e.stopPropagation();setExpanded(false);toggle.focus({preventScroll:true});}});
    actions.append(review,toggle);focus.append(actions,detail);
+   const group=createInlineCardGroup({allowed});group.register({host:focus,toggle,detail});disposeInlineCards.push(()=>group.destroy());
   }else focus.append(btn("לכל המשימות",()=>{if(allowed())openPage("tasks");},"quiet"));
   board.append(focus);
   disposeWorktime=mountTimeDial(board,{model:worktime,scope,allowed,open:()=>openPage("worktime"),feedback});
-  const q=el("section",undefined,"panel today-queue palma-fluid-agenda");q.setAttribute("aria-labelledby","fluid-agenda-title");
+  const q=el("section",undefined,"panel today-queue palma-fluid-agenda");applyAttentionProfile(q,"browse");q.setAttribute("aria-labelledby","fluid-agenda-title");
   const qhead=el("div",undefined,"palma-fluid-agenda-head"),qh=el("h2","דורש תשומת לב");qh.id="fluid-agenda-title";
   qhead.append(qh,btn("לכל המשימות",()=>{if(allowed())openPage("tasks");},"quiet"));q.append(qhead);
   function agendaRow(host,kind,role,title,sub,action){
@@ -424,7 +418,7 @@ function renderContent(){
   const slot=el("div",undefined,"palma-fluid-agenda-slot");slot.append(q);root.append(slot);
   const expand=btn("הרחבת סדר היום",()=>toggleAgenda(),"quiet palma-fluid-agenda-expand");expand.setAttribute("aria-haspopup","dialog");expand.setAttribute("aria-expanded","false");expand.setAttribute("aria-controls","fluid-agenda-dialog");expand.append(icon("chevron"));expand.querySelector("path").setAttribute("d","M7 17 17 7M8 7h9v9");
   qhead.prepend(expand);
-  const dialog=el("dialog",undefined,"palma-fluid-agenda-dialog");dialog.id="fluid-agenda-dialog";dialog.setAttribute("aria-labelledby",qh.id);
+  const dialog=el("dialog",undefined,"palma-fluid-agenda-dialog");applyAttentionProfile(dialog,"inspect",{modal:true});dialog.id="fluid-agenda-dialog";dialog.setAttribute("aria-labelledby",qh.id);
   const close=btn("חזרה לתצוגה הרגילה",()=>closeAgenda(),"quiet palma-fluid-agenda-close");
   close.hidden=true;qhead.prepend(close);root.append(dialog);
   function animateGeometry(node,from,to){return morphSurface(node,from,to,{animate:allowed()&&!reduceMotion()});}
@@ -448,13 +442,13 @@ function renderContent(){
    if(!dialog.open)return;
    const origin=from??q.getBoundingClientRect();clearDrag();cancelMotion(dialog);dialog.close();
    if(!slot.isConnected||!allowed())return;
-   slot.append(q);expand.hidden=false;expand.setAttribute("aria-expanded","false");close.hidden=true;grab.hidden=true;slot.style.removeProperty("min-block-size");
+   slot.append(q);applyAttentionProfile(q,"browse");expand.hidden=false;expand.setAttribute("aria-expanded","false");close.hidden=true;grab.hidden=true;slot.style.removeProperty("min-block-size");
    if(restore)expand.focus({preventScroll:true});if(animate)animateGeometry(q,origin,q.getBoundingClientRect());
   }
   function toggleAgenda({from=null}={}){
-   if(!allowed()||document.hidden||dialog.open)return;
+   if(!allowed()||document.hidden||dialog.open||document.querySelector("dialog[open]"))return;
    const origin=from??q.getBoundingClientRect();clearDrag();cancelMotion(q);slot.style.minBlockSize=Math.ceil(slot.getBoundingClientRect().height)+"px";
-   dialog.append(q);expand.hidden=true;expand.setAttribute("aria-expanded","true");close.hidden=false;grab.hidden=false;
+   dialog.append(q);applyAttentionProfile(q,"inspect");expand.hidden=true;expand.setAttribute("aria-expanded","true");close.hidden=false;grab.hidden=false;
    dialog.showModal();close.focus({preventScroll:true});animateGeometry(q,origin,q.getBoundingClientRect());
   }
   dialog.addEventListener("cancel",e=>{e.preventDefault();closeAgenda();});
@@ -499,7 +493,7 @@ function renderContent(){
  if(page==="help"){heading(root,"עזרה","נסה לקלוט טיוטה, לפתוח תיק, להשוות שתי גרסאות ולהשלים משימה. הנתונים נשמרים ברענון פנימי ומתאפסים בטעינה מחדש של הדפדפן.");root.append(btn("חזרה להיום",()=>openPage("today"),"primary"));return;}
  heading(root,"כלים","סביבות עבודה ופעולות מהירות");const scope=key;mountTools(root,{allowed:()=>safe()&&key===scope&&page==="tools",first:communication.firstTools(scope),open:openPage,welcome:new URL("./welcome.html",import.meta.url).href,reset:()=>{cancelPending();rewind.clear(key);model.reset(key);worktime.reset(key);attention.reset(key);captureAudit.reset(key);sheilta.reset(key);communication.reset(key);openPage("today");}});
 }
-function renderNav(id,filter){let n=$(id);applyBehaviorProfile(n,"navigation");if(!n.classList.contains("palma-glide-nav")){n.classList.add("palma-glide-nav");for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){const b=btn("",()=>{if(!safe())return;if(p!==page)feedback();openPage(p);},"nav-button");b.dataset.page=p;b.append(icon(p),el("span",l));n.append(b);}}for(const b of n.querySelectorAll("button[data-page]")){const p=b.dataset.page;if(p==="today"){b.querySelector("span").textContent=currentRhythm.label;drawCelestial(b.querySelector("svg"),currentRhythm,{size:id==="mobile-nav"?20:21,variant:"nav"});}b.disabled=!safe();if(safe()&&(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs")||(["finance","sheilta"].includes(page)&&id==="mobile-nav"&&p==="tools")))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}glide(n,{animate:safe()});}
+function renderNav(id,filter){let n=$(id);applyBehaviorProfile(n,"navigation");applyAttentionProfile(n,"browse");if(!n.classList.contains("palma-glide-nav")){n.classList.add("palma-glide-nav");for(const [p,l] of navs.filter(x=>!filter||filter.includes(x[0]))){const b=btn("",()=>{if(!safe())return;if(p!==page)feedback();openPage(p);},"nav-button");b.dataset.page=p;b.append(icon(p),el("span",l));n.append(b);}}for(const b of n.querySelectorAll("button[data-page]")){const p=b.dataset.page;if(p==="today"){b.querySelector("span").textContent=currentRhythm.label;drawCelestial(b.querySelector("svg"),currentRhythm,{size:id==="mobile-nav"?20:21,variant:"nav"});}b.disabled=!safe();if(safe()&&(p===page||(page==="matter"&&p==="matters")||(page==="comparison"&&p==="docs")||(["finance","sheilta"].includes(page)&&id==="mobile-nav"&&p==="tools")))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}glide(n,{animate:safe()});}
 const workspaceReveal=createElasticReveal($("workspace-name"),{reduced:reduceMotion,allowed:()=>safe()&&!document.hidden});
 const workspaceEdge=createEdgeReveal($("workspace-name"),{allowed:()=>safe()&&!document.hidden,onInteract:()=>workspaceReveal.stop()});
 let chooserReveals=[],chooserEdges=[];
@@ -820,7 +814,7 @@ function drawAttention(detailId=null){
 }
 function openAttention(channel){
  if(!safe()||document.hidden||busy||grace.active()||!["alerts","messages"].includes(channel)||document.querySelector("dialog[open]"))return;
- const d=$("attention-dialog");applyBehaviorProfile(d,"attention");attentionOrigin=document.activeElement;attentionChannel=channel;attentionScope=key;
+ const d=$("attention-dialog");applyBehaviorProfile(d,"attention");applyAttentionProfile(d,"inspect",{modal:true});attentionOrigin=document.activeElement;attentionChannel=channel;attentionScope=key;
  setOmni(false);closeShelf();d.showModal();d.scrollTop=0;drawAttention();$("attention-title").focus({preventScroll:true});motionEnter(d,"surface");feedback();
 }
 for(const channel of ["alerts","messages"])$("attention-"+channel).addEventListener("click",()=>openAttention(channel));

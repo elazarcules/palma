@@ -86,7 +86,7 @@ export function surfaceOutlinePlan(source,target,viewport){
 }
 
 // Attention is task intent, orthogonal to motion family and visual detent.
-// Inspect and Browse are design contracts, not new modal adapters.
+// One source of truth: attention semantics, presentation and Execute geometry.
 export const ATTENTION_PROFILES=Object.freeze({
  browse:Object.freeze({modal:false,desktopHeight:"content",scrim:0}),
  inspect:Object.freeze({modal:false,desktopHeight:"context",scrim:0}),
@@ -96,7 +96,16 @@ export function attentionProfile(mode){
  if(!Object.hasOwn(ATTENTION_PROFILES,mode))throw new TypeError("Unknown attention mode");
  return ATTENTION_PROFILES[mode];
 }
-export function applyAttentionProfile(node,mode){
- const p=attentionProfile(mode);node.dataset.attentionMode=mode;
- node.style.setProperty("--palma-focus-scrim",String(p.scrim));return p;
+export const FOCUS_GEOMETRY=Object.freeze({desktopInset:12,workingWidth:480,expandedWidth:640,mobileWorking:.8,mobileExpanded:.96,shortHeight:440});
+export function attentionPresentation(mode,{modal=attentionProfile(mode).modal}={}){
+ const p=attentionProfile(mode);
+ if(typeof modal!=="boolean"||mode==="execute"&&!modal||mode==="browse"&&modal)throw new TypeError("Invalid attention presentation");
+ return Object.freeze({mode,modal,scrim:modal?ATTENTION_PROFILES.execute.scrim:p.scrim});
+}
+export function applyAttentionProfile(node,mode,options){
+ const p=attentionPresentation(mode,options);
+ node.dataset.attentionMode=mode;node.dataset.attentionPresentation=p.modal?"modal":"inline";
+ const g=FOCUS_GEOMETRY,vars={"--palma-focus-scrim":String(p.scrim),"--palma-focus-inset":g.desktopInset+"px","--palma-focus-working-width":g.workingWidth+"px","--palma-focus-expanded-width":g.expandedWidth+"px","--palma-focus-mobile-working":String(g.mobileWorking),"--palma-focus-mobile-expanded":String(g.mobileExpanded)};
+ for(const [name,value] of Object.entries(vars))node.style?.setProperty(name,value);
+ return p;
 }

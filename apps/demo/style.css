@@ -4,6 +4,7 @@
 @import url("./packages/design-system/materials.css");
 @import url("./packages/design-system/privacy.css");
 @import url("./packages/design-system/brand.css");
+@import url("./packages/design-system/focus.css");
 .shell{display:grid;grid-template-columns:var(--palma-rail) minmax(0,1fr);min-height:100dvh} .rail{display:flex;flex-direction:column;gap:14px;padding:24px 15px;border-inline-end:1px solid var(--line);background:var(--chrome);position:sticky;top:0;height:100dvh} .brand{display:flex;align-items:center;justify-content:flex-start;width:48px;height:48px;color:var(--brand-ink);text-decoration:none}.sub,.kicker,.muted,.demo-note,label{color:var(--muted);font-size:13px}.rail-bottom{margin-top:auto;display:grid;gap:12px}.rail nav{display:grid;gap:5px}.nav-button{display:flex;align-items:center;text-align:right;gap:12px;border:0;background:transparent}.nav-button svg{flex:none;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nav-button[aria-current=page]{background:var(--soft);color:var(--accent);font-weight:700} header{display:flex;justify-content:space-between;align-items:end;padding:12px 24px;background:var(--chrome);border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}header label{display:block;margin:0 0 4px}.header-actions{display:flex;gap:6px;flex-wrap:wrap}.header-actions button[aria-pressed=true]{background:var(--soft);color:var(--accent)}.workspace-layout{max-width:var(--palma-content);margin:auto;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px;padding:24px} main{min-width:0;outline-offset:4px}.demo-note{padding:0 0 14px;font-size:12px;border-bottom:1px solid var(--line);margin-bottom:22px}.kicker{font-size:11px} h1{font-size:clamp(24px,3vw,32px);margin:0 0 8px;line-height:1.2} h2{font-size:18px;margin:0 0 12px;line-height:1.4} h3{font-size:16px;margin:0 0 6px} p{line-height:1.65;margin:6px 0 14px;overflow-wrap:anywhere}.section-title{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:24px 0 10px}.section-title h2{margin:0}.panel,.omni-panel{border:1px solid var(--line);background:var(--surface);border-radius:var(--palma-card-radius);padding:20px;box-shadow:var(--shadow);min-width:0}.panel+.panel{margin-top:12px}.row-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.row-item:last-child{border-bottom:0}.row-main{flex:1;min-width:100px}.row-main p{margin:4px 0 0}.pill{font-size:12px;color:var(--accent);background:var(--soft);border-radius:8px;padding:5px 8px;display:inline-block}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0}.metric{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:14px;text-align:right}.metric strong{font-size:26px;display:block}.metric span{font-size:13px;color:var(--muted)}.omni-panel{position:sticky;top:16px}.omni-heading h2{margin-top:6px} #query{width:100%;font-size:16px}.suggestions{display:grid;gap:5px;margin-top:10px}.suggestions button{text-align:right;border:0;padding:10px;white-space:normal}.suggestions small{display:block;font-size:12px;color:var(--muted);margin-top:3px}#review:not(:empty){border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.doc-choice{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);min-height:48px;cursor:pointer;flex:1}.doc-choice input{min-height:22px;width:22px;accent-color:var(--accent);flex:none}.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.change-side{border-radius:10px;padding:10px;background:var(--quiet);overflow-wrap:anywhere}.old{color:var(--remove);text-decoration:line-through}.new{color:var(--add)} .change-side small{display:block;color:var(--muted);margin-bottom:4px}.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--accent);font-weight:700;flex:none}.bottom-nav{display:none}.skip,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.skip:focus{width:auto;height:auto;clip-path:none;top:4px;right:4px;z-index:10;background:var(--surface);padding:8px}[hidden]{display:none!important} @media(max-width:1120px){.workspace-layout{grid-template-columns:minmax(0,1fr);gap:18px}.omni-panel{position:static}} @media(max-width:700px){.shell{display:block}.rail{height:auto;position:static;padding:12px 16px;border:0;border-bottom:1px solid var(--line);gap:2px}.rail nav,.rail-bottom,.rail>.sub{display:none} header{padding:12px 16px;gap:8px}.header-actions{gap:4px}.header-actions button{font-size:13px;padding:8px}.workspace-layout{padding:16px 14px 96px;gap:18px}.bottom-nav .nav-button{flex-direction:column;justify-content:center;gap:4px;padding:6px 2px;font-size:11px;min-width:0;min-height:54px}.bottom-nav .nav-button svg{width:20px;height:20px}.panel,.omni-panel{padding:14px}.metrics{gap:5px}.metric{padding:10px 8px}.metric strong{font-size:22px}.metric span{font-size:11px}.compare{grid-template-columns:1fr}.row-item button{font-size:14px}.demo-note{margin-bottom:16px}} 
 /* Layout-specific rules; shared semantic colors and controls live in design-system. */
 .rail>.sub{display:none}
@@ -851,49 +852,12 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 :root[data-motion=reduce] .palma-card-disclosure{transition:none!important}
 @media(forced-colors:active){.palma-inline-card-facts{background:Canvas;color:CanvasText;border-color:CanvasText}}
 
-/* SSE-03b: one contextual modal, side pane on desktop / bottom sheet on narrow screens. */
-.palma-action-dialog{position:fixed;inset:auto;inset-inline-end:0;inset-block:0;margin:auto 0;inline-size:min(480px,100vw);max-inline-size:100vw;block-size:auto;max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px);padding:0;border:1px solid var(--field);border-radius:var(--palma-card-radius);background:var(--paper);color:var(--ink);overflow:auto;overscroll-behavior:contain;transform:translateY(var(--palma-surface-drag,0px))}
-.palma-action-dialog::backdrop{background:rgba(0,0,0,.48)}
-.palma-action-panel{display:grid;gap:var(--palma-space-3);padding:var(--palma-panel-padding);min-inline-size:0;overflow-wrap:anywhere}
-.palma-action-tools{display:flex;justify-content:space-between;gap:var(--palma-space-2);flex-wrap:wrap}
-.palma-action-tools button,.palma-action-content button{min-block-size:var(--palma-target)}
-.palma-action-grip{touch-action:none;user-select:none}
-.palma-action-content{display:grid;gap:var(--palma-space-3);min-inline-size:0}
-.palma-action-content label{display:grid;gap:var(--palma-space-1)}
-.palma-action-content :is(input,select){min-block-size:var(--palma-target);inline-size:100%;min-inline-size:0;font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--field);border-radius:var(--palma-radius);padding:var(--palma-space-2)}
-.palma-action-content input[aria-invalid=true]{border-color:var(--palma-role-danger)}
-.pf-draft-error{color:var(--palma-role-danger)}.pf-draft-amount{font-size:1.5rem;font-variant-numeric:tabular-nums;justify-self:start}
-.palma-action-dialog[data-surface-mode=expanded]{inline-size:min(640px,100vw);max-block-size:min(100dvh,var(--palma-action-viewport,100dvh))}
-@media(max-width:700px){.palma-action-dialog{inset:auto;inset-inline:0;inset-block-end:var(--palma-action-bottom,0px);inset-block-start:auto;margin:0;inline-size:100%;max-inline-size:100%;max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .8);border-end-start-radius:0;border-end-end-radius:0}.palma-action-dialog[data-surface-mode=expanded]{inline-size:100%;max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .96)}.palma-action-panel{padding-block-end:max(var(--palma-panel-padding),env(safe-area-inset-bottom))}}
-@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition:inline-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease),max-block-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease)}}
-.palma-action-dialog[data-dragging=true]{transition:none!important;animation:none!important}
-@media(forced-colors:active){.palma-action-dialog{background:Canvas;color:CanvasText;border-color:CanvasText}}
-
 /* SSE-03c: one explicit proposal inside the existing conversation flow. */
 .palma-chat-proposal{display:grid;gap:var(--palma-space-2);min-inline-size:0;padding:var(--palma-space-3);border:1px solid var(--hairline);border-radius:var(--palma-radius);background:var(--paper)}
 .palma-chat-proposal h3,.palma-chat-proposal p{margin:0;overflow-wrap:anywhere}
 .palma-chat-proposal button{min-block-size:var(--palma-target);justify-self:start;max-inline-size:100%;white-space:normal}
 @media(forced-colors:active){.palma-chat-proposal{background:Canvas;color:CanvasText;border-color:CanvasText}}
 
-/* SSE-04a: detents are actual geometry, not only a maximum-height hint.
-   Content remains scrollable; keyboard/short viewport clamps remain in force. */
-@media(max-width:700px){
- .palma-action-dialog{min-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .5)}
- .palma-action-dialog[data-surface-mode=expanded]{min-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .9)}
-}
-@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition-property:inline-size,min-block-size,max-block-size}}
-
-/* SSE-04b — contextual review facts, shared by intake and case creation. */
-.palma-action-review-facts{display:grid;gap:var(--palma-space-3);margin:0}
-.palma-action-review-facts>div{border-block-end:1px solid var(--hairline);padding-block-end:var(--palma-space-2)}
-.palma-action-review-facts dt{font-size:13px;color:var(--muted)}
-.palma-action-review-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere}
-
-/* SSE-05a — focused density and clear interaction hierarchy. */
-.palma-action-tools{position:sticky;inset-block-start:0;z-index:1;background:var(--paper);padding-block-end:var(--palma-space-1);border-block-end:1px solid var(--hairline)}
-.palma-action-tools button,.palma-action-content button{min-inline-size:var(--palma-target)}
-.palma-action-panel h2{margin:0;font-size:1.125rem;line-height:1.45;overflow-wrap:anywhere}
-.palma-action-dialog{scroll-padding-block-start:calc(var(--palma-target) + var(--palma-space-3))}
 #content .palma-inline-card>.row-item{padding-block:var(--palma-space-2)}
 @media(max-width:420px){
  #content .palma-person-card>.row-item{grid-template-columns:36px minmax(0,1fr);align-items:center}
@@ -907,59 +871,5 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .sheilta-example-options button[aria-pressed=true]{border-color:var(--accent);outline:1px solid var(--accent);color:var(--ink)}
 .sheilta-body>.sheilta-example-start{justify-self:start;min-block-size:var(--palma-target)}
 .palma-chat-hints button{font-size:13px;min-inline-size:var(--palma-target);padding-inline:var(--palma-space-2)}
-@media(forced-colors:active){.palma-action-tools,.sheilta-example-options button{background:Canvas;color:CanvasText}.sheilta-example-options button[aria-pressed=true]{outline:2px solid Highlight}}
+@media(forced-colors:active){.sheilta-example-options button{background:Canvas;color:CanvasText}.sheilta-example-options button[aria-pressed=true]{outline:2px solid Highlight}}
 
-/* SSE-05b — explicit viewport-bound desktop context pane. The modal's border
-   box is fixed to visible geometry, independent of content/UA auto margins. */
-.palma-action-dialog{box-sizing:border-box;max-inline-size:100%;min-inline-size:0}
-@media(min-width:701px){
- .palma-action-dialog{inset:auto;inset-inline-start:auto;inset-inline-end:12px;inset-block-start:calc(var(--palma-action-top,0px) + 12px);inset-block-end:auto;margin:0;inline-size:min(480px,calc(100% - 24px));block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px);max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px)}
- .palma-action-dialog[data-surface-mode=expanded]{inline-size:min(640px,calc(100% - 24px));max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px)}
-}
-@media(max-width:700px){.palma-action-dialog{max-inline-size:100%;scrollbar-gutter:auto}}
-
-/* SSE-05c: one inert outline travels between measured boxes in the top layer.
-   The form is already present at final geometry; only the outline changes size. */
-.palma-action-dialog:not([data-dragging=true]){transform:none}
-.palma-action-outline{position:fixed;box-sizing:border-box;z-index:4;pointer-events:none;user-select:none;background:transparent;border:1px solid var(--accent);margin:0;padding:0;opacity:0}
-@media(prefers-reduced-motion:reduce),(forced-colors:active){.palma-action-outline{display:none!important}}
-:root[data-motion=reduce] .palma-action-outline{display:none!important}
-
-
-/* SSE-07 — Palma Focus. Execute has a stable viewport-height envelope,
-   not a content-height popover. Only the middle region scrolls. */
-.palma-action-dialog[data-attention-mode=execute]::backdrop{background:rgb(0 0 0 / var(--palma-focus-scrim,.48))}
-.palma-action-dialog[data-attention-mode=execute] .palma-action-panel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-sizing:border-box;gap:0;padding:0;min-block-size:0}
-.palma-action-head,.palma-action-dock{padding:var(--palma-panel-padding);min-inline-size:0;background:var(--paper)}
-.palma-action-head{border-block-end:1px solid var(--hairline);display:grid;gap:var(--palma-space-2)}
-.palma-action-head .palma-action-tools{position:static;border:0;padding:0}
-.palma-action-panel .palma-action-content{padding:var(--palma-panel-padding);overflow:auto;overscroll-behavior:contain;min-block-size:0;align-content:start}
-.palma-action-content p{margin:0}
-.palma-action-dock{display:grid;gap:var(--palma-space-1);border-block-start:1px solid var(--hairline);padding-block-end:max(var(--palma-panel-padding),env(safe-area-inset-bottom))}
-.palma-action-dock button{min-block-size:var(--palma-target);min-inline-size:var(--palma-target);white-space:normal}
-.palma-action-dock .primary{justify-self:stretch}
-.palma-action-content[data-stage=draft] input{font-size:1.75rem;font-variant-numeric:tabular-nums;min-block-size:64px;text-align:center}
-.palma-action-content[data-stage=draft] label{font-size:.9rem}
-@media(min-width:701px){
- .palma-action-dialog[data-attention-mode=execute]{block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px);overflow:hidden}
- .palma-action-dialog[data-attention-mode=execute] .palma-action-panel{block-size:100%}
- .palma-action-dialog[data-attention-mode=execute] .palma-action-content{align-content:safe center}
-}
-@media(max-width:700px){
- .palma-action-dialog[data-attention-mode=execute]{overflow:hidden;block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .8)}
- .palma-action-dialog[data-attention-mode=execute][data-surface-mode=expanded]{block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .96)}
- .palma-action-dialog[data-attention-mode=execute] .palma-action-panel{block-size:100%}
-}
-@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition-property:inline-size,block-size,min-block-size,max-block-size}}
-/* Short landscape/keyboard: preserve all controls through natural scrolling. */
-@media(max-height:440px){
- .palma-action-dialog[data-attention-mode=execute]{overflow:auto}
- .palma-action-dialog[data-attention-mode=execute] .palma-action-panel{display:flex;flex-direction:column;block-size:auto}
- .palma-action-dialog[data-attention-mode=execute] .palma-action-content{overflow:visible;align-content:start}
-}
-@media(forced-colors:active){.palma-action-head,.palma-action-dock{background:Canvas;color:CanvasText;border-color:CanvasText}}
-
-/* Visual viewport can shrink independently of CSS media queries (IME). */
-.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true]{overflow:auto}
-.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-panel{display:flex;flex-direction:column;block-size:auto}
-.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-content{overflow:visible;align-content:start}

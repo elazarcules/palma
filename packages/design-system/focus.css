@@ -1,0 +1,52 @@
+/* Palma Focus — canonical shared visual implementation.
+   Geometry values come from FOCUS_GEOMETRY via applyAttentionProfile.
+   No route may redefine Execute geometry; lab variants are scoped overrides. */
+dialog[data-attention-mode][data-attention-presentation=modal]::backdrop{background:rgb(0 0 0 / var(--palma-focus-scrim))}
+.palma-action-dialog[data-attention-mode=execute]{
+ --palma-focus-available:min(100dvh,var(--palma-action-viewport,100dvh));
+ --palma-focus-desktop-block:max(1px,calc(var(--palma-focus-available) - 2 * var(--palma-focus-inset)));
+ --palma-focus-width:var(--palma-focus-working-width);
+ --palma-focus-detent:var(--palma-focus-mobile-working);
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;min-inline-size:0;min-block-size:0;max-inline-size:100%;padding:0;
+ border:1px solid var(--field);border-radius:var(--palma-card-radius);background:var(--paper);color:var(--ink);overflow:hidden;overscroll-behavior:contain
+}
+.palma-action-dialog[data-surface-mode=expanded]{--palma-focus-width:var(--palma-focus-expanded-width);--palma-focus-detent:var(--palma-focus-mobile-expanded)}
+.palma-action-dialog[data-dragging=true]{transform:translateY(var(--palma-surface-drag,0px));transition:none!important;animation:none!important}
+.palma-action-panel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-sizing:border-box;gap:0;padding:0;min-block-size:0;min-inline-size:0;block-size:100%;overflow-wrap:anywhere}
+.palma-action-head,.palma-action-dock{padding:var(--palma-panel-padding);min-inline-size:0;background:var(--paper)}
+.palma-action-head{border-block-end:1px solid var(--hairline);display:grid;gap:var(--palma-space-2)}
+.palma-action-tools{display:flex;justify-content:space-between;gap:var(--palma-space-2);flex-wrap:wrap}
+.palma-action-tools button,.palma-action-content button,.palma-action-dock button{min-block-size:var(--palma-target);min-inline-size:var(--palma-target)}
+.palma-action-grip{touch-action:none;user-select:none}
+.palma-action-panel h2{margin:0;font-size:1.125rem;line-height:1.45;overflow-wrap:anywhere}
+.palma-action-panel .palma-action-content{display:grid;gap:var(--palma-space-3);min-inline-size:0;min-block-size:0;padding:var(--palma-panel-padding);overflow:auto;overscroll-behavior:contain;align-content:start}
+.palma-action-content p{margin:0}
+.palma-action-content label{display:grid;gap:var(--palma-space-1)}
+.palma-action-content :is(input,select){min-block-size:var(--palma-target);inline-size:100%;min-inline-size:0;font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--field);border-radius:var(--palma-radius);padding:var(--palma-space-2)}
+.palma-action-content input[aria-invalid=true]{border-color:var(--palma-role-danger)}
+.pf-draft-error{color:var(--palma-role-danger)}
+.pf-draft-amount{font-size:1.5rem;font-variant-numeric:tabular-nums;justify-self:start}
+.palma-action-content[data-stage=draft] input{font-size:1.75rem;font-variant-numeric:tabular-nums;min-block-size:64px;text-align:center}
+.palma-action-content[data-stage=draft] label{font-size:.9rem}
+.palma-action-dock{display:grid;gap:var(--palma-space-1);border-block-start:1px solid var(--hairline);padding-block-end:max(var(--palma-panel-padding),env(safe-area-inset-bottom))}
+.palma-action-dock button{white-space:normal}
+.palma-action-dock .primary{justify-self:stretch}
+.palma-action-review-facts{display:grid;gap:var(--palma-space-3);margin:0}
+.palma-action-review-facts>div{border-block-end:1px solid var(--hairline);padding-block-end:var(--palma-space-2)}
+.palma-action-review-facts dt{font-size:13px;color:var(--muted)}
+.palma-action-review-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere}
+@media(min-width:701px){
+ .palma-action-dialog[data-attention-mode=execute]{inset-inline-end:var(--palma-focus-inset);inset-block-start:calc(var(--palma-action-top,0px) + var(--palma-focus-inset));inline-size:min(var(--palma-focus-width),calc(100% - 2 * var(--palma-focus-inset)));block-size:var(--palma-focus-desktop-block);max-block-size:var(--palma-focus-desktop-block)}
+ .palma-action-dialog[data-attention-mode=execute] .palma-action-content{align-content:safe center}
+}
+@media(max-width:700px){
+ .palma-action-dialog[data-attention-mode=execute]{inset-inline:0;inset-block-end:var(--palma-action-bottom,0px);inline-size:100%;block-size:calc(var(--palma-focus-available) * var(--palma-focus-detent));max-block-size:var(--palma-focus-available);border-end-start-radius:0;border-end-end-radius:0;scrollbar-gutter:auto}
+}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true]{overflow:auto}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-panel{display:flex;flex-direction:column;block-size:auto}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-content{overflow:visible;align-content:start}
+@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition:inline-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease),block-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease)}}
+.palma-action-outline{position:fixed;box-sizing:border-box;z-index:4;pointer-events:none;user-select:none;background:transparent;border:1px solid var(--accent);margin:0;padding:0;opacity:0}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){.palma-action-outline{display:none!important}}
+:root[data-motion=reduce] .palma-action-outline{display:none!important}
+@media(forced-colors:active){.palma-action-dialog,.palma-action-head,.palma-action-dock{background:Canvas;color:CanvasText;border-color:CanvasText}}
