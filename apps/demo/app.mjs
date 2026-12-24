@@ -349,23 +349,23 @@ function renderContent(){
  if(page==="worktime"){heading(root,"רישום שעות עבודה","מדידת פעילות, יום עבודה ושעות לחיוב.");const scope=key;disposeWorktime=mountWorktime(root,{model:worktime,scope,matters:data.matters,allowed:()=>safe()&&key===scope,preferred:worktimePreferred,exit:returnFromWorktime});worktimePreferred=null;return;}
  if(page==="history"){history(root);return;}
  if(page==="today"){
-  heading(root,currentRhythm.title,"מקום אחד לפעולות החשובות הבאות.");root.querySelector("h1").id="rhythm-heading";renderRhythmHeading();
+  heading(root,currentRhythm.title);root.querySelector("h1").id="rhythm-heading";renderRhythmHeading();
   const scope=key,allowed=()=>safe()&&key===scope&&page==="today";
   const queue=queueEvents([...data.tasks.filter(t=>!t.done).map(t=>({...t,kind:"task.pending",workspace:scope})),...data.inbox.filter(i=>!i.read).map(i=>({...i,kind:"inbox.pending",workspace:scope}))],{workspace:scope,authorized:safe()});
   const pending=queue.filter(t=>t.kind==="task.pending"),incoming=queue.filter(i=>i.kind==="inbox.pending");
   const board=el("div",undefined,"palma-fluid-today");root.append(board);
   const focus=el("section",undefined,"panel palma-fluid-focus");focus.dataset.state=pending.length?"pending":"empty";
-  const eyebrow=el("div",undefined,"palma-fluid-kicker");eyebrow.append(icon("tasks"),el("span","הפעולה הבאה"));focus.append(eyebrow);
+  const eyebrow=el("div",undefined,"palma-fluid-kicker");eyebrow.append(el("span","הפעולה הבאה"));focus.append(eyebrow);
   const title=el("h2",pending[0]?.title??"אין משימות פתוחות");title.id="fluid-today-focus";focus.setAttribute("aria-labelledby",title.id);focus.append(title);
   const count=pending.length===1?"משימה אחת פתוחה":pending.length+" משימות פתוחות";
   if(pending.length){
    const first=pending[0],matter=data.matters.find(m=>m.id===first.matter);
-   focus.append(el("p",count,"palma-fluid-count"));
+   focus.append(el("p",matter?matter.number+" · "+matter.type:count,"palma-fluid-count"));
    const actions=el("div",undefined,"palma-fluid-focus-actions");
    const review=btn("סקירה והשלמה",()=>{if(allowed()&&selectOne("task",first.id)){renderSuggestions();choose("task.complete");}},"primary");review.classList.remove("palma-optical-accent");
    const detail=el("div",undefined,"palma-fluid-context");detail.id="fluid-focus-context";detail.inert=true;detail.setAttribute("aria-hidden","true");
    const clip=el("div",undefined,"palma-fluid-context-clip"),inner=el("div",undefined,"palma-fluid-context-inner");
-   inner.append(el("span","הקשר המשימה","palma-fluid-context-label"),el("h3",matter?.title??"אין תיק משויך"));
+   inner.append(el("h3",matter?.title??"אין תיק משויך"));
    if(matter)inner.append(el("p",matter.number+" · "+matter.type),btn("פתיחת התיק",()=>{if(allowed())openPage("matter",matter.id);},"quiet"));
    clip.append(inner);detail.append(clip);
    const toggle=btn("פרטי משימה",()=>{if(allowed())setExpanded(toggle.getAttribute("aria-expanded")!=="true");},"quiet");
@@ -382,8 +382,8 @@ function renderContent(){
   board.append(focus);
   disposeWorktime=mountTimeDial(board,{model:worktime,scope,allowed,open:()=>openPage("worktime",null,null,{origin:board.querySelector(".palma-time-dial"),returnKey:"today-time"}),feedback});const dialAnchor=board.querySelector(".palma-time-dial");if(dialAnchor){dialAnchor.dataset.continuityKey="today-time";const entry=dialAnchor.querySelector(".palma-time-dial-entry");if(entry)entry.dataset.continuityFocus="true";}
   const q=el("section",undefined,"panel today-queue palma-fluid-agenda");q.setAttribute("aria-labelledby","fluid-agenda-title");
-  const qhead=el("div",undefined,"palma-fluid-agenda-head"),qh=el("h2","דורש תשומת לב");qh.id="fluid-agenda-title";
-  qhead.append(qh,btn("לכל המשימות",()=>{if(allowed())openPage("tasks");},"quiet"));q.append(qhead);
+  const qhead=el("div",undefined,"palma-fluid-agenda-head"),qh=el("h2","דורש תשומת לב");qh.id="fluid-agenda-title";const agendaLabel=el("div",undefined,"palma-section-label");agendaLabel.append(qh,el("p",count,"muted"));
+  qhead.append(agendaLabel,btn("לכל המשימות",()=>{if(allowed())openPage("tasks");},"quiet"));q.append(qhead);
   function agendaRow(host,kind,role,title,sub,action){
    row(host,title,sub,action);
    const r=host.lastElementChild,mark=el("span",undefined,"palma-fluid-row-mark");mark.dataset.role=role;mark.setAttribute("aria-hidden","true");mark.append(icon(kind));r.prepend(mark);
