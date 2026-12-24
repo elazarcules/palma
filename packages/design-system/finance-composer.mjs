@@ -22,7 +22,7 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
  function update(action,value){if(!activeKey||!allowed()||disposed)return;drafts.set(activeKey,financeDraft(drafts.get(activeKey),action,value));drawDraft();title.focus({preventScroll:true});}
  function drawDraft(){
   if(!activeKey)return;
-  const state=drafts.get(activeKey);title.textContent=state.intent+" · דמו";content.replaceChildren();dock.replaceChildren();content.dataset.stage=state.stage;
+  const state=drafts.get(activeKey);title.textContent="תצוגת אשף — "+state.intent;content.replaceChildren();dock.replaceChildren();content.dataset.stage=state.stage;
   content.append(el("p","טיוטה סינתטית בלבד · לא משויכת ללקוח, תיק או ישות מנפיקה אמיתיים.","pf-notice"));if(context)content.append(el("p",context,"muted"));
   const stage=el("p",state.stage==="draft"?"1 / 3 · טיוטה":state.stage==="review"?"2 / 3 · סקירה":"3 / 3 · תוצאה מדומה","muted");stage.setAttribute("role","status");content.append(stage);
   if(state.stage==="draft"){

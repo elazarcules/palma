@@ -160,6 +160,8 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
   return true;
  }
  function geometry(){
+  const visibleHeight=viewport&&Math.abs(viewport.scale-1)<.01&&Number.isFinite(viewport.height)&&viewport.height>0?viewport.height:win.innerHeight;
+  dialog.dataset.shortViewport=String(visibleHeight<=440);
   // Ignore pinch zoom; the browser retains its native zoom behavior.
   if(viewport&&Math.abs(viewport.scale-1)<.01&&Number.isFinite(viewport.height)&&viewport.height>0){
    write(dialog,"--palma-action-viewport",Math.floor(viewport.height)+"px");

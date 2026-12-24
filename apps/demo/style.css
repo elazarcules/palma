@@ -958,3 +958,8 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
  .palma-action-dialog[data-attention-mode=execute] .palma-action-content{overflow:visible;align-content:start}
 }
 @media(forced-colors:active){.palma-action-head,.palma-action-dock{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+/* Visual viewport can shrink independently of CSS media queries (IME). */
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true]{overflow:auto}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-panel{display:flex;flex-direction:column;block-size:auto}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-content{overflow:visible;align-content:start}
