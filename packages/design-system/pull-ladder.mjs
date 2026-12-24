@@ -1,5 +1,5 @@
 // Pull Ladder: no side effect before touch release; full reload is a separate confirmation.
-export const pullThresholds=Object.freeze([64,144,224]);
+export const pullThresholds=Object.freeze([96,184,320]);
 export function pullStage(distance,prior=0,{home=false}={}){
  if(!Number.isFinite(distance)||distance<=0)return 0;
  let n=prior;
@@ -7,6 +7,9 @@ export function pullStage(distance,prior=0,{home=false}={}){
  while(n>0&&distance<pullThresholds[n-1]-12)n--;
  return n;
 }
+// CSS-pixel travel, not pressure sensing. Beyond each detent the visual surface yields less.
+export function pullOffset(d){d=Math.max(0,Number.isFinite(d)?d:0);return Math.min(100,Math.min(d,96)*.48+Math.min(Math.max(d-96,0),88)*.24+Math.max(0,d-184)*.10);}
+export function pullProgress(d,stage,home=false){const [a,b,c]=pullThresholds;const lo=stage===0?0:stage===1||home&&stage===2?a:stage===2?b:c,hi=stage===0?a:stage===1||home&&stage===2?(home?c:b):c;return stage===3?1:Math.max(0,Math.min(1,(d-lo)/(hi-lo)));}
 export function pullAction(stage){return stage===1?"refresh":stage===2?"home":stage===3?"deep":null;}
 export function bindPullLadder({doc=document,canStart,home=()=>false,onPreview,onThreshold,onAction}){
  let g=null;const win=doc.defaultView,root=doc.documentElement;
