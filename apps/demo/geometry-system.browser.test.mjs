@@ -127,6 +127,33 @@ try{
  await journey.emulateMedia({reducedMotion:"reduce"});await route("inbox").evaluate(e=>e.click());assert.equal((await motionState()).length,0);
  assert.deepEqual(journeyErrors,[]);await journey.close();
 
+
+ // FL-5.1: destination state is immediate; continuity has no source DOM or content.
+ const spatial=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"dark",reducedMotion:"no-preference"});
+ const spatialErrors=[];spatial.on("pageerror",e=>spatialErrors.push(e.message));
+ await spatial.goto("http://127.0.0.1:4173/");await spatial.locator('html[data-boot="ready"]').waitFor();
+ await spatial.locator('#desktop-nav [data-page="matters"]').click();
+ await poll(()=>spatial.locator("#content").evaluate(e=>!e.getAnimations({subtree:true}).length));
+ const first=spatial.locator("#content [data-continuity-key]").first(),key=await first.getAttribute("data-continuity-key");
+ const opened=await first.locator("button").evaluate(b=>{b.click();const cue=document.querySelector(".palma-continuity-cue");return {page:document.querySelector("#main").dataset.page,cue:!!cue,inert:cue?.inert,hidden:cue?.getAttribute("aria-hidden"),text:cue?.textContent,children:cue?.childElementCount};});
+ assert.deepEqual(opened,{page:"matter",cue:true,inert:true,hidden:"true",text:"",children:0});
+ await spatial.getByRole("button",{name:"כל התיקים",exact:true}).click();
+ assert.equal(await spatial.locator("#main").getAttribute("data-page"),"matters");
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.closest("[data-continuity-key]")?.dataset.continuityKey),key);
+ await poll(()=>spatial.locator(".palma-continuity-cue").count().then(n=>n===0));
+ await spatial.locator("#query").click();await spatial.locator("#query").fill("משימות פתוחות");
+ await spatial.locator("#omni-sheilta").click();
+ assert.equal(await spatial.locator("#main").getAttribute("data-page"),"sheilta");
+ const field=spatial.locator(".palma-chat-composer textarea");
+ assert.equal(await field.inputValue(),"משימות פתוחות");assert.ok(await field.evaluate(e=>e===document.activeElement));
+ await spatial.emulateMedia({reducedMotion:"reduce"});
+ await spatial.locator('#desktop-nav [data-page="matters"]').click();
+ await spatial.locator("#content [data-continuity-key] button").first().click();
+ assert.equal(await spatial.locator(".palma-continuity-cue").count(),0);
+ await spatial.getByRole("button",{name:"כל התיקים",exact:true}).click();
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.closest("[data-continuity-key]")?.dataset.continuityKey),key);
+ assert.deepEqual(spatialErrors,[]);await spatial.close();
+
  // FL resilience: real state and keyboard controls survive a throwing motion API.
  const fallback=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"dark",reducedMotion:"no-preference"});
  const fallbackErrors=[];fallback.on("pageerror",e=>fallbackErrors.push(e.message));
