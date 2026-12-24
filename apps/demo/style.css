@@ -800,3 +800,14 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
  #content .palma-document-list .palma-select-row[data-selection=source],#content .palma-document-list .palma-select-row[data-selection=target]{outline:2px solid Highlight;outline-offset:-2px;box-shadow:none}
  .palma-selection-order{color:CanvasText}
 }
+
+/* Sheilta: the conversation remains the focus; history becomes a contextual rail on wide screens. */
+.palma-chat-head{display:grid;gap:var(--palma-space-1);min-inline-size:0}
+.palma-chat-head h2,.palma-chat-head p{margin:0}
+.palma-chat-context{font-size:13px;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+@media(min-width:1100px){
+ .palma-sheilta-chat{grid-template-columns:minmax(0,1fr) minmax(180px,240px);align-items:start;column-gap:var(--palma-space-6)}
+ .palma-chat-head,.palma-chat-log,.palma-chat-composer{grid-column:1}
+ .palma-chat-history{grid-column:2;grid-row:1 / span 3;border-block-end:0;border-inline-start:1px solid var(--hairline);padding-inline-start:var(--palma-space-3);min-inline-size:0}
+ .palma-chat-history-list{max-block-size:45dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--field) transparent;scrollbar-gutter:stable}
+}
