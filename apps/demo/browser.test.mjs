@@ -127,6 +127,13 @@ try{
  assert.equal(await initialNav.evaluate(e=>e.isConnected),true);
  const recovery=page.locator("#recovery");
  assert.equal(await recovery.isVisible(),false);
+ assert.equal(await page.locator("#refresh-current").count(),0);
+ assert.equal(await page.locator(".compact-header #settings-toggle").count(),0);
+ const tip=page.locator("#palma-desktop-tooltip"),undoControl=page.locator("#rewind-quick");
+ const undoBounds=await undoControl.boundingBox();
+ for(const id of ["rail-view","attention-alerts","attention-messages"]){const b=await page.locator("#"+id).boundingBox();if(b)assert.ok(undoBounds.x<b.x,"Undo is physically leftmost in RTL");}
+ await undoControl.hover();assert.equal(await tip.isVisible(),false);await tip.waitFor({state:"visible",timeout:3000});
+ assert.ok((await tip.innerText()).includes("ביטול פעולה אחרונה"));await page.keyboard.press("Escape");assert.equal(await tip.isVisible(),false);
  await page.locator("#rewind-quick").click();
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),0);
  assert.equal(await page.locator("#rewind-quick").getAttribute("data-direction"),"redo");
