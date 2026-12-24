@@ -618,3 +618,33 @@ html:has(#focus-review[open]){overflow:hidden}
  .palma-fluid-focus-actions button:focus-visible{outline-color:Highlight}
  .palma-fluid-focus-actions .quiet:hover,.palma-fluid-focus-actions .primary:hover{background:ButtonFace;color:ButtonText}
 }
+
+/* Shell UX: settings are preferences, not a permanent command. */
+.palma-workspace-preferences{display:grid;border-block-start:1px solid var(--hairline);padding-block-start:var(--palma-space-2);margin-block-start:var(--palma-space-3)}
+.palma-workspace-preferences button{text-align:start}
+#palma-desktop-tooltip{position:fixed;z-index:90;inline-size:max-content;max-inline-size:min(290px,calc(100vw - 16px));padding:8px 12px;border:1px solid var(--field);background:var(--elevated);color:var(--ink);border-radius:var(--palma-radius);font-size:13px;line-height:1.5;box-shadow:var(--shadow);overflow-wrap:anywhere}
+#palma-desktop-tooltip[hidden]{display:none!important}
+@media(max-width:700px){#palma-desktop-tooltip{display:none!important}}
+#settings-back{margin-block-end:var(--palma-space-2)}
+/* Fluid 03: retain the same opaque agenda surface from inline to expanded. */
+.palma-fluid-agenda-slot{min-inline-size:0}
+.palma-fluid-agenda-head{flex-wrap:wrap;gap:var(--palma-space-1)}
+.palma-fluid-agenda-head h2{flex:1;min-inline-size:90px}
+.palma-fluid-agenda-head .palma-fluid-agenda-expand{display:grid;place-items:center;min-inline-size:48px;padding:0;font-size:0;order:3}
+.palma-fluid-agenda-expand svg{inline-size:20px;block-size:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.palma-fluid-agenda-head .palma-fluid-agenda-close{order:3}
+.palma-fluid-agenda-dialog{padding:0;border:0;background:transparent;color:var(--ink);overflow:visible;max-inline-size:calc(100vw - 24px);inline-size:min(760px,calc(100vw - 24px));max-block-size:calc(100dvh - 32px)}
+.palma-fluid-agenda-dialog .palma-fluid-agenda.panel{margin:0;max-block-size:calc(100dvh - 32px);overflow:auto;border:1px solid var(--field);padding:var(--palma-panel-padding);border-radius:var(--palma-card-radius)}
+.palma-fluid-agenda-dialog::backdrop{background:rgba(0,0,0,.62)}
+.palma-fluid-agenda-dialog .palma-fluid-links{display:block}
+.palma-fluid-agenda-dialog .palma-fluid-agenda .row-item{min-block-size:72px}
+@media(max-width:700px){
+ .palma-fluid-agenda-dialog{margin:0;inset:12px;inline-size:calc(100% - 24px);max-inline-size:calc(100% - 24px);max-block-size:calc(100dvh - 24px)}
+ .palma-fluid-agenda-dialog .palma-fluid-agenda.panel{min-block-size:min(70dvh,650px);max-block-size:calc(100dvh - 24px)}
+ .palma-fluid-agenda-head button{font-size:12px}
+}
+@media(forced-colors:active){#palma-desktop-tooltip,.palma-fluid-agenda-dialog .palma-fluid-agenda.panel{background:Canvas;color:CanvasText;border-color:CanvasText}}
+/* Inverse primary belongs to the focal surface, not an accent-on-accent variant. */
+.palma-fluid-focus[data-state=pending] .palma-fluid-focus-actions button.primary:not(:disabled){background:var(--on-accent);color:var(--accent);border-color:var(--on-accent);box-shadow:none;opacity:1}
+.palma-fluid-focus[data-state=pending] .palma-fluid-focus-actions button.primary:not(:disabled):focus-visible{outline:2px solid var(--on-accent);outline-offset:3px}
+@media(forced-colors:active){.palma-fluid-focus[data-state=pending] .palma-fluid-focus-actions button.primary:not(:disabled){background:ButtonFace;color:ButtonText;border-color:ButtonText}}
