@@ -182,7 +182,8 @@ try{
  await poll(()=>spatial.locator("#content").evaluate(e=>!e.getAnimations({subtree:true}).length));
  const geometry=await spatial.locator("#content [data-continuity-key] button").first().evaluate(b=>{b.click();const a=document.querySelector(".palma-continuity-cue")?.getAnimations()[0];return a?.effect.getKeyframes().map(k=>({width:k.width,transform:k.transform,opacity:k.opacity}));});
  assert.ok(geometry?.length===3&&geometry.every(k=>k.transform===undefined));assert.notEqual(geometry[0].width,geometry[1].width);
- await spatial.setViewportSize({width:390,height:844});assert.equal(await spatial.locator(".palma-continuity-cue").count(),0);
+ await spatial.evaluate(()=>{window.__palmaTestResizeObserved=false;window.addEventListener("resize",()=>{window.__palmaTestResizeObserved=true;},{once:true});});
+ await spatial.setViewportSize({width:390,height:844});await poll(()=>spatial.evaluate(()=>window.__palmaTestResizeObserved===true));assert.equal(await spatial.locator(".palma-continuity-cue").count(),0,"continuity must cancel when resize event is delivered");
  assert.ok(await spatial.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  assert.deepEqual(spatialErrors,[]);await spatial.close();
 
