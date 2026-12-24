@@ -1,0 +1,23 @@
+# Fluid 5.1 — Continuity, first integration
+
+Baseline: main a0883a94d2ab5eb6db0c6b3e009ed40efaeff806 (#99). This slice implements the first approved Continuity journeys in the synthetic web demo; not native or connected production.
+
+## Shared recipe contract
+- Unfold (280ms): a geometry-only, noninteractive accent outline bridges a visible list row and the destination heading.
+- Bloom (280ms): the compact Magic Box source geometry connects to the existing Sheilta composer. The unsent question is transferred using the existing scoped handoff, never automatically submitted.
+- Settle (240ms): a return transition to the originating row when it still exists. Restore focus and the prior scroll position, clamped by the browser. No persistence of return points or old DOM.
+- Glide and Elastic retain their existing Flow and gesture contracts. These recipes use the existing ease-out curve and theme/semantic tokens; no change to the logo, palette, True Black canvas, or legal reading material.
+
+Commit destination state synchronously; render actual content immediately. A single decorative cue is built from four clipped numerical geometry values, contains no copied pixels, text, identifiers, or old elements, cannot receive pointer or keyboard input, and is aria-hidden. Destination remains stationary while subordinate route surfaces use the existing bounded route rhythm. This is a geometry continuity cue, not a snapshot-based shared-element transition or a complete morph of legal content.
+
+## Integration
+Matter list → matter → list, recent comparison → review → documents, confirmed comparison → review → documents, and compact Magic Box → expanded Sheilta. A single in-memory return anchor is tied to current workspace, source/destination route and entity; unrelated navigation discards it. Return focus uses the existing native button, without reselecting documents or authorizing an action.
+
+## Fallbacks
+- Missing/offscreen/clipped-to-zero/invalid geometry, unsupported or throwing WAAPI, forced colors or reduced motion: no cue; ordinary navigation and static destination.
+- Fast navigation, rerender, pointer interaction, wheel, viewport resize, background, protection, workspace change: cancel and remove the cue. Animation finish, cancel or a bounded timeout also removes it.
+- Missing return row: keep main focus, native scroll clamp; no attempt to restore a stale resource. No return anchor across workspace switch or protection. Backgrounding clears the return anchor.
+- Keyboard and touch use the existing controls; no gesture is required. No delayed content or focus, no ghost copies of sensitive UI.
+
+## Evidence and boundaries
+Unit tests for viewport geometry, immutable bounded recipes and invalid anchors; browser tests for immediate destination, empty inert cue, return focus, draft transfer and reduced motion. CI, rendered motion review, physical device measurements and cross-browser/AT acceptance remain separate gates. The remaining 5.1 journeys, 5.2 Craft, 5.3 Intelligence and 5.4 Release Candidate are not completed by this change.
