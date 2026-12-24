@@ -14,7 +14,7 @@ export function pullAction(stage){return stage===1?"refresh":stage===2?"home":st
 export function bindPullLadder({doc=document,canStart,home=()=>false,onPreview,onThreshold,onAction}){
  let g=null;const win=doc.defaultView,root=doc.documentElement;
  const ignore="button,a,input,textarea,select,label,[contenteditable],dialog,[role=dialog],#adaptive-dock,#mobile-nav,#desktop-nav,.workspace-name,.time-picker,[data-pull-ignore]";
- function reset(){if(!g)return;g=null;onPreview(null);}
+ function reset(action=null){if(!g)return;g=null;onPreview(null,{action:typeof action==="string"?action:null});}
  function start(e){
   reset();if(e.touches.length!==1||!canStart()||win.scrollY>1||e.target.closest?.(ignore))return;
   // Nested scrollable surfaces keep native scrolling.
@@ -31,7 +31,7 @@ export function bindPullLadder({doc=document,canStart,home=()=>false,onPreview,o
   if(next!==g.stage&&next>0)onThreshold(next);
   g.stage=next;onPreview({stage:next,distance:d,home:g.home});
  }
- function end(e){if(!g)return;const action=g.claimed&&canStart()&&e.touches.length===0?pullAction(g.home&&g.stage===2?1:g.stage):null;reset();if(action)onAction(action);}
+ function end(e){if(!g)return;const action=g.claimed&&canStart()&&e.touches.length===0?pullAction(g.home&&g.stage===2?1:g.stage):null;reset(action);if(action)onAction(action);}
  doc.addEventListener("touchstart",start,{passive:true});doc.addEventListener("touchmove",move,{passive:false});doc.addEventListener("touchend",end,{passive:true});doc.addEventListener("touchcancel",reset,{passive:true});doc.addEventListener("visibilitychange",reset);win.addEventListener("resize",reset);
  return ()=>{reset();doc.removeEventListener("touchstart",start);doc.removeEventListener("touchmove",move);doc.removeEventListener("touchend",end);doc.removeEventListener("touchcancel",reset);doc.removeEventListener("visibilitychange",reset);win.removeEventListener("resize",reset);};
 }
