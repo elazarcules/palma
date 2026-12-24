@@ -1,13 +1,49 @@
 import assert from "node:assert/strict";
+import {mkdir} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
 const browser=await chromium.launch({headless:true});
+async function poll(fn,ms=2000){const end=Date.now()+ms;do{if(await fn())return;await new Promise(r=>setTimeout(r,16));}while(Date.now()<end);assert.fail("Timed out waiting for visual state");}
 try{
  for(const [width,scheme] of [[320,"dark"],[390,"light"],[768,"dark"],[1440,"light"]]){
   const p=await browser.newPage({viewport:{width,height:900},colorScheme:scheme,reducedMotion:"reduce"});const errors=[];p.on("pageerror",e=>errors.push(e.message));
   await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();const nav=width<700?"#mobile-nav":"#desktop-nav";
   const go=async name=>{await p.locator(nav+' [data-page="'+name+'"]').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" overflow at "+width);};
-  await go("today");await go("inbox");await go("matters");await go("people");await go("tools");
+  await go("today");
+  const board=p.locator(".palma-fluid-today"),focus=board.locator(".palma-fluid-focus"),dial=board.locator(".palma-time-dial");
+  assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);
+  assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());
+  assert.equal(await p.locator(".palma-fluid-links .row-item").count(),2);
+  const fb=await focus.boundingBox(),db=await dial.boundingBox();
+  if(width>=1440){assert.ok(Math.abs(fb.y-db.y)<2,"wide focus and timer share a stable top edge");assert.ok(db.height<=fb.height,"timer remains compact rather than stretching to the task height");}
+  else assert.ok(fb.y+fb.height<=db.y+1,"narrow focus precedes timer");
+  assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).evaluate(e=>e.getBoundingClientRect().height>=48));
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.equal(await focus.evaluate(e=>e.getAnimations().length),0,"OS reduced motion leaves primary surface static");
+  const evidence=process.env.PALMA_FLUID_EVIDENCE;
+  if(evidence){await mkdir(evidence,{recursive:true});await p.screenshot({path:evidence+"/today-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});}
+  const toggle=focus.locator("#fluid-focus-toggle"),detail=focus.locator("#fluid-focus-context");
+  assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+  assert.ok(await detail.evaluate(e=>e.inert));assert.equal(await detail.getAttribute("aria-hidden"),"true");
+  assert.equal(await p.locator(".palma-fluid-agenda .row-item").count(),3);
+  const initialHeight=(await focus.boundingBox()).height;
+  await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await detail.evaluate(e=>e.inert),false);
+  assert.ok((await focus.boundingBox()).height>initialHeight+35,"same surface grows to show real context");
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  if(evidence)await p.screenshot({path:evidence+"/today-expanded-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
+  await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).focus();
+  await p.keyboard.press("Escape");assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+  assert.ok(await toggle.evaluate(e=>e===document.activeElement));assert.ok(await detail.evaluate(e=>e.inert));
+  assert.ok(Math.abs((await focus.boundingBox()).height-initialHeight)<2);
+  const expand=p.getByRole("button",{name:"הרחבת סדר היום",exact:true}),agenda=p.locator(".palma-fluid-agenda"),dialog=p.locator("#fluid-agenda-dialog");
+  const original=await agenda.elementHandle();await expand.click();assert.equal(await dialog.evaluate(e=>e.open),true);
+  assert.ok(await original.evaluate(e=>e.parentElement.id==="fluid-agenda-dialog"));assert.equal(await agenda.count(),1);
+  if(evidence)await p.screenshot({path:evidence+"/agenda-expanded-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
+  await p.keyboard.press("Escape");assert.equal(await dialog.evaluate(e=>e.open),false);assert.ok(await original.evaluate(e=>e.parentElement.classList.contains("palma-fluid-agenda-slot")));assert.ok(await expand.evaluate(e=>e===document.activeElement));
+  await toggle.click();await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).click();
+  assert.equal(await p.locator('main[data-page="matter"]').count(),1);assert.equal(await detail.count(),0);
+  await go("inbox");assert.equal(await p.locator(".palma-fluid-today").count(),0);
+  for(const route of ["matters","people","tools"]){await go(route);assert.ok(await p.locator(".palma-page-heading").isVisible());}
   const tiles=await p.locator(".palma-template-tile").evaluateAll(es=>es.map(e=>({tool:e.dataset.tool??"welcome",h:e.getBoundingClientRect().height,top:e.getBoundingClientRect().top,min:getComputedStyle(e).minBlockSize})));
   assert.equal(tiles.length,10);assert.ok(tiles.every(x=>x.h>=144&&parseFloat(x.min)>=144),`Tile geometry at ${width}: ${JSON.stringify(tiles)}`);for(const a of tiles)for(const b of tiles)if(Math.abs(a.top-b.top)<1)assert.ok(Math.abs(a.h-b.h)<1);
   await p.locator('[data-tool="finance"] button').click();
@@ -15,8 +51,54 @@ try{
   assert.deepEqual(labels.map(x=>x.role),["inflow","neutral","review","outflow"]);assert.ok(labels.every(x=>x.text&&x.icon));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await go("tools");await p.locator('[data-tool="time"] button').click();
   assert.deepEqual(await p.locator(".row-item .palma-semantic").evaluateAll(es=>es.map(e=>e.dataset.role)),["appointment","deadline","factual","authority"]);await p.locator(".palma-time-picker select").first().selectOption("binding_deadline");assert.equal(await p.locator(".time-purpose-marker .palma-semantic").getAttribute("data-role"),"deadline");
-  await go("tools");await p.locator('[data-tool="sheilta"] button').click();assert.ok(await p.locator(".sheilta .palma-page-heading").isVisible());
+  await go("tools");if(evidence)await p.screenshot({path:evidence+"/tools-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});await p.locator('[data-tool="sheilta"] button').click();assert.ok(await p.locator(".sheilta .palma-page-heading").isVisible());
   await p.locator("#attention-messages").click();assert.ok(await p.locator("#attention-dialog .palma-attention-read-state.palma-semantic").count()>0);await p.keyboard.press("Escape");
   await p.emulateMedia({forcedColors:"active"});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);await p.close();
  }
+ // Motion-enabled regression: one DOM surface, reversible local transition and no stale disclosure.
+ const p=await browser.newPage({viewport:{width:390,height:900},colorScheme:"light",reducedMotion:"no-preference"});
+ const errors=[];p.on("pageerror",e=>errors.push(e.message));await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();
+ const focus=p.locator(".palma-fluid-focus"),toggle=focus.locator("#fluid-focus-toggle"),detail=focus.locator("#fluid-focus-context");
+ const closed=(await focus.boundingBox()).height;
+ await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+ await poll(()=>detail.evaluate(e=>e.getAnimations().some(a=>a.playState==="running")));
+ await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"false");assert.ok(await detail.evaluate(e=>e.inert));
+ await poll(()=>detail.evaluate(e=>e.getAnimations().length===0));
+ assert.ok(Math.abs((await focus.boundingBox()).height-closed)<2);
+ await toggle.click();await p.emulateMedia({reducedMotion:"reduce"});
+ await poll(()=>detail.evaluate(e=>e.getAnimations().length===0));
+ assert.ok((await focus.boundingBox()).height>closed+35);assert.equal(await detail.evaluate(e=>e.inert),false);
+ await p.locator('#mobile-nav [data-page="inbox"]').click();assert.equal(await detail.count(),0);
+ assert.deepEqual(errors,[]);await p.close();
+ // Shared route score, physical drag and restoration; actual pointer events, no cloned views.
+ const journey=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"dark",reducedMotion:"no-preference"});
+ const journeyErrors=[];journey.on("pageerror",e=>journeyErrors.push(e.message));
+ await journey.goto("http://127.0.0.1:4173/");await journey.locator('html[data-boot="ready"]').waitFor();
+ const route=(id)=>journey.locator('#desktop-nav [data-page="'+id+'"]');
+ const motionState=()=>journey.locator("#content").evaluate(e=>e.getAnimations({subtree:true}).map(a=>({delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration})));
+ await route("matters").evaluate(e=>e.click());
+ assert.equal(await journey.locator("#main").getAttribute("data-page"),"matters");
+ await poll(async()=>{const a=await motionState();return a.some(x=>x.delay===24)&&a.some(x=>x.delay===0);});
+ assert.ok(await journey.locator("#desktop-nav .palma-glide-marker").evaluate(e=>e.getAnimations().length>0));
+ await route("today").evaluate(e=>e.click());assert.equal(await journey.locator("#main").getAttribute("data-page"),"today");
+ await poll(async()=>!(await motionState()).length);
+ const sheet=journey.locator(".palma-fluid-agenda"),sheetDialog=journey.locator("#fluid-agenda-dialog"),sheetIdentity=await sheet.elementHandle();
+ const expandHandle=journey.getByRole("button",{name:"הרחבת סדר היום",exact:true});await expandHandle.scrollIntoViewIfNeeded();
+ let b=await expandHandle.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
+ await journey.mouse.move(x,y);await journey.mouse.down();await journey.mouse.move(x,y-48,{steps:5});
+ assert.equal(await sheet.getAttribute("data-dragging"),"true");assert.equal(await sheet.getAttribute("data-detent"),"pending");
+ await journey.mouse.move(x,y-100,{steps:5});assert.equal(await sheet.getAttribute("data-detent"),"armed");
+ await journey.mouse.up();assert.equal(await sheetDialog.evaluate(e=>e.open),true);
+ await poll(()=>sheet.evaluate(e=>!e.getAnimations().length));assert.ok(await sheetIdentity.evaluate(e=>e.parentElement.id==="fluid-agenda-dialog"));
+ const grab=journey.getByRole("button",{name:"כיווץ סדר היום",exact:true});b=await grab.boundingBox();x=b.x+b.width/2;y=b.y+b.height/2;
+ await journey.mouse.move(x,y);await journey.mouse.down();await journey.mouse.move(x,y+40,{steps:4});assert.equal(await sheet.getAttribute("data-detent"),"pending");
+ await journey.mouse.move(x,y+6,{steps:3});await journey.mouse.up();assert.equal(await sheetDialog.evaluate(e=>e.open),true);
+ await poll(()=>sheet.evaluate(e=>!e.getAnimations().length));
+ b=await grab.boundingBox();x=b.x+b.width/2;y=b.y+b.height/2;
+ await journey.mouse.move(x,y);await journey.mouse.down();await journey.mouse.move(x,y+110,{steps:6});assert.equal(await sheet.getAttribute("data-detent"),"armed");
+ await journey.mouse.up();assert.equal(await sheetDialog.evaluate(e=>e.open),false);
+ assert.ok(await sheetIdentity.evaluate(e=>e.parentElement.classList.contains("palma-fluid-agenda-slot")));assert.equal(await sheet.count(),1);
+ await poll(()=>sheet.evaluate(e=>!e.getAnimations().length));
+ await journey.emulateMedia({reducedMotion:"reduce"});await route("inbox").evaluate(e=>e.click());assert.equal((await motionState()).length,0);
+ assert.deepEqual(journeyErrors,[]);await journey.close();
 }finally{await browser.close();}

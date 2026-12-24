@@ -67,3 +67,25 @@ test("contextual time: date validity, boundary overlap, buffers, unknown and sou
  assert.equal(assess({time:"23:45",duration:60}).canPreview,false);
  assert.equal(monthDays("2028-02-01").filter(Boolean).length,29);assert.equal(shiftMonth("2027-12-31",1),"2028-01-01");
 });
+
+test("Fluid route rhythm is bounded, directional and never delays content",async()=>{
+ const {routeMotionPlan}=await import("./flow.mjs");
+ assert.deepEqual(routeMotionPlan(0,1),[]);
+ const a=routeMotionPlan(12,1),b=routeMotionPlan(4,-1);
+ assert.equal(a.length,4);assert.deepEqual(a.map(x=>x.delay),[0,24,48,72]);
+ assert.ok(a.every(x=>x.duration+x.delay<=320));
+ assert.equal(a[0].x,-b[0].x);assert.equal(a[0].y,0);
+ assert.ok(a.every(x=>Object.isFrozen(x)));
+});
+test("Fluid drag remains continuous, directional, reversible and bounded",async()=>{
+ const {surfaceDrag}=await import("./flow.mjs");
+ assert.equal(surfaceDrag(0,0,false).axis,"pending");
+ assert.equal(surfaceDrag(20,8,false).axis,"cancel");
+ assert.equal(surfaceDrag(0,20,false).offset,0);
+ assert.ok(surfaceDrag(0,-50,false).offset<0);
+ assert.ok(surfaceDrag(0,80,true).offset>surfaceDrag(0,40,true).offset);
+ assert.equal(surfaceDrag(0,72,true).commit,true);
+ assert.equal(surfaceDrag(0,71,true).commit,false);
+ assert.equal(surfaceDrag(0,0,true).commit,false);
+ assert.ok(surfaceDrag(0,500,true).offset<=140);
+});

@@ -14,8 +14,8 @@ export function bindDockGrip(button,{isOpen,canStart,preview,settle,toggle}){
   if(!active||e.pointerId!==active.id)return;
   const a=active;active=null;
   swallow=a.axis!=="pending"||cancelled;
-  preview(null);
-  if(!cancelled&&a.axis==="vertical"&&canStart())settle(dockDetent(a.open,a.dy));
+  if(!cancelled&&a.axis==="vertical"&&canStart())settle(dockDetent(a.open,a.dy),{fromDrag:true});
+  else preview(null);
   if(button.hasPointerCapture?.(a.id))button.releasePointerCapture(a.id);
  }
  button.addEventListener("pointerdown",e=>{

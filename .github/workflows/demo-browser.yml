@@ -30,6 +30,7 @@ jobs:
       - name: Run browser smoke tests
         env:
           PALMA_PLAYWRIGHT_MODULE: /tmp/palma-browser/node_modules/playwright/index.mjs
+          PALMA_FLUID_EVIDENCE: /tmp/palma-fluid-review
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 --directory dist >/tmp/palma-http.log 2>&1 &
           pid=$!
@@ -38,7 +39,7 @@ jobs:
             curl --fail --silent http://127.0.0.1:4173/ >/dev/null && break
             sleep 1
           done
-          node --test packages/design-system/pull-ladder.test.mjs
+          node --test packages/design-system/pull-ladder.test.mjs packages/design-system/experience.test.mjs
           node apps/demo/browser.test.mjs
           node apps/demo/pull-ladder.browser.test.mjs
           node --test packages/design-system/attention.test.mjs
@@ -53,3 +54,11 @@ jobs:
           node apps/connected/capture.browser.test.mjs
           node --test packages/design-system/time-live.test.mjs
           node apps/connected/time-live.browser.test.mjs
+
+      - name: Upload synthetic Fluid visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: palma-fluid-review
+          path: /tmp/palma-fluid-review/*.png
+          if-no-files-found: warn

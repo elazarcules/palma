@@ -345,7 +345,7 @@ html:has(#focus-review[open]){overflow:hidden}
 
 /* CX-12 attention header: stable 48px targets, no duplicate bottom destination. */
 @media(max-width:700px){
- :root[data-protection=normal] #settings-toggle{display:none}
+
  .compact-header .header-actions{gap:0}
  .compact-header .palma-attention-control{flex:0 0 48px}
  .dock-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -360,7 +360,7 @@ html:has(#focus-review[open]){overflow:hidden}
 
 /* CX-13: no fixed bottom confirmation card for completed reversible actions.
    Only pending Grace (or failure feedback) uses recovery surface. */
-#rewind-quick[hidden],#refresh-current[hidden]{display:none!important}
+#rewind-quick[hidden]{display:none!important}
 #rewind-quick{flex:0 0 48px;width:48px;height:48px;min-height:48px;display:grid;place-items:center;padding:0;color:var(--accent)}
 #rewind-quick svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .palma-demo-note{border-bottom:0;padding:0;margin-block-end:6px;gap:4px;font-size:12px;line-height:1.4;min-height:20px}
@@ -369,7 +369,7 @@ html:has(#focus-review[open]){overflow:hidden}
 .palma-shelf-heading h2{margin:0}
 .palma-shelf-heading button{font-size:12px;padding-inline:5px;min-height:48px}
 @media(max-width:700px){
- #refresh-current{display:none}
+
  .palma-demo-note{min-height:20px;margin-block-end:6px}
  .workspace-layout{padding-block-start:8px}
 }
@@ -516,3 +516,206 @@ html:has(#focus-review[open]){overflow:hidden}
 
 /* Keep the shared minimum authoritative after local card layout overrides. */
 .palma-tool-card.row-item.palma-template-tile{min-block-size:var(--palma-tile-min);align-self:stretch;}
+
+/* Fluid product 01 — real synthetic routes, not a second lab.
+   Keep approved tokens, opaque surfaces, navigation and domain semantics. */
+:root[data-protection=normal] main[data-page=today] #content{container:palma-work/inline-size}
+:root[data-protection=normal] #content .palma-page-heading{display:grid;align-content:center;gap:var(--palma-space-2);margin-block-end:var(--palma-space-6)}
+:root[data-protection=normal] #content .palma-page-heading h1{font-size:clamp(1.625rem,2.4vw,2.25rem);font-weight:650;line-height:1.22;letter-spacing:-.025em;overflow-wrap:anywhere}
+:root[data-protection=normal] #content .palma-page-heading p{margin:0;font-size:14px;line-height:1.5}
+:root[data-protection=normal] #content .section-title{margin-block:var(--palma-space-6) var(--palma-space-2);align-items:center}
+:root[data-protection=normal] #content .section-title h2{font-size:1.125rem;font-weight:650;line-height:1.4}
+:root[data-protection=normal] #content :is(.panel,.pf-card,.pt-card,.matter-context){box-shadow:none}
+:root[data-protection=normal] #content .row-main h3{font-weight:600;line-height:1.4;margin-block-end:var(--palma-space-1)}
+:root[data-protection=normal] #content .row-main{overflow-wrap:anywhere}
+.palma-fluid-today{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-3);align-items:stretch}
+.palma-fluid-focus.panel{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;justify-items:start;gap:var(--palma-space-3);padding:var(--palma-space-6);background:var(--soft);border:1px solid var(--hairline);border-radius:var(--palma-card-radius);min-inline-size:0;box-shadow:none}
+.palma-fluid-kicker{display:flex;align-items:center;gap:var(--palma-space-2);color:var(--accent);font-size:13px;font-weight:650}
+.palma-fluid-kicker svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.palma-fluid-focus h2{font-size:clamp(1.375rem,2.4vw,1.875rem);line-height:1.32;font-weight:650;overflow-wrap:anywhere;margin:0}
+.palma-fluid-focus p{margin:0;font-variant-numeric:tabular-nums}
+.palma-fluid-focus button{min-block-size:var(--palma-target);margin-block-start:var(--palma-space-1);max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.palma-fluid-focus[data-state=empty]{background:var(--paper)}
+.palma-fluid-today>.palma-time-dial-compact{margin:0;align-content:center;min-inline-size:0}
+.today-queue{margin-block-start:0}
+.palma-fluid-links{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-2);border-block-start:1px solid var(--hairline);padding-block-start:var(--palma-space-3)}
+.today-queue .palma-fluid-links>.row-item{min-inline-size:0;border:1px solid var(--hairline);border-radius:var(--palma-radius);padding:var(--palma-space-3);background:var(--quiet)}
+.palma-fluid-links>.row-item:last-child{border-block-end:1px solid var(--hairline)}
+.palma-fluid-links .row-main{min-inline-size:min(100%,100px)}
+.palma-fluid-links .row-main p{font-variant-numeric:tabular-nums}
+@container palma-work (min-width:760px){
+ .palma-fluid-today{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:var(--palma-space-4)}
+ .palma-fluid-focus.panel{min-block-size:200px}
+ .palma-fluid-today>.palma-time-dial-compact{padding:var(--palma-space-4)}
+ .palma-fluid-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ :root[data-protection=normal] #content .palma-page-heading{margin-block-end:var(--palma-space-4)}
+ .palma-fluid-focus.panel{padding:var(--palma-space-4)}
+ .palma-fluid-focus button{justify-self:stretch}
+}
+@media(forced-colors:active){
+ .palma-fluid-focus.panel,.palma-fluid-links>.row-item{background:Canvas;color:CanvasText;border-color:CanvasText}
+ .palma-fluid-kicker{color:CanvasText}
+}
+
+/* FL-P3b: the focal surface changes geometry in place; the work queue is a
+   continuous, opaque sheet. Only approved palette, timing and spacing tokens. */
+:root[data-protection=normal] main[data-page=today] #content>.palma-page-heading{min-block-size:0;margin-block-end:var(--palma-space-4);gap:var(--palma-space-1)}
+:root[data-protection=normal] main[data-page=today] #content>.palma-page-heading h1{font-size:clamp(1.5rem,2.4vw,2.125rem)}
+.palma-fluid-today{align-items:start}
+.palma-fluid-focus.panel{gap:var(--palma-space-2);justify-items:stretch}
+.palma-fluid-focus[data-state=pending]{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.palma-fluid-focus[data-state=pending] .palma-fluid-kicker{color:inherit;font-weight:600}
+.palma-fluid-focus .palma-fluid-count{color:inherit;font-size:13px}
+.palma-fluid-focus h2{font-weight:650;max-inline-size:30ch}
+.palma-fluid-focus-actions{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:stretch;gap:var(--palma-space-2);margin-block-start:var(--palma-space-2)}
+.palma-fluid-focus-actions button{margin:0;inline-size:100%;min-inline-size:0;min-block-size:var(--palma-target);padding-inline:var(--palma-space-2);font-size:14px}
+.palma-fluid-focus-actions .primary{background:var(--on-accent);color:var(--accent);border:1px solid var(--on-accent)}
+.palma-fluid-focus-actions .primary:hover,.palma-fluid-focus-actions .primary:active:not(:disabled){background:var(--on-accent);color:var(--accent)}
+.palma-fluid-focus-actions .quiet{display:flex;align-items:center;justify-content:center;gap:var(--palma-space-1);color:inherit;border:1px solid currentColor;background:transparent;line-height:1.3}
+.palma-fluid-focus-actions .quiet:hover{background:transparent}
+.palma-fluid-focus-actions button:focus-visible{outline-color:var(--on-accent)}
+.palma-fluid-focus-actions .quiet svg{inline-size:16px;block-size:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--palma-control-motion) var(--palma-motion-ease)}
+.palma-fluid-focus[data-expanded=true] .palma-fluid-focus-actions .quiet svg{transform:rotate(180deg)}
+.palma-fluid-context{display:grid;grid-template-rows:0fr;min-inline-size:0;visibility:hidden;transition:grid-template-rows var(--palma-panel) var(--palma-motion-ease),visibility 0s linear var(--palma-panel)}
+.palma-fluid-focus[data-expanded=true] .palma-fluid-context{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows var(--palma-panel) var(--palma-motion-ease),visibility 0s}
+.palma-fluid-context-clip{min-block-size:0;min-inline-size:0;overflow:hidden}
+.palma-fluid-context-inner{display:grid;gap:var(--palma-space-1);justify-items:start;background:var(--paper);color:var(--ink);border:1px solid var(--hairline);border-radius:var(--palma-radius);padding:var(--palma-space-3);margin-block-start:var(--palma-space-1)}
+.palma-fluid-context-label{font-size:12px;color:var(--muted)}
+.palma-fluid-context-inner h3{font-size:16px;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.palma-fluid-context-inner p{font-size:13px;color:var(--muted);margin:0}
+.palma-fluid-context-inner button{justify-self:start}
+.palma-fluid-today>.palma-time-dial-compact{align-self:start;align-content:start}
+.palma-fluid-agenda.panel{margin-block-start:var(--palma-space-3);padding:var(--palma-space-3) var(--palma-panel-padding);display:block}
+.palma-fluid-agenda-head{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);min-block-size:var(--palma-target);border-block-end:1px solid var(--hairline)}
+.palma-fluid-agenda-head h2{margin:0;font-size:1.125rem;font-weight:650}
+.palma-fluid-agenda-head button{font-size:13px;flex:none;padding-inline:var(--palma-space-2)}
+.today-queue.palma-fluid-agenda .row-item:not(.palma-tool-card){display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:var(--palma-space-2);padding:var(--palma-space-2) 0;min-block-size:var(--palma-row-min);border-radius:0;background:transparent;border:0;border-block-end:1px solid var(--hairline)}
+.today-queue.palma-fluid-agenda .row-item .row-main{min-inline-size:0}
+.today-queue.palma-fluid-agenda .row-item h3{font-size:15px;margin:0;line-height:1.35}
+.today-queue.palma-fluid-agenda .row-item p{font-size:12px;line-height:1.45;margin-block-start:var(--palma-space-1)}
+.today-queue.palma-fluid-agenda .row-item button{min-inline-size:48px;min-block-size:48px;font-size:13px;padding-inline:var(--palma-space-2);white-space:normal;max-inline-size:96px}
+.palma-fluid-row-mark{display:grid;place-items:center;inline-size:36px;block-size:36px;border-radius:var(--palma-radius);color:var(--palma-role-neutral);background:var(--quiet)}
+.palma-fluid-row-mark svg{inline-size:20px;block-size:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.palma-fluid-row-mark[data-role=review]{color:var(--palma-role-review);background:color-mix(in srgb,var(--palma-role-review) 12%,var(--paper))}
+.palma-fluid-row-mark[data-role=info]{color:var(--palma-role-info);background:color-mix(in srgb,var(--palma-role-info) 12%,var(--paper))}
+.palma-fluid-agenda .palma-fluid-links{display:block;padding:0;border:0}
+.today-queue.palma-fluid-agenda .palma-fluid-links>.row-item:last-child{border-block-end:0}
+@container palma-work (min-width:760px){
+ .palma-fluid-focus.panel{min-block-size:0}
+ .palma-fluid-agenda.panel{margin-block-start:var(--palma-space-4)}
+ .palma-fluid-agenda .palma-fluid-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--palma-space-4)}
+ .today-queue.palma-fluid-agenda .palma-fluid-links>.row-item{border-block-end:0}
+}
+@media(max-width:700px){
+ .palma-fluid-focus-actions button{font-size:13px}
+ .palma-fluid-agenda.panel{padding:var(--palma-space-2) var(--palma-panel-padding-small)}
+}
+@media(forced-colors:active){
+ .palma-fluid-focus[data-state=pending],.palma-fluid-context-inner,.palma-fluid-row-mark[data-role]{background:Canvas;color:CanvasText;border:1px solid CanvasText}
+ .palma-fluid-focus-actions :is(.primary,.quiet){background:ButtonFace;color:ButtonText;border-color:ButtonText}
+ .palma-fluid-focus-actions button:focus-visible{outline-color:Highlight}
+ .palma-fluid-focus-actions .quiet:hover,.palma-fluid-focus-actions .primary:hover{background:ButtonFace;color:ButtonText}
+}
+
+/* Shell UX: settings are preferences, not a permanent command. */
+.palma-workspace-preferences{display:grid;border-block-start:1px solid var(--hairline);padding-block-start:var(--palma-space-2);margin-block-start:var(--palma-space-3)}
+.palma-workspace-preferences button{text-align:start}
+#palma-desktop-tooltip{position:fixed;z-index:90;inline-size:max-content;max-inline-size:min(290px,calc(100vw - 16px));padding:8px 12px;border:1px solid var(--field);background:var(--elevated);color:var(--ink);border-radius:var(--palma-radius);font-size:13px;line-height:1.5;box-shadow:var(--shadow);overflow-wrap:anywhere}
+#palma-desktop-tooltip[hidden]{display:none!important}
+@media(max-width:700px){#palma-desktop-tooltip{display:none!important}}
+#settings-back{margin-block-end:var(--palma-space-2)}
+/* Fluid 03: retain the same opaque agenda surface from inline to expanded. */
+.palma-fluid-agenda-slot{min-inline-size:0}
+.palma-fluid-agenda-head{flex-wrap:wrap;gap:var(--palma-space-1)}
+.palma-fluid-agenda-head h2{flex:1;min-inline-size:90px}
+.palma-fluid-agenda-head .palma-fluid-agenda-expand{display:grid;place-items:center;min-inline-size:48px;padding:0;font-size:0;order:3}
+.palma-fluid-agenda-expand svg{inline-size:20px;block-size:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.palma-fluid-agenda-head .palma-fluid-agenda-close{order:3}
+.palma-fluid-agenda-dialog{padding:0;border:0;background:transparent;color:var(--ink);overflow:visible;max-inline-size:calc(100vw - 24px);inline-size:min(760px,calc(100vw - 24px));max-block-size:calc(100dvh - 32px)}
+.palma-fluid-agenda-dialog .palma-fluid-agenda.panel{margin:0;max-block-size:calc(100dvh - 32px);overflow:auto;border:1px solid var(--field);padding:var(--palma-panel-padding);border-radius:var(--palma-card-radius)}
+.palma-fluid-agenda-dialog::backdrop{background:rgba(0,0,0,.62)}
+.palma-fluid-agenda-dialog .palma-fluid-links{display:block}
+.palma-fluid-agenda-dialog .palma-fluid-agenda .row-item{min-block-size:72px}
+@media(max-width:700px){
+ .palma-fluid-agenda-dialog{margin:0;inset:12px;inline-size:calc(100% - 24px);max-inline-size:calc(100% - 24px);max-block-size:calc(100dvh - 24px)}
+ .palma-fluid-agenda-dialog .palma-fluid-agenda.panel{min-block-size:min(70dvh,650px);max-block-size:calc(100dvh - 24px)}
+ .palma-fluid-agenda-head button{font-size:12px}
+}
+@media(forced-colors:active){#palma-desktop-tooltip,.palma-fluid-agenda-dialog .palma-fluid-agenda.panel{background:Canvas;color:CanvasText;border-color:CanvasText}}
+/* Inverse primary belongs to the focal surface, not an accent-on-accent variant. */
+.palma-fluid-focus[data-state=pending] .palma-fluid-focus-actions button.primary:not(:disabled){background:var(--on-accent);color:var(--accent);border-color:var(--on-accent);box-shadow:none;opacity:1}
+.palma-fluid-focus[data-state=pending] .palma-fluid-focus-actions button.primary:not(:disabled):focus-visible{outline:2px solid var(--on-accent);outline-offset:3px}
+@media(forced-colors:active){.palma-fluid-focus[data-state=pending] .palma-fluid-focus-actions button.primary:not(:disabled){background:ButtonFace;color:ButtonText;border-color:ButtonText}}
+
+/* FL-PULL — in-flow negative space, never an overlay on work content.
+   During drag, physical travel changes block size directly. Settle only after release. */
+.palma-pull-pocket[hidden]{display:none!important}
+.palma-pull-pocket{display:none}
+@media(max-width:700px){
+ html[data-pulling=true],html[data-pulling=true] body{overflow-anchor:none}
+ .palma-pull-pocket:not([hidden]){
+  display:grid;place-items:center;block-size:var(--pull-space,0px);min-block-size:0;overflow:clip;
+  color:var(--muted);background:var(--canvas);pointer-events:none;contain:layout paint;
+ }
+ .palma-pull-inner{display:flex;align-items:center;justify-content:center;gap:10px;min-inline-size:0;max-inline-size:100%;padding-inline:12px;direction:rtl}
+ .palma-pull-copy{display:grid;gap:1px;min-inline-size:0}
+ .palma-pull-copy strong{font-size:13px;line-height:1.3;font-weight:650;color:var(--ink);white-space:nowrap}
+ .palma-pull-hint{font-size:10px;line-height:1.35;max-inline-size:190px;white-space:normal}
+ .palma-pull-hint:empty{display:none}
+ .palma-pull-pocket .palma-pull-symbol{inline-size:30px;block-size:30px;flex:none}
+ .palma-pull-pocket .palma-pull-track{opacity:.38}
+ .palma-pull-pocket .palma-pull-icon{stroke:var(--accent)}
+ .palma-pull-detents{display:flex;direction:ltr;gap:4px;align-items:center}
+ .palma-pull-detents i{inline-size:4px;block-size:4px;border-radius:50%;background:var(--field)}
+ .palma-pull-pocket[data-stage="1"] .palma-pull-detents i:nth-child(1),
+ .palma-pull-pocket[data-stage="2"] .palma-pull-detents i:nth-child(-n+2),
+ .palma-pull-pocket[data-stage="3"] .palma-pull-detents i{background:var(--accent)}
+ .palma-pull-pocket:is([data-phase="complete"],[data-phase="retained"],[data-phase="settling"]){transition:block-size var(--palma-context-motion) var(--palma-motion-ease)}
+ .palma-pull-pocket[data-phase="complete"] .palma-pull-icon,
+ .palma-pull-pocket[data-phase="complete"] .palma-pull-progress{stroke:var(--palma-role-success)}
+ .palma-pull-pocket[data-phase="complete"] .palma-pull-copy strong{color:var(--palma-role-success)}
+ .palma-pull-pocket[data-phase="retained"] .palma-pull-icon{stroke:var(--muted)}
+ .palma-pull-pocket:is([data-phase="complete"],[data-phase="retained"]) .palma-pull-detents{display:none}
+ .palma-pull-pocket[data-phase="settling"] .palma-pull-inner{opacity:0;transition:opacity var(--palma-feedback)}
+}
+@media(prefers-reduced-motion:reduce){.palma-pull-pocket,.palma-pull-pocket .palma-pull-inner{transition:none!important}}
+:root[data-motion=reduce] .palma-pull-pocket,:root[data-motion=reduce] .palma-pull-pocket .palma-pull-inner{transition:none!important}
+@media(forced-colors:active){.palma-pull-pocket .palma-pull-progress,.palma-pull-pocket .palma-pull-icon{stroke:CanvasText}.palma-pull-pocket .palma-pull-detents i{background:CanvasText}}
+
+/* FL-06 — a real touch target, not a decorative drag-only affordance. */
+.palma-fluid-agenda-expand,.palma-fluid-agenda-grab{touch-action:none;user-select:none}
+.palma-fluid-agenda-grab{display:grid;place-items:center;inline-size:100%;min-block-size:48px;padding:0;background:transparent;border:0}
+.palma-fluid-agenda-grab[hidden]{display:none!important}
+.palma-fluid-agenda-grab span{display:block;inline-size:40px;block-size:4px;border-radius:99px;background:var(--field)}
+.palma-fluid-agenda[data-detent=armed] .palma-fluid-agenda-grab span{background:var(--accent)}
+.palma-fluid-agenda[data-dragging=true]{touch-action:none;will-change:transform;cursor:grabbing}
+.palma-fluid-agenda-dialog .palma-fluid-agenda-head{padding-block-end:var(--palma-space-2)}
+@media(min-width:701px){.palma-fluid-agenda-grab{cursor:grab}}
+/* Optical depth: richer controls and context chrome, legal content stays solid. */
+:root[data-protection=normal]:not([data-optical=baseline]) .palma-fluid-focus[data-state=pending]{
+ background:linear-gradient(155deg,var(--opt-accent-top),var(--opt-accent-bottom));
+ box-shadow:inset 0 1px 0 var(--opt-float-rim),inset 0 -1px 0 var(--opt-shadow-edge);
+}
+:root[data-protection=normal]:not([data-optical=baseline]) #content .palma-fluid-agenda.panel{
+ border-color:var(--hairline);box-shadow:inset 0 1px 0 var(--opt-rim),var(--shadow);
+}
+:root[data-protection=normal]:not([data-optical=baseline]) .palma-fluid-agenda-dialog .palma-fluid-agenda.panel{
+ border-color:var(--opt-functional-border);box-shadow:inset 0 1px 0 var(--opt-rim),0 16px 48px #00000025;
+}
+:root[data-protection=normal]:not([data-optical=baseline]) #dock-surface{
+ background:linear-gradient(180deg,var(--opt-float-top),var(--opt-float-bottom));
+ border-block-start-color:var(--opt-functional-border);
+}
+:root[data-protection=normal]:not([data-optical=baseline]) .desktop-command-field{
+ box-shadow:inset 0 1px 0 var(--opt-rim),inset 0 -1px 0 var(--opt-shadow-edge);
+}
+:root[data-protection=normal]:not([data-optical=baseline]) .palma-fluid-focus-actions button.primary:not(:disabled){
+ background:var(--on-accent);color:var(--accent);box-shadow:inset 0 1px 0 var(--opt-rim),0 2px 6px #00000018;
+}
+@media(forced-colors:active){
+ :root[data-protection=normal]:not([data-optical=baseline]) :is(.palma-fluid-focus[data-state=pending],#dock-surface,.desktop-command-field){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+ :root[data-protection=normal]:not([data-optical=baseline]) .palma-fluid-focus-actions button.primary:not(:disabled){background:ButtonFace;color:ButtonText;box-shadow:none}
+ .palma-fluid-agenda-grab span{background:CanvasText}
+}
