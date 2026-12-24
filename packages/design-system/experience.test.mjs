@@ -113,3 +113,14 @@ test("Motion is optional: unsupported, throwing, protected, hidden and invalid g
  node.isConnected=true;assert.ok(animateVisual(node,[{},{}],{duration:180}));assert.equal(count,1);
  delete node.animate;assert.equal(animateVisual(node,[{},{}],{}),null);
 });
+
+test("Continuity geometry clips to the visible viewport and rejects invalid anchors",async()=>{
+ const {visibleGeometry,CONTINUITY_RECIPES}=await import("./flow.mjs");
+ assert.deepEqual(visibleGeometry({x:-20,y:30,width:100,height:90},80,100),{x:0,y:30,width:80,height:70});
+ assert.equal(visibleGeometry({x:100,y:0,width:10,height:20},80,100),null);
+ assert.equal(visibleGeometry({x:0,y:0,width:0,height:20},80,100),null);
+ assert.equal(visibleGeometry({x:NaN,y:0,width:100,height:20},80,100),null);
+ assert.equal(visibleGeometry(null,80,100),null);
+ assert.equal(visibleGeometry({x:0,y:0,width:100,height:20},0,100),null);
+ assert.ok(Object.values(CONTINUITY_RECIPES).every(x=>Object.isFrozen(x)&&x.duration<=280));
+});
