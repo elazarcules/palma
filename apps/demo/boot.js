@@ -1,30 +1,32 @@
-// Palma Growth — articulated centerline geometry; no dash reveal or alpha morph.
+// Palma Growth 2.1 — articulated growth, tension, snap and damped recovery.
+// p is a choreography coordinate, NOT measured loading progress.
 function palmaGrowthPose(progress){
  const p=Math.max(0,Math.min(1,Number.isFinite(progress)?progress:0));
- const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
- const out=x=>1-(1-clamp(x))**3, f=x=>String(+x.toFixed(5));
+ const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+ const f=x=>String(+x.toFixed(5)),xy=(a,b)=>f(a)+' '+f(b);
  const canonical=['M16 28V4','M16 15C11 13 7.8 16.5 6 20.5','M16 15C21 13 24.2 16.5 26 20.5','M16 12C12 7 7 7 3.5 10','M16 12C20 7 25 7 28.5 10'];
  if(p===1)return canonical.map(d=>({d,width:3.6}));
- const length=24*out(p/.72), top=28-length;
- // Small elastic bend; root remains fixed. Exact quadratic spine represented by cubics.
- const bend=1.15*Math.sin(2*Math.PI*p)*Math.sin(Math.PI*p);
- const x=y=>16+bend*((28-y)/24)**2;
- const dx=y=>-2*bend*(28-y)/(24*24);
- const xy=(a,b)=>f(a)+' '+f(b);
- const section=(a,b)=>{const h=b-a;return 'C'+xy(x(a)+dx(a)*h/3,a+h/3)+' '+xy(x(b)-dx(b)*h/3,b-h/3)+' '+xy(x(b),b);};
- const stops=[15,12].filter(y=>y>top);stops.push(top);
- let d='M16 28',last=28;for(const y of stops){d+=section(last,y);last=y;}
- const paths=[{d,width:3.6*smooth(p/.12)}];
- const branch=(y,side,v,start)=>{
-  const anchorY=Math.max(y,top),ax=x(anchorY);
-  const a=length>=28-y?smooth((p-start)/(1-start)):0;
-  // Emerging fronds curl upwards, then relax outwards in a shared arc.
-  const angle=side*(-1)*(1-a)*(y===15?1.28:0.97),c=Math.cos(angle),s=Math.sin(angle);
-  const coords=v.map(([vx,vy])=>xy(ax+a*(side*vx*c-vy*s),anchorY+a*(side*vx*s+vy*c)));
-  return {d:'M'+xy(ax,anchorY)+'C'+coords.join(' '),width:3.6*smooth(a/.32)};
- };
- paths.push(branch(15,-1,[[5,-2],[8.2,1.5],[10,5.5]],.29),branch(15,1,[[5,-2],[8.2,1.5],[10,5.5]],.29));
- paths.push(branch(12,-1,[[4,-5],[9,-5],[12.5,-2]],.43),branch(12,1,[[4,-5],[9,-5],[12.5,-2]],.43));
+ // [phase, axial length, crown spread, elastic bend, residual tip curl]
+ const keys=[[0,0,.72,0,0],[.10,.12,.72,0,0],[.26,.58,.76,.7,0],[.43,.92,.90,-.55,0],[.60,1.12,1.04,.4,0],[.74,1.27,.82,-.18,0],[.82,1.27,.82,0,0],[.88,.92,1.13,.72,.19],[.93,1.045,.95,-.38,-.10],[.97,.99,1.02,.12,.035],[1,1,1,0,0]];
+ let i=1;while(i<keys.length-1&&p>keys[i][0])i++;
+ const a=keys[i-1],b=keys[i],u=clamp((p-a[0])/(b[0]-a[0]));
+ // Rapid contraction through the middle of the snap; soft holds and diminishing rebounds.
+ const e=smooth(u),[stretch,spread,bend,curl]=a.slice(1).map((v,j)=>v+(b[j+1]-v)*e);
+ const Y=y=>28+(y-28)*stretch,X=y=>16+bend*((28-y)/24)**2;
+ const derivative=y=>-2*bend*(28-y)/576;
+ const section=(a,b)=>{const h=b-a;return 'C'+xy(X(a)+derivative(a)*h/3,Y(a+h/3))+' '+xy(X(b)-derivative(b)*h/3,Y(b-h/3))+' '+xy(X(b),Y(b));};
+ const trunk='M16 28'+section(28,15)+section(15,12)+section(12,4);
+ const w=3.6/Math.sqrt(Math.max(.78,stretch));
+ const paths=[{d:trunk,width:w*smooth(p/.10)}];
+ function branch(y,side,points,start,end){
+  const g=smooth((p-start)/(end-start)),ax=X(y),ay=Y(y);
+  // Tips unfold from their moving joint; mirrored curl, not rotation of the complete logo.
+  const theta=side*(-(1-g)*(y===15?1.13:.85)+curl*(y===15?1:.75)),c=Math.cos(theta),s=Math.sin(theta);
+  const coords=points.map(([vx,vy])=>{const x=side*vx*spread,y=vy*(1+.55*(stretch-1));return xy(ax+g*(x*c-y*s),ay+g*(x*s+y*c));});
+  return {d:'M'+xy(ax,ay)+'C'+coords.join(' '),width:w*smooth(g/.30)};
+ }
+ paths.push(branch(15,-1,[[5,-2],[8.2,1.5],[10,5.5]],.24,.68),branch(15,1,[[5,-2],[8.2,1.5],[10,5.5]],.24,.68));
+ paths.push(branch(12,-1,[[4,-5],[9,-5],[12.5,-2]],.36,.75),branch(12,1,[[4,-5],[9,-5],[12.5,-2]],.36,.75));
  return paths;
 }
 // Classic external bootstrap: works even if the module graph fails to load.
@@ -83,7 +85,7 @@ function palmaGrowthPose(progress){
   if(ready)return;
   ready=true;clearTimeout(timer);clearTimeout(slowTimer);releaseGrowthListeners();
   var show=!failed&&performance.now()-start>=120&&!document.hidden&&!reduced()&&
-    mark&&stack&&progress>0&&progress<1&&panel.dataset.growthStage!=="static";
+    mark&&stack&&progress>=.74&&progress<1&&panel.dataset.growthStage!=="static";
   panel.hidden=true;
   if(!show)return;
   try{
@@ -99,13 +101,13 @@ function palmaGrowthPose(progress){
     window.removeEventListener("pointerdown",cleanup,true);window.removeEventListener("keydown",cleanup,true);
     document.removeEventListener("visibilitychange",cleanup);mq.removeEventListener("change",cleanup);
    }
-   cleanupTimer=setTimeout(cleanup,240);
+   cleanupTimer=setTimeout(cleanup,280);
    window.addEventListener("pointerdown",cleanup,true);window.addEventListener("keydown",cleanup,true);
    document.addEventListener("visibilitychange",cleanup,{once:true});mq.addEventListener("change",cleanup,{once:true});
    function complete(now){
     if(ended)return;if(document.hidden||reduced()){cleanup();return;}
-    var t=Math.min(1,Math.max(0,(now-finishStart)/200));
-    paint(clone,from+(1-from)*t*t*(3-2*t));
+    var t=Math.min(1,Math.max(0,(now-finishStart)/240));
+    paint(clone,from+(1-from)*t);
     if(t<1)frame=requestAnimationFrame(complete);
     else frame=requestAnimationFrame(cleanup);
    }
