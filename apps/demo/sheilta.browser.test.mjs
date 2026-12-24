@@ -6,7 +6,7 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await page.goto("http://127.0.0.1:4173/");await page.locator('html[data-boot="ready"]').waitFor();
  const nav=viewport.width<760?"#mobile-nav":"#desktop-nav";
  await page.locator(nav+' [data-page="tools"]').click();
- await page.locator(".row-item").filter({hasText:"שאילתא · תצוגת דוגמה"}).getByRole("button",{name:"פתיחה"}).click();
+ await page.locator('[data-tool="sheilta"] button').click();
  const r=page.locator(".sheilta");await r.getByRole("heading",{name:"שאילתא",exact:true}).waitFor();
  // A compact Magic Box draft becomes a full Sheilta question, but only explicit send adds history.
  await page.locator("#omni-toggle").click();await page.locator("#query").fill("משימות פתוחות");
@@ -23,7 +23,7 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  assert.equal(await r.locator(".palma-chat-question").count(),1);
 
  // Chat → explicit structured draft; no auto-open, no duplicate question or transfer.
- await r.getByRole("button",{name:"הכן טיוטת חשבונית",exact:true}).click();
+ await question.fill("הכן טיוטת חשבונית");
  await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
  const action=r.locator(".palma-action-dialog"),proposal=r.locator(".palma-chat-proposal").first();
  assert.equal(await action.evaluate(e=>e.open),false);assert.equal(await r.locator(".palma-chat-question").count(),2);
@@ -35,7 +35,7 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await proposal.getByRole("button",{name:"פתיחת טופס דמה"}).click();assert.equal(await amount.inputValue(),"81.23");
  await action.getByRole("button",{name:"סקירת טיוטה"}).click();assert.equal(await action.locator(".pf-draft-amount").textContent(),"81.23 ₪");
  await page.keyboard.press("Escape");assert.equal(await action.evaluate(e=>e.open),false);
- await r.getByRole("button",{name:"הכן טיוטת חשבונית",exact:true}).click();await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
+ await question.fill("הכן טיוטת חשבונית");await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
  await r.locator(".palma-chat-proposal").last().getByRole("button",{name:"פתיחת טופס דמה"}).click();assert.equal(await amount.inputValue(),"");
  await action.getByRole("button",{name:"סגירת המחשה"}).click();
  assert.equal(await r.locator(".sheilta-body > textarea").count(),0);
@@ -47,7 +47,7 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await r.getByRole("button",{name:"דחיית שינוי"}).click();
  await r.getByRole("button",{name:"עבודה חדשה"}).click();assert.ok(await r.getByRole("heading",{name:"עבודות אחרונות"}).isVisible());
  await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=firm]").click();
- await page.locator(nav+' [data-page="tools"]').click();await page.locator(".row-item").filter({hasText:"שאילתא · תצוגת דוגמה"}).getByRole("button",{name:"פתיחה"}).click();
+ await page.locator(nav+' [data-page="tools"]').click();await page.locator('[data-tool="sheilta"] button').click();
  assert.equal(await r.getByRole("heading",{name:"עבודות אחרונות"}).count(),0);
  assert.equal(await r.getByText("עריכה ידנית לבדיקה",{exact:true}).count(),0);assert.equal(await r.locator(".palma-chat-question").count(),0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);await page.close();

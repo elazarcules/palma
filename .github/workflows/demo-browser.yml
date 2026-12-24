@@ -51,6 +51,7 @@ jobs:
           node apps/demo/experience-44.browser.test.mjs
           node apps/demo/geometry-system.browser.test.mjs
           node apps/demo/focus-lab.browser.test.mjs
+          node apps/demo/shell-stability.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
           node apps/connected/capture.browser.test.mjs
           node --test packages/design-system/time-live.test.mjs

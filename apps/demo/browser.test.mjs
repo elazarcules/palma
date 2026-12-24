@@ -149,11 +149,11 @@ try{
  const quickRewind=page.locator("#rewind-quick");await quickRewind.click({button:"right"});await page.locator("#rewind-dialog").waitFor();assert.equal(await page.locator("#rewind-menu-undo").isDisabled(),true);assert.equal(await page.locator("#rewind-menu-redo").isEnabled(),true);await page.locator("#rewind-menu-redo").click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
- await page.locator(".row-item").filter({hasText:"היסטוריית פעולות"}).getByRole("button",{name:"פתיחה"}).click();
+ await page.locator('[data-tool="history"] button').click();
  await page.getByRole("heading",{name:"היסטוריית פעולות",exact:true}).waitFor();
  await page.locator("#content").getByRole("button",{name:"ביטול פעולה אחרונה",exact:true}).click();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
- await page.locator(".row-item").filter({hasText:"הגדרות חוויה"}).getByRole("button",{name:"פתיחה"}).click();
+ await page.locator('[data-tool="settings"] button').click();
  const touch=page.getByRole("switch",{name:"משוב הפטי",exact:true});
  const sound=page.getByRole("switch",{name:"צלילי ממשק",exact:true});
  assert.equal(await touch.isChecked(),true);
@@ -556,7 +556,7 @@ try{
  const tp=await browser.newPage({viewport:{width:320,height:740},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
  tp.on("pageerror",e=>errors.push(e.message));await tp.goto("http://127.0.0.1:4173/");
  await tp.locator("#mobile-nav button[data-page=tools]").click();
- await tp.locator(".row-item").filter({hasText:"זמן ומועדים"}).getByRole("button",{name:"פתיחה"}).click();
+ await tp.locator('[data-tool="time"] button').click();
  const picker=tp.getByRole("region",{name:"בורר זמן הקשרי"});
  await picker.getByText("קיימת התנגשות ביומן, כולל מרווחי הכנה.").waitFor();
  await picker.getByRole("button",{name:"11:00",exact:true}).click();
@@ -756,7 +756,7 @@ try{
  await fp.locator("#resume").click();
  await fp.setViewportSize({width:320,height:740});
  await fp.locator("#mobile-nav [data-page=tools]").click();
- await fp.locator(".row-item").filter({has:fp.getByRole("heading",{name:"כספים · תצוגת דוגמה",exact:true})}).getByRole("button",{name:"פתיחה",exact:true}).click();
+ await fp.locator('[data-tool="finance"] button').click();
  await finance.getByRole("heading",{name:"נגבה החודש",exact:true}).waitFor();
  await finance.getByRole("button",{name:"הכנסות וגבייה",exact:true}).click();
  await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"}).click();

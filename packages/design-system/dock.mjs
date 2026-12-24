@@ -52,7 +52,7 @@ export function createDockGeometry({win,root,base,active}){
  function flush(){frame=null;if(!active()||!base.isConnected)return;const v=win.visualViewport;
   const next=dockViewport({layoutHeight:win.innerHeight,visualHeight:v?.height,offsetTop:v?.offsetTop,scale:v?.scale,baseHeight:base.getBoundingClientRect().height});
   if(last&&Object.keys(next).every(k=>next[k]===last[k]))return;last=next;
-  write(root,"--dock-available",next.height);write(root,"--dock-keyboard",next.bottom);write(root,"--dock-base",next.reserve-12);write(root.ownerDocument.documentElement,"--dock-reserve",next.reserve);
+  write(root.ownerDocument.documentElement,"--dock-available",next.height);write(root.ownerDocument.documentElement,"--dock-keyboard",next.bottom);write(root,"--dock-base",next.reserve-12);write(root.ownerDocument.documentElement,"--dock-reserve",next.reserve);
  }
  return Object.freeze({schedule(){if(frame===null)frame=win.requestAnimationFrame(flush);},cancel(){if(frame!==null)win.cancelAnimationFrame(frame);frame=null;last=null;}});
 }
