@@ -85,7 +85,7 @@ export function surfaceDrag(dx,dy,open){
  if(Math.abs(x)<8&&Math.abs(y)<8)return {axis:"pending",offset:0,commit:false};
  if(Math.abs(x)>Math.abs(y)*.9)return {axis:"cancel",offset:0,commit:false};
  const travel=Math.max(0,open?y:-y),offset=(open?1:-1)*Math.min(140,Math.min(travel,80)*.8+Math.max(0,travel-80)*.24);
- return {axis:"vertical",offset,commit:travel>=72};
+ return {axis:"vertical",offset:travel===0?0:offset,commit:travel>=72};
 }
 export function bindSurfaceDrag(handle,{isOpen,allowed,preview,finish}){
  let active=null,suppressUntil=0;
