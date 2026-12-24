@@ -93,12 +93,12 @@ export function bindSurfaceDrag(handle,{isOpen,allowed,preview,finish}){
  function end(event,cancelled=false){
   if(!active||event&&event.pointerId!==active.id)return;
   const g=active;active=null;
-  const moved=g.result.axis!=="pending";if(moved||cancelled)suppressUntil=performance.now()+500;
+  const moved=g.claimed||g.result.axis!=="pending";if(moved||cancelled)suppressUntil=performance.now()+500;
   if(moved||cancelled)finish(!cancelled&&allowed()&&g.result.axis==="vertical"&&g.result.commit,g.result.offset);
   if(handle.hasPointerCapture?.(g.id))handle.releasePointerCapture(g.id);
  }
  function down(e){if(!e.isPrimary||e.button!==0||!allowed())return;end(null,true);suppressUntil=0;active={id:e.pointerId,x:e.clientX,y:e.clientY,open:isOpen(),result:{axis:"pending",offset:0,commit:false}};try{handle.setPointerCapture(e.pointerId);}catch{}}
- function move(e){if(!active||e.pointerId!==active.id)return;if(!allowed()){end(e,true);return;}if(active.result.axis==="cancel")return;const r=surfaceDrag(e.clientX-active.x,e.clientY-active.y,active.open);active.result=r;if(r.axis==="vertical")preview(r.offset,r.commit);else if(r.axis==="cancel")preview(0,false);}
+ function move(e){if(!active||e.pointerId!==active.id)return;if(!allowed()){end(e,true);return;}if(active.result.axis==="cancel")return;const r=surfaceDrag(e.clientX-active.x,e.clientY-active.y,active.open);if(r.axis!=="pending")active.claimed=true;active.result=r;if(r.axis==="vertical")preview(r.offset,r.commit);else if(active.claimed)preview(0,false);}
  const up=e=>end(e),cancel=e=>end(e,true),reset=()=>end(null,true);
  function click(e){if(e.detail!==0&&performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}}
  handle.addEventListener("pointerdown",down);handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",cancel);handle.addEventListener("lostpointercapture",cancel);handle.addEventListener("click",click,true);win.addEventListener("resize",reset);handle.ownerDocument.addEventListener("visibilitychange",reset);
