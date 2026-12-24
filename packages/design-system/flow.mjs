@@ -121,7 +121,12 @@ export function visibleGeometry(rect,width,height){
 }
 export function captureContinuity(node){
  try{if(!mayAnimate(node))return null;const w=node.ownerDocument.defaultView;
- return visibleGeometry(node.getBoundingClientRect(),w.innerWidth,w.innerHeight);}catch{return null;}
+ const r=visibleGeometry(node.getBoundingClientRect(),w.innerWidth,w.innerHeight);if(!r)return null;const radius=parseFloat(w.getComputedStyle(node).borderTopLeftRadius);return Object.freeze({...r,radius:Number.isFinite(radius)?Math.max(0,Math.min(radius,r.width/2,r.height/2)):0});}catch{return null;}
+}
+// One bounded decorative surface changes actual geometry, rather than stretching its border.
+export function continuityFrames(from,to){
+ const frame=(r,opacity,offset)=>({left:r.x+"px",top:r.y+"px",width:r.width+"px",height:r.height+"px",borderRadius:Math.max(0,Math.min(r.radius??12,r.width/2,r.height/2))+"px",opacity,offset});
+ return [frame(from,.95,0),frame(to,.95,.84),frame(to,0,1)];
 }
 export function createContinuity(doc){
  let active=null;
@@ -132,18 +137,37 @@ export function createContinuity(doc){
  function play(from,target,kind="unfold"){
   cancel();
   const recipe=CONTINUITY_RECIPES[kind],to=captureContinuity(target),win=doc.defaultView;
-  const origin=visibleGeometry(from,win.innerWidth,win.innerHeight);
-  if(!recipe||!origin||!to||target.ownerDocument!==doc)return false;
+  const clipped=visibleGeometry(from,win.innerWidth,win.innerHeight),origin=clipped?{...clipped,radius:from.radius}:null;
+  if(!recipe||!origin||!to||target.ownerDocument!==doc||win.matchMedia?.("(forced-colors: active)")?.matches)return false;
   if(Math.abs(origin.x-to.x)+Math.abs(origin.y-to.y)+Math.abs(origin.width-to.width)+Math.abs(origin.height-to.height)<4)return false;
   const node=doc.createElement("div");node.className="palma-continuity-cue";node.setAttribute("aria-hidden","true");node.inert=true;
   // No identifiers, text, images, old DOM, or business state are copied into the cue.
   Object.assign(node.style,{left:to.x+"px",top:to.y+"px",width:to.width+"px",height:to.height+"px"});doc.body.append(node);
-  const dx=origin.x-to.x,dy=origin.y-to.y,sx=origin.width/to.width,sy=origin.height/to.height;
-  const animation=animateVisual(node,[{transform:"translate("+dx+"px,"+dy+"px) scale("+sx+","+sy+")",opacity:.85},{transform:"none",opacity:.45,offset:.82},{transform:"none",opacity:0}],{duration:recipe.duration,easing:recipe.ease});
+  const animation=animateVisual(node,continuityFrames(origin,to),{duration:recipe.duration,easing:recipe.ease,fill:"both"});
   if(!animation){node.remove();return false;}
   const state={node,animation,timer:null};active=state;
   const finish=()=>{if(active===state)cancel();};animation.addEventListener("finish",finish,{once:true});animation.addEventListener("cancel",finish,{once:true});
   state.timer=setTimeout(finish,recipe.duration+80);return true;
  }
  return Object.freeze({play,cancel});
+}
+
+// Ephemeral bounded journey stack. Route identity is exact, not inferred from labels.
+export function createReturnTrail(){
+ const frames=[];const same=(a,b)=>!!(a&&b&&a.scope===b.scope&&a.page===b.page&&a.matter===b.matter&&a.comparison===b.comparison);
+ const route=r=>Object.freeze({scope:r.scope,page:r.page,matter:r.matter??null,comparison:r.comparison??null});
+ const clear=()=>{frames.length=0;};
+ function parent(current){const last=frames.at(-1);return last&&same(last.to,current)?last.from:null;}
+ function navigate(from,to,anchor=null){
+  if(!from||!to||from.scope!==to.scope){clear();return null;}
+  if(same(from,to))return null;
+  const last=frames.at(-1);
+  if(last&&same(last.to,from)&&same(last.from,to))return frames.pop();
+  if(!anchor||typeof anchor.key!=="string"||!anchor.key){clear();return null;}
+  if(last&&!same(last.to,from))clear();
+  if(frames.length>=4)frames.shift();
+  frames.push(Object.freeze({from:route(from),to:route(to),key:anchor.key,scroll:Number.isFinite(anchor.scroll)?Math.max(0,anchor.scroll):0}));
+  return null;
+ }
+ return Object.freeze({navigate,parent,clear});
 }
