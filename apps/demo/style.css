@@ -774,3 +774,40 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-sheilta-chat .palma-chat-composer:focus-within{border-color:var(--accent)}
 .palma-chat-log:empty{display:none}
 @media(forced-colors:active){html,#content :is(.palma-chat-log,.matter-context,.sheilta textarea),#attention-dialog{scrollbar-color:auto}.palma-sheilta-chat .palma-chat-composer{border-color:CanvasText}}
+
+/* Surface workflows: continuous lists, explicit state and shared context rhythm. */
+.palma-section-label{min-inline-size:0;display:grid;gap:var(--palma-space-1)}
+.palma-section-label p{margin:0;line-height:1.4;font-variant-numeric:tabular-nums}
+#content .palma-work-list{padding-block:0;overflow:hidden}
+#content .palma-work-list .row-item{min-inline-size:0;padding-block:var(--palma-space-3);border-block-end:1px solid var(--hairline)}
+#content .palma-work-list .row-item:last-child{border-block-end:0}
+#content .palma-work-list .row-main{min-inline-size:0}
+#content .palma-work-list .row-item>button{flex:none;max-inline-size:45%;white-space:normal;overflow-wrap:anywhere;min-block-size:var(--palma-target)}
+#content .palma-document-list .palma-select-row{border-radius:0;padding-inline:var(--palma-space-2)}
+#content .palma-document-list .palma-select-row[data-selection=source],#content .palma-document-list .palma-select-row[data-selection=target]{background:var(--soft);box-shadow:inset -3px 0 var(--accent)}
+.palma-selection-order{font-size:12px;color:var(--accent);font-weight:650;white-space:nowrap}
+.palma-document-selection{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-3);padding-block:var(--palma-space-3);flex-wrap:wrap}
+.palma-document-selection p{flex:1;min-inline-size:140px;margin:0}
+.palma-document-selection button{min-block-size:var(--palma-target)}
+#content .matter-context{border-color:var(--hairline)}
+:root[data-protection=normal]:not([data-optical=baseline]) #content .matter-context{box-shadow:inset 0 1px 0 var(--opt-rim),var(--shadow)}
+@media(max-width:700px){
+ .palma-document-selection{align-items:stretch;flex-direction:column;gap:var(--palma-space-2)}
+ .palma-document-selection p{min-inline-size:0;flex:auto}
+ .palma-document-list .doc-choice{min-inline-size:0;flex-wrap:wrap}
+}
+@media(forced-colors:active){
+ #content .palma-document-list .palma-select-row[data-selection=source],#content .palma-document-list .palma-select-row[data-selection=target]{outline:2px solid Highlight;outline-offset:-2px;box-shadow:none}
+ .palma-selection-order{color:CanvasText}
+}
+
+/* Sheilta: the conversation remains the focus; history becomes a contextual rail on wide screens. */
+.palma-chat-head{display:grid;gap:var(--palma-space-1);min-inline-size:0}
+.palma-chat-head h2,.palma-chat-head p{margin:0}
+.palma-chat-context{font-size:13px;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+@media(min-width:1100px){
+ .palma-sheilta-chat{grid-template-columns:minmax(0,1fr) minmax(180px,240px);align-items:start;column-gap:var(--palma-space-6)}
+ .palma-chat-head,.palma-chat-log,.palma-chat-composer{grid-column:1}
+ .palma-chat-history{grid-column:2;grid-row:1 / span 3;border-block-end:0;border-inline-start:1px solid var(--hairline);padding-inline-start:var(--palma-space-3);min-inline-size:0}
+ .palma-chat-history-list{max-block-size:45dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--field) transparent;scrollbar-gutter:stable}
+}
