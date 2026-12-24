@@ -842,3 +842,30 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 :root[data-motion=reduce] .palma-continuity-cue{display:none!important}
 @media(prefers-reduced-motion:reduce){.palma-continuity-cue{display:none!important}}
 @media(forced-colors:active){.palma-continuity-cue{display:none!important}}
+
+/* Craft pass: one primary action, flat reading surfaces and quieter secondary controls.
+   The brand accent, shared dimensions, and legal status semantics remain unchanged. */
+:root[data-protection=normal] #content .palma-fluid-focus-actions .quiet{
+ border-color:transparent;justify-content:center;background:transparent;
+}
+:root[data-protection=normal] #content .palma-fluid-focus-actions .quiet:focus-visible{
+ outline:2px solid var(--on-accent);outline-offset:2px;
+}
+.palma-fluid-focus h2{max-inline-size:34ch;line-height:1.24}
+.palma-fluid-focus .palma-fluid-kicker{font-weight:500}
+.palma-fluid-focus .palma-fluid-context-inner{border:0;border-radius:var(--palma-radius);gap:var(--palma-space-2)}
+.palma-fluid-agenda-head .palma-section-label{flex:1;min-inline-size:90px}
+.palma-fluid-agenda-head .palma-section-label p{font-size:12px}
+.palma-fluid-agenda .palma-fluid-row-mark[data-role]{background:transparent;border-radius:0}
+:root[data-protection=normal]:not([data-optical=baseline]) #content .palma-fluid-agenda.panel{box-shadow:none}
+#content .palma-work-list .row-item>button.quiet{border-color:transparent}
+#content .palma-work-list .row-item>button:focus-visible{outline-offset:-2px}
+@media(hover:hover) and (pointer:fine){
+ :root[data-protection=normal] #content .palma-fluid-focus-actions .quiet:hover{text-decoration:underline;text-underline-offset:3px}
+ #content .palma-work-list .row-item:hover{background:var(--quiet)}
+}
+@media(forced-colors:active){
+ :root[data-protection=normal] #content .palma-fluid-focus-actions .quiet{border:1px solid ButtonText;color:ButtonText;background:ButtonFace}
+ :root[data-protection=normal] #content .palma-fluid-focus-actions .quiet:focus-visible{outline-color:Highlight}
+ .palma-fluid-agenda .palma-fluid-row-mark[data-role]{color:CanvasText;background:Canvas}
+}
