@@ -37,6 +37,9 @@ try{
  await time.getByRole("button",{name:"אשר סקירה",exact:true}).click();
  await time.locator('.pt-entry .palma-semantic[data-role="success"]').getByText("נסקר",{exact:true}).waitFor();
  await time.getByRole("button",{name:"חזרה לפאלמה",exact:true}).click();
+ assert.equal(await page.locator("#main").getAttribute("data-page"),"today");
+ assert.ok(await page.locator(".palma-time-dial-entry").evaluate(e=>e===document.activeElement));
+ await desktop.locator('[data-page="time"]').click();
  await page.getByRole("button",{name:"פתיחת Palma Time",exact:true}).click();
  await time.getByRole("button",{name:"דוחות",exact:true}).click();
  await time.getByText("00:25:00",{exact:true}).first().waitFor();
