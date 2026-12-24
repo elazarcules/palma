@@ -11,7 +11,12 @@ export function glide(nav,{animate=true}={}){
  if(!selected||!nav.getClientRects().length){mark.hidden=true;return;}
  const prev=mark.hidden?null:mark.getBoundingClientRect(),base=nav.getBoundingClientRect(),target=selected.getBoundingClientRect();
  cancelMotion(mark);mark.hidden=false;const x=target.left-base.left,y=target.top-base.top;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
- if(animate&&!reduced()&&prev?.width&&mark.animate&&(Math.abs(prev.left-target.left)>1||Math.abs(prev.top-target.top)>1)){const dx=prev.left-base.left,dy=prev.top-base.top;animateVisual(mark,[{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});}
+ if(animate&&!reduced()&&prev?.width&&mark.animate&&Math.max(Math.abs(prev.left-target.left),Math.abs(prev.top-target.top),Math.abs(prev.width-target.width),Math.abs(prev.height-target.height))>1){
+  const dx=prev.left-base.left,dy=prev.top-base.top;
+  // Retarget from the actually displayed marker, not the previous tab's nominal position.
+  // Size changes affect only this isolated decorative marker; never scale tab text.
+  animateVisual(mark,[{transform:"translate("+dx+"px,"+dy+"px)",width:prev.width+"px",height:prev.height+"px"},{transform:mark.style.transform,width:mark.style.width,height:mark.style.height}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
+ }
 }
 export function reveal(root,{animate=true}={}){return motionEnter(root,"page",{animate});}
 export function cancelMotion(root){try{for(const a of root?.getAnimations?.({subtree:true})??[]){try{a.cancel();}catch{ /* visual cleanup is best effort */ }}}catch{ /* unsupported animation enumeration */ }}
