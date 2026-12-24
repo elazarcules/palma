@@ -106,3 +106,44 @@ export function bindSurfaceDrag(handle,{isOpen,allowed,preview,finish}){
  handle.addEventListener("pointerdown",down);handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",cancel);handle.addEventListener("lostpointercapture",cancel);handle.addEventListener("click",click,true);win.addEventListener("resize",reset);handle.ownerDocument.addEventListener("visibilitychange",reset);
  return ()=>{reset();handle.removeEventListener("pointerdown",down);handle.removeEventListener("pointermove",move);handle.removeEventListener("pointerup",up);handle.removeEventListener("pointercancel",cancel);handle.removeEventListener("lostpointercapture",cancel);handle.removeEventListener("click",click,true);win.removeEventListener("resize",reset);handle.ownerDocument.removeEventListener("visibilitychange",reset);};
 }
+
+// FL-04/07: a geometry-only continuity cue, never a snapshot or a copy of content.
+export const CONTINUITY_RECIPES=Object.freeze({
+ unfold:Object.freeze({duration:280,ease:"cubic-bezier(.2,.8,.2,1)"}),
+ bloom:Object.freeze({duration:280,ease:"cubic-bezier(.2,.8,.2,1)"}),
+ settle:Object.freeze({duration:240,ease:"cubic-bezier(.2,.8,.2,1)"})
+});
+export function visibleGeometry(rect,width,height){
+ if(![rect?.x,rect?.y,rect?.width,rect?.height,width,height].every(Number.isFinite)||rect.width<=0||rect.height<=0||width<=0||height<=0)return null;
+ const x=Math.max(0,rect.x),y=Math.max(0,rect.y),r=Math.min(width,rect.x+rect.width),b=Math.min(height,rect.y+rect.height);
+ if(r-x<8||b-y<8)return null;
+ return Object.freeze({x,y,width:r-x,height:b-y});
+}
+export function captureContinuity(node){
+ try{if(!mayAnimate(node))return null;const w=node.ownerDocument.defaultView;
+ return visibleGeometry(node.getBoundingClientRect(),w.innerWidth,w.innerHeight);}catch{return null;}
+}
+export function createContinuity(doc){
+ let active=null;
+ function cancel(){
+  const previous=active;active=null;if(!previous)return;
+  clearTimeout(previous.timer);try{previous.animation?.cancel();}catch{}previous.node.remove();
+ }
+ function play(from,target,kind="unfold"){
+  cancel();
+  const recipe=CONTINUITY_RECIPES[kind],to=captureContinuity(target),win=doc.defaultView;
+  const origin=visibleGeometry(from,win.innerWidth,win.innerHeight);
+  if(!recipe||!origin||!to||target.ownerDocument!==doc)return false;
+  if(Math.abs(origin.x-to.x)+Math.abs(origin.y-to.y)+Math.abs(origin.width-to.width)+Math.abs(origin.height-to.height)<4)return false;
+  const node=doc.createElement("div");node.className="palma-continuity-cue";node.setAttribute("aria-hidden","true");node.inert=true;
+  // No identifiers, text, images, old DOM, or business state are copied into the cue.
+  Object.assign(node.style,{left:to.x+"px",top:to.y+"px",width:to.width+"px",height:to.height+"px"});doc.body.append(node);
+  const dx=origin.x-to.x,dy=origin.y-to.y,sx=origin.width/to.width,sy=origin.height/to.height;
+  const animation=animateVisual(node,[{transform:"translate("+dx+"px,"+dy+"px) scale("+sx+","+sy+")",opacity:.85},{transform:"none",opacity:.45,offset:.82},{transform:"none",opacity:0}],{duration:recipe.duration,easing:recipe.ease});
+  if(!animation){node.remove();return false;}
+  const state={node,animation,timer:null};active=state;
+  const finish=()=>{if(active===state)cancel();};animation.addEventListener("finish",finish,{once:true});animation.addEventListener("cancel",finish,{once:true});
+  state.timer=setTimeout(finish,recipe.duration+80);return true;
+ }
+ return Object.freeze({play,cancel});
+}
