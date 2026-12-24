@@ -874,3 +874,11 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-chat-proposal h3,.palma-chat-proposal p{margin:0;overflow-wrap:anywhere}
 .palma-chat-proposal button{min-block-size:var(--palma-target);justify-self:start;max-inline-size:100%;white-space:normal}
 @media(forced-colors:active){.palma-chat-proposal{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+/* SSE-04a: detents are actual geometry, not only a maximum-height hint.
+   Content remains scrollable; keyboard/short viewport clamps remain in force. */
+@media(max-width:700px){
+ .palma-action-dialog{min-block-size:min(50dvh,80dvh)}
+ .palma-action-dialog[data-surface-mode=expanded]{min-block-size:90dvh}
+}
+@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition-property:inline-size,min-block-size,max-block-size}}

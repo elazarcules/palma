@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {BEHAVIOR_PROFILES,behaviorProfile,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
+import {BEHAVIOR_PROFILES,behaviorProfile,applyBehaviorProfile,parseSurfaceDuration,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
 import {createSurfaceController} from "./surface-controller.mjs";
 test("family contracts are immutable and financial/reading motion is bounded",()=>{
  assert.equal(behaviorProfile("reading").token,null);assert.equal(behaviorProfile("reading").gesture,false);
@@ -27,4 +27,10 @@ test("controller state changes, suspend and teardown without DOM",()=>{
  c.setMode("working",{notify:false});c.setFamily("finance");assert.equal(c.profile.adapter,"context");
  c.suspend();c.dispatch("dock");assert.equal(c.mode,"working");c.resume();c.dispatch("dock");
  c.destroy();c.dispatch("open");assert.equal(c.mode,"docked");assert.deepEqual(seen,["expanded","docked","docked"]);
+});
+
+test("existing navigation/calendar/attention use shared profile and bounded timing",()=>{
+ const values=new Map(),node={dataset:{},style:{setProperty:(k,v)=>values.set(k,v)}};
+ for(const family of ["navigation","calendar","attention"]){const p=applyBehaviorProfile(node,family);assert.equal(node.dataset.surfaceFamily,family);assert.equal(node.dataset.motionLevel,p.level);assert.equal(values.get("--palma-surface-duration"),"var("+p.token+")");assert.equal(p.gesture,false);}
+ assert.equal(parseSurfaceDuration("0ms"),0);assert.equal(parseSurfaceDuration(".2s",180),180);assert.equal(parseSurfaceDuration("0.24s"),240);assert.equal(parseSurfaceDuration("500ms"),360);assert.equal(parseSurfaceDuration("bad",140),140);
 });

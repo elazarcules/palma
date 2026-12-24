@@ -1,4 +1,5 @@
 import {animateVisual,cancelMotion} from "./flow.mjs";
+import {applyBehaviorProfile,surfaceDuration} from "./surface-behavior.mjs";
 import {semanticLabel,TIME_ROLES} from "./semantic.mjs";
 import {PURPOSES,civilDate,minuteOfDay,clockLabel,evaluateDraft,monthDays,shiftMonth,DEMO_CONTEXT} from "./time-context.mjs";
 const labels={appointment:"פגישה",work_target:"יעד עבודה פנימי",binding_deadline:"מועד משפטי מהמקור",factual_event:"אירוע עובדתי",authority_event:"מועד רשות"};
@@ -8,7 +9,7 @@ export function createTimePicker(doc,{context=DEMO_CONTEXT,initialDate="2027-01-
  context=context&&typeof context==="object"?context:{complete:false,days:{}};
  const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const button=(text,fn)=>{const b=el("button",text);b.type="button";b.addEventListener("click",fn);return b;};
- const root=el("section",undefined,"palma-time-picker");root.setAttribute("aria-label","בורר זמן הקשרי");
+ const root=el("section",undefined,"palma-time-picker");root.setAttribute("aria-label","בורר זמן הקשרי");applyBehaviorProfile(root,"calendar");
  const intro=el("p","הדגמה בלבד: כל האירועים, החגים והזמינות כאן בדויים. לא נוצר אירוע ולא נרשם מועד משפטי.","muted");
  const controls=el("div",undefined,"time-fields");
  function field(parent,label,input){const l=el("label",label);l.append(input);parent.append(l);return input;}
@@ -31,7 +32,7 @@ export function createTimePicker(doc,{context=DEMO_CONTEXT,initialDate="2027-01-
  let last=null;
  const booking=()=>select.value==="appointment"||select.value==="work_target"&&reserve.checked;
  function marker(d){const info=context.days?.[d];return info?.closure?"×":info?.holiday?"◇":!info?.complete||!context.complete?"?":info.busy?.length?"●":"";}
- function move(delta){const n=shiftMonth(view,delta);if(n){cancelMotion(grid);view=n;drawMonth();const sign=doc.documentElement.dir==="rtl"?-1:1;animateVisual(grid,[{transform:"translateX("+(delta*sign*8)+"px)",opacity:.94},{transform:"none",opacity:1}],{duration:180,easing:"cubic-bezier(.2,.8,.2,1)"});}}
+ function move(delta){const n=shiftMonth(view,delta);if(n){cancelMotion(grid);view=n;drawMonth();const sign=doc.documentElement.dir==="rtl"?-1:1;animateVisual(grid,[{transform:"translateX("+(delta*sign*8)+"px)",opacity:.94},{transform:"none",opacity:1}],{duration:surfaceDuration(root,180),easing:"cubic-bezier(.2,.8,.2,1)"});}}
  function drawMonth(){
   const key=view.slice(0,7);if(renderedMonth!==key){
    cancelMotion(grid);renderedMonth=key;days=new Map();grid.replaceChildren();const x=civilDate(view);

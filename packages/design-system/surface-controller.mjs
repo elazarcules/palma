@@ -1,5 +1,5 @@
 import {bindSurfaceDrag} from "./flow.mjs";
-import {behaviorProfile,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
+import {behaviorProfile,applyBehaviorProfile,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
 const PREFIX="--palma-anchor-";
 const KEYS=["top","start","end","bottom"];
 function write(node,key,value){if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);}
@@ -21,10 +21,8 @@ export function createSurfaceController({family="card",mode="docked",onChange=()
  function clearPreview(){for(const e of entries.values()){e.host.removeAttribute("data-dragging");e.host.style.removeProperty("--palma-surface-drag");}}
  function syncEntry(e){
   const {host,slot}=e;
-  host.dataset.surfaceFamily=familyName;host.dataset.surfaceAdapter=profile.adapter;host.dataset.motionLevel=profile.level;
+  applyBehaviorProfile(host,familyName);
   host.dataset.surfaceMode=current;host.dataset.expanded=String(current==="expanded");host.dataset.docked=String(current==="docked"&&profile.adapter!=="identity");
-  write(host,"--palma-surface-duration",profile.token?"var("+profile.token+")":"0ms");
-  write(host,"--palma-neighbor-travel",profile.neighbor+"px");
   e.handle.setAttribute("aria-expanded",String(current==="expanded"));e.returnButton.setAttribute("aria-pressed",String(current!=="docked"));
   const rect=suspended||protectedRoot(host)?null:measureSurfaceAnchor(host,slot);
   host.dataset.anchorValid=String(!!rect);
@@ -99,9 +97,7 @@ export function createInlineCardGroup({allowed=()=>true}={}){
  function valid(host){return !disposed&&host.isConnected&&allowed()&&!["privacy","locked"].includes(host.ownerDocument.documentElement.dataset.protection);}
  function register({host,toggle,detail}){
   if(disposed||members.has(host)||!host.contains(toggle)||!host.contains(detail)||!detail.id)throw new TypeError("Invalid inline card");
-  const p=behaviorProfile("card");
-  host.dataset.surfaceFamily="card";host.dataset.surfaceAdapter="inline-card";host.dataset.motionLevel=p.level;
-  write(host,"--palma-surface-duration","var("+p.token+")");
+  applyBehaviorProfile(host,"card");host.dataset.surfaceAdapter="inline-card";
   const commit=mode=>{
    const open=mode==="expanded";
    if(!open&&detail.contains(host.ownerDocument.activeElement)&&valid(host))toggle.focus({preventScroll:true});
@@ -138,8 +134,7 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  const valid=()=>!disposed&&allowed()&&dialog.isConnected&&!["privacy","locked"].includes(doc.documentElement.dataset.protection);
  const controller=createSurfaceController({family,mode:"docked",collapseTo:()=>"working",onChange:sync});
  function sync(mode=controller.mode){
-  dialog.dataset.surfaceFamily=family;dialog.dataset.surfaceMode=mode;dialog.dataset.motionLevel=controller.profile.level;
-  write(dialog,"--palma-surface-duration","var("+controller.profile.token+")");
+  applyBehaviorProfile(dialog,family);dialog.dataset.surfaceMode=mode;
   expand.setAttribute("aria-expanded",String(mode==="expanded"));
   expand.textContent=mode==="expanded"?"כיווץ משטח":"הרחבת משטח";
  }

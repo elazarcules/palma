@@ -77,7 +77,7 @@ try{
   await go("tools");await p.locator('[data-tool="time"] button').click();assert.equal(await p.locator("#main").getAttribute("data-surface"),"work");if(evidence)await p.screenshot({path:evidence+"/surface-time-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
   assert.deepEqual(await p.locator(".row-item .palma-semantic").evaluateAll(es=>es.map(e=>e.dataset.role)),["appointment","deadline","factual","authority"]);await p.locator(".palma-time-picker select").first().selectOption("binding_deadline");assert.equal(await p.locator(".time-purpose-marker .palma-semantic").getAttribute("data-role"),"deadline");
   await go("tools");if(evidence)await p.screenshot({path:evidence+"/tools-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});await p.locator('[data-tool="sheilta"] button').click();assert.ok(await p.locator(".sheilta .palma-page-heading").isVisible());assert.equal(await p.locator("#main").getAttribute("data-surface"),"work");if(evidence)await p.screenshot({path:evidence+"/surface-sheilta-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
-  await p.locator("#attention-messages").click();assert.ok(await p.locator("#attention-dialog .palma-attention-read-state.palma-semantic").count()>0);await p.keyboard.press("Escape");
+  await p.locator("#attention-messages").click();assert.equal(await p.locator("#attention-dialog").getAttribute("data-surface-family"),"attention");assert.ok(await p.locator("#attention-dialog .palma-attention-read-state.palma-semantic").count()>0);await p.keyboard.press("Escape");
   await p.emulateMedia({forcedColors:"active"});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);await p.close();
  }
  // Motion-enabled regression: one DOM surface, reversible local transition and no stale disclosure.
@@ -139,6 +139,7 @@ try{
  await fin.locator('[data-finance-tab="expenses"]').click();await fin.getByRole("heading",{name:"קליטת הוצאה",exact:true}).waitFor();
  await fin.locator('[data-finance-tab="overview"]').click();assert.deepEqual(await fin.locator(".pf-value").allTextContents(),["—","—","—","—"]);
  await goFallback("time");const cal=fallback.locator(".palma-time-picker"),date=cal.locator('input[type="date"]');
+ assert.equal(await cal.getAttribute("data-surface-family"),"calendar");assert.equal(await fallback.locator("#desktop-nav").getAttribute("data-surface-family"),"navigation");
  const initial=await date.inputValue();
  await cal.getByRole("button",{name:"חודש הבא"}).click();assert.equal(await date.inputValue(),initial);
  await cal.getByRole("button",{name:"חודש קודם"}).click();assert.equal(await date.inputValue(),initial);

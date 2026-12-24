@@ -3,6 +3,9 @@ const profile=(level,adapter,gesture,token,neighbor,material)=>Object.freeze({le
 export const BEHAVIOR_PROFILES=Object.freeze({
  reading:profile("L0","document",false,null,0,"solid"),
  control:profile("L1","inline",false,"--palma-control-motion",0,"solid"),
+ navigation:profile("L1","navigation",false,"--palma-context-motion",0,"solid"),
+ calendar:profile("L1","calendar",false,"--palma-control-motion",0,"solid"),
+ attention:profile("L2","dialog",false,"--palma-panel",0,"solid"),
  card:profile("L2","card",true,"--palma-panel",12,"solid"),
  finance:profile("L2","context",true,"--palma-panel",6,"solid"),
  sheilta:profile("L2","context",true,"--palma-panel",12,"solid"),
@@ -37,4 +40,21 @@ export function logicalAnchor(host,slot,{borderLeft=0,borderTop=0,width,height,r
  // Never fabricate a fitted anchor when the actual slot extends outside its host.
  if(Math.min(left,top,right,bottom)<-1)return null;
  return Object.freeze({top:Math.max(0,top),start:Math.max(0,rtl?right:left),end:Math.max(0,rtl?left:right),bottom:Math.max(0,bottom)});
+}
+
+// Shared contract metadata and timing: existing surface adapters retain semantics.
+export function applyBehaviorProfile(node,family){
+ const p=behaviorProfile(family);
+ node.dataset.surfaceFamily=family;node.dataset.surfaceAdapter=p.adapter;node.dataset.motionLevel=p.level;
+ node.style.setProperty("--palma-surface-duration",p.token?"var("+p.token+")":"0ms");
+ node.style.setProperty("--palma-neighbor-travel",p.neighbor+"px");
+ return p;
+}
+export function parseSurfaceDuration(raw,fallback=180){
+ const match=typeof raw==="string"?raw.trim().match(/^(\d+(?:\.\d+)?)(ms|s)$/):null;
+ if(!match)return fallback;
+ return Math.min(360,Number(match[1])*(match[2]==="s"?1000:1));
+}
+export function surfaceDuration(node,fallback=180){
+ try{return parseSurfaceDuration(node.ownerDocument.defaultView.getComputedStyle(node).getPropertyValue("--palma-surface-duration"),fallback);}catch{return fallback;}
 }

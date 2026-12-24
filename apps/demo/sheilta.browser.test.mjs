@@ -29,8 +29,8 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  assert.equal(await action.evaluate(e=>e.open),false);assert.equal(await r.locator(".palma-chat-question").count(),2);
  await proposal.getByRole("button",{name:"פתיחת טופס דמה"}).click();
  assert.equal(await action.getAttribute("data-surface-family"),"sheilta");
- const amount=action.getByLabel("סכום דוגמה (₪)");await amount.fill("81.23");
- await action.getByRole("button",{name:"הרחבת משטח"}).click();assert.equal(await amount.inputValue(),"81.23");
+ const amount=action.getByLabel("סכום דוגמה (₪)");await amount.fill("81.23");const compactBounds=await action.boundingBox();
+ await action.getByRole("button",{name:"הרחבת משטח"}).click();assert.equal(await amount.inputValue(),"81.23");const expandedBounds=await action.boundingBox();assert.ok(viewport.width<=700?expandedBounds.height>compactBounds.height:expandedBounds.width>compactBounds.width);
  await action.getByRole("button",{name:"סגירת המחשה"}).click();
  await proposal.getByRole("button",{name:"פתיחת טופס דמה"}).click();assert.equal(await amount.inputValue(),"81.23");
  await action.getByRole("button",{name:"סקירת טיוטה"}).click();assert.equal(await action.locator(".pf-draft-amount").textContent(),"81.23 ₪");
