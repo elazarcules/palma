@@ -23,7 +23,7 @@ import {discover,propose,executeReviewed} from "./packages/omnisurface/engine.mj
 import {createModel,WORKSPACES} from "./model.mjs";
 const $=id=>document.getElementById(id);
 const attention=createAttention();
-const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null;
+const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null,disposeFluidAgenda=null;
 const worktime=createWorktime();let disposeWorktime=null,worktimePreferred=null;
 const model=createModel(),ctx=createContext({actor:"10000000-0000-0000-0000-000000000003",session:"10000000-0000-0000-0000-000000000004",workspace:WORKSPACES.personal});
 let key="personal",page="today",matterId=null,comparisonId=null,dark=matchMedia('(prefers-color-scheme:dark)').matches,busy=false,omniOpen=false,themeChoice="system",appearance=appearancePreferences(),previewReveal=null;
@@ -303,6 +303,7 @@ function renderMatterWorkspace(root,data,m){
  layout.append(work,context);root.append(layout);
 }
 function renderContent(){
+ disposeFluidAgenda?.();disposeFluidAgenda=null;
  disposeWorktime?.();disposeWorktime=null;disposeSheilta?.();disposeSheilta=null;
  const root=$("content");$("main").dataset.page=page;root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);const preferences=btn("הגדרות חוויה",()=>openPage("settings"),"quiet");preferences.id="protected-settings";p.append(preferences);root.append(p);return;}
  const data=model.read(key);
@@ -358,7 +359,35 @@ function renderContent(){
   const links=el("div",undefined,"palma-fluid-links");q.append(links);
   agendaRow(links,"inbox","info","תיבת קליטה",incoming.length+" פריטים ממתינים",btn("פתיחה",()=>{if(allowed())openPage("inbox");},"quiet"));
   agendaRow(links,"matters","neutral","תיקים",data.matters.length+" תיקים",btn("לכל התיקים",()=>{if(allowed())openPage("matters");},"quiet"));
-  root.append(q);
+  // FL-04: the SAME agenda surface moves into a native modal; no duplicated DOM,
+  // screenshot, cached sensitive frame or delayed authorization. Close restores its anchor.
+  const slot=el("div",undefined,"palma-fluid-agenda-slot");slot.append(q);root.append(slot);
+  const expand=btn("הרחבת סדר היום",()=>toggleAgenda(),"quiet palma-fluid-agenda-expand");expand.setAttribute("aria-haspopup","dialog");expand.setAttribute("aria-expanded","false");expand.setAttribute("aria-controls","fluid-agenda-dialog");expand.append(icon("chevron"));expand.querySelector("path").setAttribute("d","M7 17 17 7M8 7h9v9");
+  qhead.prepend(expand);
+  const dialog=el("dialog",undefined,"palma-fluid-agenda-dialog");dialog.id="fluid-agenda-dialog";dialog.setAttribute("aria-labelledby",qh.id);
+  const close=btn("חזרה לתצוגה הרגילה",()=>closeAgenda(),"quiet palma-fluid-agenda-close");
+  close.hidden=true;qhead.prepend(close);root.append(dialog);
+  function animateGeometry(node,from,to){
+   if(reduceMotion()||document.hidden||!allowed()||!node.animate||!from.width||!from.height||!to.width||!to.height)return;
+   cancelMotion(node);
+   node.animate([{transformOrigin:"top left",transform:"translate("+(from.x-to.x)+"px,"+(from.y-to.y)+"px) scale("+Math.max(.35,Math.min(1.3,from.width/to.width))+","+Math.max(.35,Math.min(1.3,from.height/to.height))+")"},{transformOrigin:"top left",transform:"none"}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"});
+  }
+  function closeAgenda({restore=true,animate=true}={}){
+   if(!dialog.open)return;
+   const from=q.getBoundingClientRect();cancelMotion(dialog);dialog.close();
+   if(!slot.isConnected||!allowed())return;
+   slot.append(q);expand.hidden=false;expand.setAttribute("aria-expanded","false");close.hidden=true;
+   if(restore)expand.focus({preventScroll:true});if(animate)animateGeometry(q,from,q.getBoundingClientRect());
+  }
+  function toggleAgenda(){
+   if(!allowed()||document.hidden||dialog.open)return;
+   const from=q.getBoundingClientRect();cancelMotion(q);dialog.append(q);expand.hidden=true;expand.setAttribute("aria-expanded","true");close.hidden=false;
+   dialog.showModal();close.focus({preventScroll:true});animateGeometry(q,from,q.getBoundingClientRect());
+  }
+  dialog.addEventListener("cancel",e=>{e.preventDefault();closeAgenda();});
+  const onHidden=()=>{if(document.hidden)closeAgenda({restore:false,animate:false});};
+  document.addEventListener("visibilitychange",onHidden);
+  disposeFluidAgenda=()=>{document.removeEventListener("visibilitychange",onHidden);cancelMotion(q);cancelMotion(dialog);if(dialog.open)dialog.close();dialog.remove();};
   return;
  }
  if(page==="inbox"){heading(root,"נכנס","פריטים המחכים לסיווג ולשיוך.");let p=section(root,"תיבת קליטה");for(const i of data.inbox)row(p,i.title,i.source,i.read?semanticLabel(document,"success","שויך",{pill:true}):btn("קליטה ושיוך",()=>{model.capture(key,i.id);say("מסמך דמה נקלט");openPage("matter",i.matter);},"primary"));return;}
