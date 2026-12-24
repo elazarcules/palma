@@ -10,7 +10,7 @@ export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,cha
  const valid=()=>allowed()&&wrap.isConnected;
  let selected=null,active=null;
  const content=el("div",undefined,"sheilta-body");
- pageHeading(wrap,t("title"),t("notice"));if(exit)wrap.append(btn(t("return"),exit,"quiet"));const chatHost=el("div",undefined,"sheilta-chat-host");wrap.append(chatHost,content);root.append(wrap);const disposeChat=chat?chat(chatHost):null;
+ pageHeading(wrap,t("title"),t("notice"),{route:"sheilta"});if(exit)wrap.append(btn(t("return"),exit,"quiet"));const chatHost=el("div",undefined,"sheilta-chat-host");wrap.append(chatHost,content);root.append(wrap);const disposeChat=chat?chat(chatHost):null;
  function render(){
   if(!valid())return;content.replaceChildren();
   const list=store.list(scope,matter);

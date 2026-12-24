@@ -6,13 +6,17 @@ export function skeleton(root,{label="טוען מידע",delay=120}={}){
  return ()=>{if(!active)return;active=false;clearTimeout(timer);node?.remove();root.removeAttribute("aria-busy");};
 }
 const reduced=()=>globalThis.document?.documentElement?.dataset.motion==="reduce"||(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches??true);
+const glideTargets=new WeakMap();
 export function glide(nav,{animate=true}={}){
  const selected=nav.querySelector('[aria-current="page"]');let mark=nav.querySelector(".palma-glide-marker");
  if(!mark){mark=nav.ownerDocument.createElement("span");mark.className="palma-glide-marker";mark.setAttribute("aria-hidden","true");nav.prepend(mark);}
- if(!selected||!nav.getClientRects().length){mark.hidden=true;return;}
+ if(!selected||!nav.getClientRects().length){mark.hidden=true;cancelMotion(mark);glideTargets.delete(nav);return;}
  const prev=mark.hidden?null:mark.getBoundingClientRect(),base=nav.getBoundingClientRect(),target=selected.getBoundingClientRect();
- cancelMotion(mark);mark.hidden=false;const x=target.left-base.left,y=target.top-base.top;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
- if(animate&&!reduced()&&prev?.width&&mark.animate&&(Math.abs(prev.left-target.left)>1||Math.abs(prev.top-target.top)>1)){const dx=prev.left-base.left,dy=prev.top-base.top;animateVisual(mark,[{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:nav.dataset?.surfaceFamily?surfaceDuration(nav,240):240,easing:"cubic-bezier(.2,.8,.2,1)"});}
+ const x=target.left-base.left,y=target.top-base.top,prior=glideTargets.get(nav),changed=prior?.selected!==selected;
+ const next={selected,x,y,w:target.width,h:target.height};
+ if(!mark.hidden&&prior&&Object.keys(next).every(k=>k==="selected"?next[k]===prior[k]:Math.abs(next[k]-prior[k])<.5)){if(!animate)cancelMotion(mark);return;}
+ glideTargets.set(nav,next);cancelMotion(mark);mark.hidden=false;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
+ if(changed&&animate&&!reduced()&&prev?.width&&mark.animate&&(Math.abs(prev.left-target.left)>1||Math.abs(prev.top-target.top)>1)){const dx=prev.left-base.left,dy=prev.top-base.top;animateVisual(mark,[{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:nav.dataset?.surfaceFamily?surfaceDuration(nav,240):240,easing:"cubic-bezier(.2,.8,.2,1)"});}
 }
 export function reveal(root,{animate=true}={}){return motionEnter(root,"page",{animate});}
 export function cancelMotion(root){try{for(const a of root?.getAnimations?.({subtree:true})??[]){try{a.cancel();}catch{ /* visual cleanup is best effort */ }}}catch{ /* unsupported animation enumeration */ }}

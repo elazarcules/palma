@@ -36,3 +36,23 @@ export function bindDockGrip(button,{isOpen,canStart,preview,settle,toggle}){
  button.addEventListener("click",e=>{if(swallow&&e.detail!==0){swallow=false;return;}swallow=false;if(canStart())toggle();});
  return ()=>{if(active)finish({pointerId:active.id},true);};
 }
+
+// Single coalesced viewport writer. Reserve only the stable base, never the
+// temporary overlay/shelf/recovery height. Ignore pinch-zoom displacement.
+export function dockViewport({layoutHeight,visualHeight,offsetTop=0,scale=1,baseHeight}){
+ const positive=(n,f)=>Number.isFinite(n)&&n>0?n:f,layout=positive(layoutHeight,1),base=positive(baseHeight,116);
+ const zoom=Number.isFinite(scale)&&Math.abs(scale-1)>.02;
+ const height=Math.round(Math.min(layout,zoom?layout:positive(visualHeight,layout)));
+ const bottom=zoom?0:Math.max(0,Math.round(layout-height-(Number.isFinite(offsetTop)?offsetTop:0)));
+ return Object.freeze({height,bottom,reserve:Math.ceil(base)+12});
+}
+export function createDockGeometry({win,root,base,active}){
+ let frame=null,last=null;
+ function write(node,name,value){const v=value+"px";if(node.style.getPropertyValue(name)!==v)node.style.setProperty(name,v);}
+ function flush(){frame=null;if(!active()||!base.isConnected)return;const v=win.visualViewport;
+  const next=dockViewport({layoutHeight:win.innerHeight,visualHeight:v?.height,offsetTop:v?.offsetTop,scale:v?.scale,baseHeight:base.getBoundingClientRect().height});
+  if(last&&Object.keys(next).every(k=>next[k]===last[k]))return;last=next;
+  write(root,"--dock-available",next.height);write(root,"--dock-keyboard",next.bottom);write(root,"--dock-base",next.reserve-12);write(root.ownerDocument.documentElement,"--dock-reserve",next.reserve);
+ }
+ return Object.freeze({schedule(){if(frame===null)frame=win.requestAnimationFrame(flush);},cancel(){if(frame!==null)win.cancelAnimationFrame(frame);frame=null;last=null;}});
+}

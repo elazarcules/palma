@@ -14,7 +14,8 @@ import {createWorktime} from "./packages/design-system/worktime.mjs";
 import {mountWorktime,mountTimeDial} from "./packages/design-system/worktime-view.mjs";
 import {createTimePicker} from "./packages/design-system/time-picker.mjs";
 import {createElasticReveal,createEdgeReveal} from "./packages/design-system/elastic-reveal.mjs";
-import {bindDockGrip} from "./packages/design-system/dock.mjs";
+import {bindDockGrip,createDockGeometry} from "./packages/design-system/dock.mjs";
+import {semanticIcon,decorateAction} from "./packages/design-system/symbols.mjs";
 import {appearancePreferences,createBrandReveal} from "./packages/design-system/appearance.mjs";
 import {createCaptureAudit} from "./packages/design-system/capture-audit.mjs";
 import {createMosaic} from "./packages/design-system/privacy.mjs";
@@ -31,13 +32,12 @@ const sheilta=createSheiltaPreview(),communication=createCommunication();let dis
 const worktime=createWorktime();let disposeWorktime=null,worktimePreferred=null;
 const model=createModel(),ctx=createContext({actor:"10000000-0000-0000-0000-000000000003",session:"10000000-0000-0000-0000-000000000004",workspace:WORKSPACES.personal});
 let key="personal",page="today",matterId=null,comparisonId=null,dark=matchMedia('(prefers-color-scheme:dark)').matches,busy=false,omniOpen=false,themeChoice="system",appearance=appearancePreferences(),previewReveal=null;
-const paths={finance:"M3 6h16a2 2 0 0 1 2 2v11H3z M3 6V4h14 M16 11h5v5h-5a2.5 2.5 0 0 1 0-5z",settings:"M4 6h16M4 12h16M4 18h16 M9 4v4M15 10v4M9 16v4",lock:"M6 11h12v10H6z M8 11V7a4 4 0 0 1 8 0v4",privacy:"M3 3l18 18 M10 6a11 11 0 0 1 11 6 11 11 0 0 1-3 3 M6 6a11 11 0 0 0-3 6 11 11 0 0 0 12 5",firm:"M5 21V5h14v16 M9 9h1m4 0h1m-6 4h1m4 0h1 M10 21v-4h4v4",today:"M3 11 12 3l9 8v10H3z M9 21v-7h6v7",inbox:"M4 5h16l2 10v5H2v-5z M2 15h6l2 3h4l2-3h6",matters:"M3 6h7l2 2h9v12H3z",docs:"M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6m-6 4h6",tasks:"M4 5h16v15H4z M8 12l3 3 5-6",people:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a8 8 0 0 1 16 0v2",tools:"M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",time:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l4 2"};
 const navs=[["today","היום"],["inbox","נכנס"],["matters","תיקים"],["docs","מסמכים"],["tasks","משימות"],["people","אנשים"],["time","זמן"],["finance","כספים"],["tools","כלים"]];
 let currentRhythm=rhythm();
 const mobile=["today","inbox","matters","people","tools"];
 function el(t,text,cls){const e=document.createElement(t);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function btn(text,fn,cls){const e=el("button",text,cls);if(cls==="primary")e.classList.add("palma-optical-accent");e.type="button";e.addEventListener("click",fn);return e;}
-function icon(name){let s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");let p=document.createElementNS(s.namespaceURI,"path");p.setAttribute("d",paths[name]??paths.tools);s.append(p);return s;}
+function icon(name){return semanticIcon(document,name);}
 function say(t){$("status").textContent=t;}
 function outcomeText(text,outcome){
  const p=el("p",undefined,"palma-result");p.dataset.outcome=outcome;
@@ -200,7 +200,7 @@ function openPage(p,m=null,c=null){
 function section(root,title,action,summary){let h=el("div",undefined,"section-title palma-template-header");const label=el("div",undefined,"palma-section-label");label.append(el("h2",title));if(summary)label.append(el("p",summary,"muted"));h.append(label);if(action)h.append(action);root.append(h);let panel=el("section",undefined,"panel");root.append(panel);return panel;}
 function row(parent,title,sub,action,avatar,semantic){let r=el("div",undefined,"row-item"),body=el("div",undefined,"row-main");if(avatar)r.append(el("div",avatar,"avatar"));body.append(el("h3",title));if(sub)body.append(el("p",sub,"muted"));if(semantic)body.append(semanticLabel(document,semantic.role,semantic.label,{pill:true}));r.append(body);if(action)r.append(action);parent.append(r);}
 const safe=()=>{let s=ctx.snapshot();return !s.locked&&s.mode==="normal";};
-function heading(root,title,subtitle){return pageHeading(root,title,subtitle);}
+function heading(root,title,subtitle){return pageHeading(root,title,subtitle,{route:page});}
 function selectOne(kind,id){if(grace.active()){say("יש לבטל או לסיים את הפעולה הממתינה תחילה");return false;}let s=ctx.snapshot();if(!ctx.setSelection([{id,kind,workspace:s.workspace}]))return false;return true;}
 function choose(id){
  if(!safe()||busy||grace.active()||$("focus-review").open)return;const origin=document.activeElement;setOmni(true);let s=ctx.snapshot(),r=propose(id,s),out=$("review");out.replaceChildren();delete out.dataset.mode;
@@ -574,6 +574,7 @@ function applyRailMode({preserveGlide=false}={}){
 }
 
 const dockRoot=$("adaptive-dock"),grip=$("dock-grip"),shelf=$("dock-shelf");
+const dockGeometry=createDockGeometry({win:window,root:dockRoot,base:$("dock-surface"),active:()=>dockMounted});
 const brandAnchor=$("brand").parentNode, mobileBrandHome=brandAnchor.parentNode, query=$("query"), mobileQueryHome=query.parentNode;
 const original={nav:$("mobile-nav").parentNode,omni:$("omni").parentNode,toggle:$("omni-toggle").parentNode,recovery:$("recovery").parentNode};
 function syncDock(){
@@ -587,12 +588,12 @@ function closeShelf(){
 }
 function fillShelf(){
  shelf.replaceChildren();
- const h=el("h2","קיצורים"),shelfHead=el("div",undefined,"palma-shelf-heading");shelfHead.append(h,btn("רענון העמוד הנוכחי",()=>{closeShelf();$("main").focus({preventScroll:true});refreshCurrent();},"quiet"));shelf.append(shelfHead);
+ const h=el("h2","פעולות מהירות"),shelfHead=el("div",undefined,"palma-shelf-heading");shelfHead.append(h,btn("רענון העמוד הנוכחי",()=>{closeShelf();$("main").focus({preventScroll:true});refreshCurrent();},"quiet"));shelf.append(shelfHead);
  // Only already-implemented, authorized routes; no fabricated create/scan actions.
- const byPage={today:[["tasks","משימות"],["inbox","תיבת קליטה"],["time","זמן"]],matter:[["docs","מסמכים"],["tasks","משימות"],["matters","כל התיקים"]],docs:[["docs","מסמכים"],["matters","תיקים"],["tasks","משימות"]],people:[["matters","תיקים"],["tasks","משימות"],["time","זמן"]],default:[["tasks","משימות"],["docs","מסמכים"],["time","זמן"]]};
+ const actions=[["create","תיק חדש","create"],["worktime","מדידת זמן","worktime"],["finance","כספים","finance"],["sheilta","שאילתא","sheilta"],["docs","מסמכים","docs"],["tasks","משימות","tasks"],["time","זמן ומועדים","time"],["settings","הגדרות","settings"]];
  const grid=el("div",undefined,"dock-quick-grid");
- for(const [route,label] of [...(byPage[page]??byPage.default),["settings","הגדרות"]]){const a=btn("",()=>{feedback();openPage(route);},"quiet");a.append(icon(route),el("span",label));grid.append(a);}
- const extra=el("div",undefined,"palma-shelf-secondary");extra.append(btn("ביטול וביצוע מחדש",()=>{closeShelf();openRewindMenu(grip);},"quiet"),btn("טעינה מחדש",()=>{closeShelf();$("main").focus({preventScroll:true});openReload(grip);},"quiet"));shelf.append(grid,extra);
+ for(const [route,label,symbol] of actions.filter(([route])=>route!==page||route==="settings")){const a=btn("",()=>{if(!safe())return;feedback();openPage(route,route==="sheilta"&&page==="matter"?matterId:null);},"quiet");a.append(icon(symbol),el("span",label));grid.append(a);}
+ shelf.append(grid);
 }
 function setShelf(open,{feedbackOnChange=true,fromDrag=false}={}){
  if(!dockMounted||!safe()||omniOpen){closeShelf();return;}
@@ -619,14 +620,7 @@ const cancelDockDrag=bindDockGrip(grip,{isOpen:()=>shelfOpen,canStart:()=>dockMo
  shelf.inert=true;shelf.removeAttribute("aria-hidden");shelf.style.overflow="hidden";
  const natural=shelf.scrollHeight;shelf.style.maxHeight=Math.round(p*natural)+"px";
 },settle:(open,options)=>setShelf(open,options),toggle:()=>setShelf(!shelfOpen)});
-function sizeDock(){
- if(!dockMounted)return;
- const v=window.visualViewport;
- const height=v?.height??innerHeight,offset=Math.max(0,innerHeight-height-(v?.offsetTop??0));
- dockRoot.style.setProperty("--dock-available",height+"px");
- dockRoot.style.setProperty("--dock-keyboard",offset+"px");
- document.documentElement.style.setProperty("--dock-reserve",Math.ceil(dockRoot.getBoundingClientRect().height+12)+"px");
-}
+function sizeDock(){dockGeometry.schedule();}
 function mountDock(){
  closePrecisionDialogs(false);closeAttention(false);
  const next=dockMedia.matches;
@@ -650,7 +644,7 @@ function mountDock(){
 dockMedia.addEventListener("change",mountDock);
 window.visualViewport?.addEventListener("resize",sizeDock);
 window.visualViewport?.addEventListener("scroll",sizeDock);
-if(typeof ResizeObserver!=="undefined")new ResizeObserver(sizeDock).observe(dockRoot);
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(sizeDock).observe($("dock-surface"));
 window.addEventListener("resize",()=>{cancelDockDrag();sizeDock();});
 $("rail-view").addEventListener("click",()=>{if(dockMedia.matches||!safe()||busy)return;hideBrand();railMode=railModes[(railModes.indexOf(railMode)+1)%railModes.length];try{localStorage.setItem("palma-desktop-rail-v1",railMode);}catch{}applyRailMode();feedback();say("תצוגת ניווט "+railLabels[railMode]);});
 $("settings-toggle").addEventListener("click",()=>{if(!safe())return;closeWorkspaceChooser();feedback();openPage("settings");});
@@ -785,13 +779,13 @@ function updateAttention(){
 }
 function closeAttention(restore=true){
  const d=$("attention-dialog"),origin=attentionOrigin,wasOpen=d.open;
- attentionChannel=null;attentionScope=null;attentionOrigin=null;delete d.dataset.channel;
+ attentionChannel=null;attentionScope=null;attentionOrigin=null;delete d.dataset.channel;delete d.dataset.view;
  cancelEnter(d);if(wasOpen)d.close();$("attention-content").replaceChildren();$("attention-title").textContent="";
  if(restore&&wasOpen&&safe()&&origin?.isConnected&&!origin.hidden)origin.focus({preventScroll:true});
 }
 function drawAttention(detailId=null){
  if(!safe()||document.hidden||attentionScope!==key||!attentionChannel||!$("attention-dialog").open){closeAttention(false);return;}
- const channel=attentionChannel,root=$("attention-content"),rows=attention.list(key,channel),title=$("attention-title");
+ const channel=attentionChannel,root=$("attention-content"),rows=attention.list(key,channel),title=$("attention-title");$("attention-dialog").dataset.view=detailId?"thread":"list";
  root.replaceChildren();title.textContent=attentionLabels[channel];$("attention-dialog").dataset.channel=channel;
  if(detailId){
   const r=rows.find(x=>x.id===detailId);if(!r)return;
@@ -804,10 +798,10 @@ function drawAttention(detailId=null){
   const item=el("article",undefined,"palma-attention-item"),body=el("div",undefined,"palma-attention-body"),head=el("h3",r.title);
   const last=channel==="messages"?communication.messages(key,r).at(-1):null;if(channel==="messages"){item.classList.add("palma-dm-list-row");item.append(el("div",r.title.slice(0,2),"avatar"));}const readState=semanticLabel(document,r.unread?"info":"neutral",r.unread?"חדש":"נקרא",{pill:true});readState.classList.add("palma-attention-read-state");body.append(head,el("p",channel==="messages"?(last?.text||"מסמך מקושר"):r.detail,"muted"),readState);
   item.dataset.unread=String(r.unread);item.append(body);
-  if(channel==="messages")item.append(btn("פתיחת שיחה",()=>drawAttention(r.id),"quiet"));
+  if(channel==="messages")item.append(decorateAction(btn("פתיחת שיחה",()=>drawAttention(r.id),"quiet"),{symbol:"messages"}));
   else{
-   if(r.unread)item.append(btn("סמן כנקרא",()=>{if(!safe()||attentionScope!==key)return;attention.read(key,channel,r.id);updateAttention();drawAttention();title.focus();say("ההתראה סומנה כנקראה");},"quiet"));
-   item.append(btn("פתיחה",()=>{if(!safe()||attentionScope!==key)return;attention.read(key,channel,r.id);closeAttention(false);openPage(r.route);},"quiet"));
+   if(r.unread)item.append(decorateAction(btn("סמן כנקרא",()=>{if(!safe()||attentionScope!==key)return;attention.read(key,channel,r.id);updateAttention();drawAttention();title.focus();say("ההתראה סומנה כנקראה");},"quiet"),{kind:"tertiary",symbol:"check"}));
+   item.append(decorateAction(btn("פתיחה",()=>{if(!safe()||attentionScope!==key)return;attention.read(key,channel,r.id);closeAttention(false);openPage(r.route);},"quiet"),{symbol:r.route}));
   }
   root.append(item);
  }
@@ -886,6 +880,6 @@ restorePreviewRoute();
 mountDock();render();
 document.documentElement.dataset.boot="ready";window.dispatchEvent(new Event("palma:ready"));
 if(!document.hidden)showBrand();
-function renderRhythmHeading(){const h=$("rhythm-heading");if(!h)return;h.textContent=currentRhythm.title;const svg=icon("today");svg.classList.add("rhythm-display");drawCelestial(svg,currentRhythm,{size:32,variant:"display"});h.append(svg);}
+function renderRhythmHeading(){const h=$("rhythm-heading");if(!h)return;let svg=h.querySelector("svg"),label=h.querySelector(".palma-heading-label");if(!svg||!label){svg=icon("today");label=el("span",undefined,"palma-heading-label");h.replaceChildren(svg,label);}svg.classList.add("rhythm-display");drawCelestial(svg,currentRhythm,{size:28,variant:"display"});label.textContent=currentRhythm.title;}
 function refreshRhythm(){if(document.hidden)return;const next=rhythm();if(next.period===currentRhythm.period&&next.phase===currentRhythm.phase)return;currentRhythm=next;for(const id of ["desktop-nav","mobile-nav"])renderNav(id,id==="mobile-nav"?mobile:undefined);renderRhythmHeading();}
 setInterval(refreshRhythm,30000);document.addEventListener("visibilitychange",refreshRhythm);
