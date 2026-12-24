@@ -11,7 +11,7 @@ export function glide(nav,{animate=true}={}){
  if(!selected||!nav.getClientRects().length){mark.hidden=true;return;}
  const prev=mark.hidden?null:mark.getBoundingClientRect(),base=nav.getBoundingClientRect(),target=selected.getBoundingClientRect();
  mark.getAnimations?.().forEach(a=>a.cancel());mark.hidden=false;const x=target.left-base.left,y=target.top-base.top;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
- if(animate&&!reduced()&&prev?.width&&mark.animate){const dx=prev.left-base.left,dy=prev.top-base.top;mark.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});}
+ if(animate&&!reduced()&&prev?.width&&mark.animate&&(Math.abs(prev.left-target.left)>1||Math.abs(prev.top-target.top)>1)){const dx=prev.left-base.left,dy=prev.top-base.top;mark.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});}
 }
 export function reveal(root,{animate=true}={}){return motionEnter(root,"page",{animate});}
 export function cancelMotion(root){root.getAnimations?.({subtree:true}).forEach(a=>a.cancel());}
@@ -50,4 +50,57 @@ export function motionEnter(node,kind="context",{animate=true}={}){
  const style=win.getComputedStyle(node),raw=style.getPropertyValue(recipe.token).trim(),n=parseFloat(raw),ms=Number.isFinite(n)&&n>0?(raw.endsWith("ms")?n:raw.endsWith("s")?n*1000:recipe.ms):recipe.ms;
  const a=node.animate([{opacity:.86,transform:recipe.offset?"translateY("+recipe.offset+"px)":"none"},{opacity:1,transform:"none"}],{duration:Math.min(ms,360),easing:style.getPropertyValue("--palma-motion-ease").trim()||"cubic-bezier(.2,.8,.2,1)"});
  localMotion.set(node,a);const release=()=>{if(localMotion.get(node)===a)localMotion.delete(node);};a.addEventListener("finish",release,{once:true});a.addEventListener("cancel",release,{once:true});return a;
+}
+
+/* FL-02/09: one bounded route score; ready DOM is never hidden or duplicated. */
+export function routeMotionPlan(count,direction=1){
+ return Array.from({length:Math.max(0,Math.min(4,Math.floor(Number(count)||0)))},(_,i)=>Object.freeze({x:i===0?Math.sign(direction)*10:0,y:i===0?0:8,delay:i*24,duration:i===0?240:Math.min(240,320-i*24)}));
+}
+function mayAnimate(node){
+ const doc=node?.ownerDocument,win=doc?.defaultView;
+ return !!(win&&node.isConnected&&!doc.hidden&&doc.documentElement.dataset.protection!=="privacy"&&doc.documentElement.dataset.protection!=="locked"&&doc.documentElement.dataset.motion!=="reduce"&&!win.matchMedia("(prefers-reduced-motion: reduce)").matches&&node.animate&&node.getClientRects().length&&!node.closest("[hidden]"));
+}
+export function choreographRoute(root,{direction=1,animate=true}={}){
+ cancelMotion(root);
+ if(!animate||!mayAnimate(root))return [];
+ // Only top-level surfaces: never stagger rows of legal text or scale an editor.
+ const nodes=[...root.children].filter(e=>e.matches(".palma-page-heading,.palma-fluid-today,.palma-fluid-agenda-slot,.section-title,.panel,.matter-workspace,.pt-shell,.sheilta,.pf-shell,.metrics,.palma-template-grid")&&e.getClientRects().length).slice(0,4);
+ const sign=root.ownerDocument.documentElement.dir==="rtl"?-1:1;
+ return routeMotionPlan(nodes.length,direction*sign).map((r,i)=>{
+  const node=nodes[i];
+  const a=node.animate([{opacity:.94,transform:"translate("+r.x+"px,"+r.y+"px)"},{opacity:1,transform:"none"}],{duration:r.duration,delay:r.delay,fill:"backwards",easing:"cubic-bezier(.2,.8,.2,1)"});
+  return a;
+ });
+}
+/* FL-04: safe geometry only. A live node can move; no old view/snapshot layer. */
+export function morphSurface(node,from,to,{animate=true}={}){
+ if(!animate||!mayAnimate(node)||!from?.width||!from?.height||!to?.width||!to?.height)return null;
+ cancelMotion(node);
+ const clamp=n=>Math.max(.35,Math.min(1.3,n));
+ return node.animate([{transformOrigin:"top left",transform:"translate("+(from.x-to.x)+"px,"+(from.y-to.y)+"px) scale("+clamp(from.width/to.width)+","+clamp(from.height/to.height)+")"},{transformOrigin:"top left",transform:"none"}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"});
+}
+/* FL-06: direct vertical manipulation with a deliberate release detent. */
+export function surfaceDrag(dx,dy,open){
+ const x=Number.isFinite(dx)?dx:0,y=Number.isFinite(dy)?dy:0;
+ if(Math.abs(x)<8&&Math.abs(y)<8)return {axis:"pending",offset:0,commit:false};
+ if(Math.abs(x)>Math.abs(y)*.9)return {axis:"cancel",offset:0,commit:false};
+ const travel=Math.max(0,open?y:-y),offset=(open?1:-1)*Math.min(140,Math.min(travel,80)*.8+Math.max(0,travel-80)*.24);
+ return {axis:"vertical",offset,commit:travel>=72};
+}
+export function bindSurfaceDrag(handle,{isOpen,allowed,preview,finish}){
+ let active=null,suppressUntil=0;
+ const win=handle.ownerDocument.defaultView;
+ function end(event,cancelled=false){
+  if(!active||event&&event.pointerId!==active.id)return;
+  const g=active;active=null;
+  const moved=g.result.axis!=="pending";if(moved||cancelled)suppressUntil=performance.now()+500;
+  if(moved||cancelled)finish(!cancelled&&allowed()&&g.result.axis==="vertical"&&g.result.commit,g.result.offset);
+  if(handle.hasPointerCapture?.(g.id))handle.releasePointerCapture(g.id);
+ }
+ function down(e){if(!e.isPrimary||e.button!==0||!allowed())return;end(null,true);suppressUntil=0;active={id:e.pointerId,x:e.clientX,y:e.clientY,open:isOpen(),result:{axis:"pending",offset:0,commit:false}};try{handle.setPointerCapture(e.pointerId);}catch{}}
+ function move(e){if(!active||e.pointerId!==active.id)return;if(!allowed()){end(e,true);return;}if(active.result.axis==="cancel")return;const r=surfaceDrag(e.clientX-active.x,e.clientY-active.y,active.open);active.result=r;if(r.axis==="vertical")preview(r.offset,r.commit);else if(r.axis==="cancel")preview(0,false);}
+ const up=e=>end(e),cancel=e=>end(e,true),reset=()=>end(null,true);
+ function click(e){if(e.detail!==0&&performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}}
+ handle.addEventListener("pointerdown",down);handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",cancel);handle.addEventListener("lostpointercapture",cancel);handle.addEventListener("click",click,true);win.addEventListener("resize",reset);handle.ownerDocument.addEventListener("visibilitychange",reset);
+ return ()=>{reset();handle.removeEventListener("pointerdown",down);handle.removeEventListener("pointermove",move);handle.removeEventListener("pointerup",up);handle.removeEventListener("pointercancel",cancel);handle.removeEventListener("lostpointercapture",cancel);handle.removeEventListener("click",click,true);win.removeEventListener("resize",reset);handle.ownerDocument.removeEventListener("visibilitychange",reset);};
 }
