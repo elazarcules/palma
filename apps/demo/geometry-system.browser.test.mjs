@@ -14,6 +14,13 @@ try{
   assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);
   assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());
   assert.equal(await p.locator(".palma-fluid-links .row-item").count(),2);
+  // Craft gate: real context and task counts are placed in their respective work regions.
+  assert.equal(await focus.locator(".palma-fluid-kicker svg").count(),0);
+  assert.ok((await p.locator(".palma-fluid-agenda-head .palma-section-label p").innerText()).includes("פתוח"));
+  assert.equal(await p.locator("#content>.palma-page-heading p").count(),0);
+  assert.ok(await focus.locator("#fluid-focus-toggle").evaluate(e=>e.getBoundingClientRect().height>=48));
+  assert.equal(await p.locator(".palma-fluid-agenda .palma-fluid-row-mark").first().evaluate(e=>getComputedStyle(e).backgroundColor),"rgba(0, 0, 0, 0)");
+
   const fb=await focus.boundingBox(),db=await dial.boundingBox();
   if(width>=1440){assert.ok(Math.abs(fb.y-db.y)<2,"wide focus and timer share a stable top edge");assert.ok(db.height<=fb.height,"timer remains compact rather than stretching to the task height");}
   else assert.ok(fb.y+fb.height<=db.y+1,"narrow focus precedes timer");
