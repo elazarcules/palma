@@ -126,4 +126,28 @@ try{
  await poll(()=>sheet.evaluate(e=>!e.getAnimations().length));
  await journey.emulateMedia({reducedMotion:"reduce"});await route("inbox").evaluate(e=>e.click());assert.equal((await motionState()).length,0);
  assert.deepEqual(journeyErrors,[]);await journey.close();
+
+ // FL resilience: real state and keyboard controls survive a throwing motion API.
+ const fallback=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"dark",reducedMotion:"no-preference"});
+ const fallbackErrors=[];fallback.on("pageerror",e=>fallbackErrors.push(e.message));
+ await fallback.goto("http://127.0.0.1:4173/");await fallback.locator('html[data-boot="ready"]').waitFor();
+ await fallback.evaluate(()=>{Element.prototype.animate=function(){throw new Error("Deliberately unavailable visual engine");};});
+ const goFallback=id=>fallback.locator('#desktop-nav [data-page="'+id+'"]').click();
+ await goFallback("finance");const fin=fallback.locator(".pf-preview"),tab=fin.locator('[data-finance-tab="income"]'),identity=await tab.elementHandle();
+ await tab.click();assert.equal(await fin.getAttribute("data-finance-page"),"income");
+ assert.ok(await identity.evaluate(e=>e.isConnected&&e.getAttribute("aria-current")==="page"));
+ await fin.locator('[data-finance-tab="expenses"]').click();await fin.getByRole("heading",{name:"קליטת הוצאה",exact:true}).waitFor();
+ await fin.locator('[data-finance-tab="overview"]').click();assert.deepEqual(await fin.locator(".pf-value").allTextContents(),["—","—","—","—"]);
+ await goFallback("time");const cal=fallback.locator(".palma-time-picker"),date=cal.locator('input[type="date"]');
+ const initial=await date.inputValue();
+ await cal.getByRole("button",{name:"חודש הבא"}).click();assert.equal(await date.inputValue(),initial);
+ await cal.getByRole("button",{name:"חודש קודם"}).click();assert.equal(await date.inputValue(),initial);
+ await cal.locator("select").first().selectOption("binding_deadline");await date.fill("2027-01-15");await date.dispatchEvent("change");
+ assert.equal(await cal.locator('[data-date="2027-01-15"]').getAttribute("aria-pressed"),"true");
+ assert.equal(await cal.getByRole("button",{name:"הצגת טיוטה בלבד"}).isEnabled(),true);
+ await goFallback("tools");await fallback.locator('[data-tool="sheilta"] button').click();
+ const chat=fallback.locator(".palma-sheilta-chat"),input=chat.getByRole("textbox",{name:"שאלה לשאילתא"});
+ await input.fill("משימות פתוחות");await chat.getByRole("button",{name:"בדיקה בדמו"}).click();const prior=await chat.locator(".palma-chat-answer").first().elementHandle();
+ await input.fill("הצג מסמכים");await chat.getByRole("button",{name:"בדיקה בדמו"}).click();assert.equal(await chat.locator(".palma-chat-answer").count(),2);assert.ok(await prior.evaluate(e=>e.isConnected));
+ assert.equal(await input.inputValue(),"");assert.deepEqual(fallbackErrors,[]);await fallback.close();
 }finally{await browser.close();}
