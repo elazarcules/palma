@@ -203,6 +203,14 @@ try{
  assert.equal(await page.locator("#workspace-control").getAttribute("data-kind"),"personal");
  await desktop.getByRole("button",{name:"נכנס",exact:true}).click();
  await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).click();
+ const intakeReview=page.locator(".palma-action-dialog[open]");
+ assert.equal(await intakeReview.getAttribute("data-surface-family"),"intake");
+ await intakeReview.getByRole("button",{name:"הרחבת משטח"}).click();
+ assert.equal(await page.locator("main").getAttribute("data-page"),"inbox");
+ await page.keyboard.press("Escape");assert.equal(await intakeReview.count(),0);
+ assert.equal(await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).count(),1);
+ await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).click();
+ await intakeReview.getByRole("button",{name:"אישור קליטה בדמו",exact:true}).click();
  await page.getByText("טיוטה שנקלטה מהתיבה (דמה)",{exact:true}).waitFor();
  await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  // SSE-02: one in-flow expanded card; original direct-open action stays separate.
@@ -252,6 +260,13 @@ try{
  await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  await page.getByRole("button",{name:"תיק חדש",exact:true}).click();
  await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
+ const creationReview=page.locator(".palma-action-dialog[open]");
+ assert.equal(await creationReview.getAttribute("data-surface-family"),"creation");
+ await creationReview.getByRole("button",{name:"ביטול",exact:true}).click();
+ assert.equal(await creationReview.count(),0);
+ assert.equal(await page.locator("main").getAttribute("data-page"),"create");
+ await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
+ await creationReview.getByRole("button",{name:"אישור יצירת תיק דמה",exact:true}).click();
  await page.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
  await page.locator("#omni-toggle").click();
  await page.locator("#workspace").click();await page.locator("#settings-toggle").click();

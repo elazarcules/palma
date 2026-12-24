@@ -166,3 +166,40 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  function destroy(){if(disposed)return;closeSurface({restore:false,notify:false});disposed=true;unbind?.();clear();controller.destroy();expand.removeEventListener("click",toggle);close.removeEventListener("click",dismiss);dialog.removeEventListener("cancel",cancel);doc.removeEventListener("visibilitychange",background);win.removeEventListener("resize",changed);media.removeEventListener?.("change",changed);}
  return Object.freeze({open,close:closeSurface,destroy});
 }
+
+// Read-only review adapter for an existing explicit domain action. No new domain
+// store, implicit execution, or state change on an expansion/close gesture.
+export function mountActionReview(root,{family,allowed=()=>true,idPrefix="palma-review"}){
+ const doc=root.ownerDocument,el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+ const dialog=el("dialog",undefined,"palma-action-dialog"),panel=el("section",undefined,"palma-action-panel");
+ const tools=el("div",undefined,"palma-action-tools"),expand=el("button","הרחבת משטח","quiet palma-action-grip"),close=el("button","ביטול","quiet");
+ expand.type=close.type="button";tools.append(expand,close);
+ const title=el("h2");title.id=idPrefix+"-title";title.tabIndex=-1;dialog.setAttribute("aria-labelledby",title.id);
+ const content=el("div",undefined,"palma-action-content");panel.append(tools,title,content);dialog.append(panel);root.append(dialog);
+ let pending=null,disposed=false,committing=false;
+ const valid=()=>!disposed&&allowed()&&root.isConnected;
+ const clear=()=>{pending=null;title.textContent="";content.replaceChildren();};
+ const surface=createActionSurface({dialog,panel,expand,close,family,allowed:valid,onClose:clear});
+ function open(trigger,{heading,notice,fields,confirmLabel,commit}){
+  if(!valid()||dialog.open||committing||typeof commit!=="function")return false;
+  pending=commit;title.textContent=heading;content.replaceChildren(el("p",notice,"muted"));
+  const facts=el("dl",undefined,"palma-action-review-facts");
+  for(const [label,value] of fields){const row=el("div");row.append(el("dt",label),el("dd",value));facts.append(row);}
+  const status=el("p",undefined,"muted");status.setAttribute("role","status");
+  const confirm=el("button",confirmLabel,"primary");confirm.type="button";
+  confirm.addEventListener("click",()=>{
+   if(!valid()||!dialog.open||!pending||committing)return;
+   committing=true;confirm.disabled=true;
+   // A synchronous domain callback returns the next route only after a successful
+   // model mutation. On failure leave the review visible; no automatic retry.
+   let next;try{next=pending();}catch{next=null;}
+   if(typeof next!=="function"){pending=null;status.textContent="לא ניתן להשלים את הפעולה. סגור ובדוק את ההקשר מחדש.";committing=false;return;}
+   surface.close({restore:false});committing=false;next();
+  });
+  content.append(facts,status,confirm);
+  if(!surface.open(trigger)){clear();return false;}
+  title.focus({preventScroll:true});return true;
+ }
+ function destroy(){if(disposed)return;disposed=true;surface.destroy();clear();dialog.remove();}
+ return Object.freeze({open,destroy});
+}

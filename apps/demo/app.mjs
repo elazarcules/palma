@@ -1,7 +1,7 @@
 import {applySurface,pageHeading} from "./packages/design-system/surface-system.mjs";
 import {applyBehaviorProfile} from "./packages/design-system/surface-behavior.mjs";
 import {mountFinanceComposer} from "./packages/design-system/finance-composer.mjs";
-import {createInlineCardGroup} from "./packages/design-system/surface-controller.mjs";
+import {createInlineCardGroup,mountActionReview} from "./packages/design-system/surface-controller.mjs";
 import {semanticLabel} from "./packages/design-system/semantic.mjs";
 import {createCommunication,mountTools,mountConversation,mountChat} from "./experience-44.mjs";
 import {createSheiltaPreview} from "./sheilta-core.mjs";
@@ -27,7 +27,7 @@ import {discover,propose,executeReviewed} from "./packages/omnisurface/engine.mj
 import {createModel,WORKSPACES} from "./model.mjs";
 const $=id=>document.getElementById(id);
 const attention=createAttention();
-const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null,disposeFluidAgenda=null,disposeInlineCards=[],disposeFinance=null;let sheiltaHandoff=null;
+const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null,disposeFluidAgenda=null,disposeInlineCards=[],disposeFinance=null,disposeActionReview=null;let sheiltaHandoff=null;
 const worktime=createWorktime();let disposeWorktime=null,worktimePreferred=null;
 const model=createModel(),ctx=createContext({actor:"10000000-0000-0000-0000-000000000003",session:"10000000-0000-0000-0000-000000000004",workspace:WORKSPACES.personal});
 let key="personal",page="today",matterId=null,comparisonId=null,dark=matchMedia('(prefers-color-scheme:dark)').matches,busy=false,omniOpen=false,themeChoice="system",appearance=appearancePreferences(),previewReveal=null;
@@ -363,6 +363,7 @@ function renderContent(){
  disposeFluidAgenda?.();disposeFluidAgenda=null;
  for(const dispose of disposeInlineCards)dispose();disposeInlineCards=[];
  disposeFinance?.();disposeFinance=null;
+ disposeActionReview?.();disposeActionReview=null;
  disposeWorktime?.();disposeWorktime=null;disposeSheilta?.();disposeSheilta=null;
  const root=$("content");applySurface($("main"),page,{protected:!safe()});root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);const preferences=btn("הגדרות חוויה",()=>openPage("settings"),"quiet");preferences.id="protected-settings";p.append(preferences);root.append(p);return;}
  const data=model.read(key);
@@ -462,9 +463,32 @@ function renderContent(){
   disposeFluidAgenda=()=>{for(const dispose of disposeDrag)dispose();clearDrag();document.removeEventListener("visibilitychange",onHidden);cancelMotion(q);cancelMotion(dialog);if(dialog.open)dialog.close();dialog.remove();};
   return;
  }
- if(page==="inbox"){heading(root,"נכנס","פריטים המחכים לסיווג ולשיוך.");let p=section(root,"תיבת קליטה",null,data.inbox.filter(i=>!i.read).length+" פריטים ממתינים");p.classList.add("palma-work-list");for(const i of data.inbox)row(p,i.title,i.source,i.read?semanticLabel(document,"success","שויך",{pill:true}):btn("קליטה ושיוך",()=>{model.capture(key,i.id);say("מסמך דמה נקלט");openPage("matter",i.matter);},"primary"));return;}
+ if(page==="inbox"){
+  heading(root,"נכנס","פריטים המחכים לסיווג ולשיוך.");
+  const scope=key,allowed=()=>safe()&&key===scope&&page==="inbox"&&root.isConnected;
+  const p=section(root,"תיבת קליטה",null,data.inbox.filter(i=>!i.read).length+" פריטים ממתינים");p.classList.add("palma-work-list");
+  const review=mountActionReview(root,{family:"intake",allowed,idPrefix:"intake-review"});disposeActionReview=()=>review.destroy();
+  for(const i of data.inbox){
+   const matter=data.matters.find(m=>m.id===i.matter);
+   const trigger=btn("קליטה ושיוך",()=>{if(!allowed()||!matter)return;review.open(trigger,{heading:"סקירת קליטת מסמך",notice:"מסמך דמה קיים בלבד. אין העלאה, שליחה או OCR.",fields:[["מסמך",i.title],["מקור",i.source],["תיק יעד",matter.title+" · "+matter.number]],confirmLabel:"אישור קליטה בדמו",commit:()=>{
+    if(!allowed())return null;const fresh=model.read(scope),item=fresh.inbox.find(x=>x.id===i.id);
+    if(!item||item.read||item.matter!==matter.id||!fresh.matters.some(m=>m.id===matter.id)||!model.capture(scope,item.id))return null;
+    return ()=>{openPage("matter",matter.id);say("מסמך דמה נקלט");};
+   }});},"primary");
+   trigger.disabled=!matter;
+   row(p,i.title,i.source,i.read?semanticLabel(document,"success","שויך",{pill:true}):trigger);
+  }return;
+ }
  if(page==="matters"){heading(root,"תיקים","תצוגה לפי עניין משפטי.");matterList(root,data.matters);return;}
- if(page==="create"){heading(root,"פתיחת תיק","כדי לשמור על דמו בטוח, התיק החדש נוצר מנתונים סינתטיים בלבד.");let p=section(root,"תיק חדש");p.append(el("p","ייווצר תיק כללי במרחב הנוכחי בלבד."),btn("צור תיק דמה",()=>{let m=model.createMatter(key);openPage("matter",m.id);},"primary"));return;}
+ if(page==="create"){
+  heading(root,"פתיחת תיק","כדי לשמור על דמו בטוח, התיק החדש נוצר מנתונים סינתטיים בלבד.");
+  const scope=key,allowed=()=>safe()&&key===scope&&page==="create"&&root.isConnected;
+  const p=section(root,"תיק חדש"),review=mountActionReview(root,{family:"creation",allowed,idPrefix:"creation-review"});disposeActionReview=()=>review.destroy();
+  const trigger=btn("צור תיק דמה",()=>{if(!allowed())return;review.open(trigger,{heading:"סקירת פתיחת תיק",notice:"ההדגמה יוצרת תיק כללי בלבד. לא נרשמים פרטים אישיים או נתונים משפטיים אמיתיים.",fields:[["סוג תיק","כללי"],["לקוח","טרם שויך"],["מרחב",WORKSPACE_NAMES[scope]]],confirmLabel:"אישור יצירת תיק דמה",commit:()=>{
+   if(!allowed())return null;const m=model.createMatter(scope);return ()=>openPage("matter",m.id);
+  }});},"primary");
+  p.append(el("p","ייווצר תיק כללי במרחב הנוכחי בלבד."),trigger);return;
+ }
  if(page==="matter"){const m=data.matters.find(x=>x.id===matterId);if(!m){heading(root,"תיק אינו זמין");return;}renderMatterWorkspace(root,data,m);return;}
  if(page==="docs"){heading(root,"מסמכים","בחירה לפי סדר: גרסת מקור ואז גרסה חדשה.");docsList(root,data.documents);if(data.comparisons.length){let p=section(root,"השוואות אחרונות");for(const c of data.comparisons)row(p,c.oldTitle+" ← "+c.newTitle,c.changes.length+" שינויים",btn("פתיחה",()=>openPage("comparison",null,c.id)));}return;}
  if(page==="comparison"){const c=data.comparisons.find(x=>x.id===comparisonId);heading(root,"השוואת מסמכים","השוואת סעיפים מקומית על טקסט דמה; אינה מנוע השוואת המקור שבשרת.");if(!c)return;root.append(btn("חזרה למסמכים",()=>openPage("docs"),"quiet"));const p=section(root,c.changes.length+" שינויים");

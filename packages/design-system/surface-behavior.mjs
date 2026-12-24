@@ -8,6 +8,8 @@ export const BEHAVIOR_PROFILES=Object.freeze({
  attention:profile("L2","dialog",false,"--palma-panel",0,"solid"),
  card:profile("L2","card",true,"--palma-panel",12,"solid"),
  finance:profile("L2","context",true,"--palma-panel",6,"solid"),
+ intake:profile("L2","context",true,"--palma-panel",6,"solid"),
+ creation:profile("L2","context",true,"--palma-panel",6,"solid"),
  sheilta:profile("L2","context",true,"--palma-panel",12,"solid"),
  identity:profile("L3","identity",false,"--palma-panel",0,"solid"),
  signature:profile("L4","identity",false,"--palma-panel",0,"solid")

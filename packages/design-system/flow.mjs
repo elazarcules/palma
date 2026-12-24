@@ -12,7 +12,7 @@ export function glide(nav,{animate=true}={}){
  if(!selected||!nav.getClientRects().length){mark.hidden=true;return;}
  const prev=mark.hidden?null:mark.getBoundingClientRect(),base=nav.getBoundingClientRect(),target=selected.getBoundingClientRect();
  cancelMotion(mark);mark.hidden=false;const x=target.left-base.left,y=target.top-base.top;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
- if(animate&&!reduced()&&prev?.width&&mark.animate&&(Math.abs(prev.left-target.left)>1||Math.abs(prev.top-target.top)>1)){const dx=prev.left-base.left,dy=prev.top-base.top;animateVisual(mark,[{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:nav.dataset.surfaceFamily?surfaceDuration(nav,240):240,easing:"cubic-bezier(.2,.8,.2,1)"});}
+ if(animate&&!reduced()&&prev?.width&&mark.animate&&(Math.abs(prev.left-target.left)>1||Math.abs(prev.top-target.top)>1)){const dx=prev.left-base.left,dy=prev.top-base.top;animateVisual(mark,[{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:nav.dataset?.surfaceFamily?surfaceDuration(nav,240):240,easing:"cubic-bezier(.2,.8,.2,1)"});}
 }
 export function reveal(root,{animate=true}={}){return motionEnter(root,"page",{animate});}
 export function cancelMotion(root){try{for(const a of root?.getAnimations?.({subtree:true})??[]){try{a.cancel();}catch{ /* visual cleanup is best effort */ }}}catch{ /* unsupported animation enumeration */ }}
@@ -51,7 +51,7 @@ export function motionEnter(node,kind="context",{animate=true}={}){
  const recipe=FLOW_RECIPES[kind],doc=node.ownerDocument,win=doc?.defaultView;
  if(!recipe||!animate||!node.isConnected||doc.hidden||node.closest("[hidden]")||!node.getClientRects().length||!node.animate||!win||doc.documentElement.dataset.motion==="reduce"||win.matchMedia("(prefers-reduced-motion: reduce)").matches)return null;
  const style=win.getComputedStyle(node),raw=style.getPropertyValue(recipe.token).trim(),n=parseFloat(raw),ms=Number.isFinite(n)&&n>0?(raw.endsWith("ms")?n:raw.endsWith("s")?n*1000:recipe.ms):recipe.ms;
- const a=animateVisual(node,[{opacity:.86,transform:recipe.offset?"translateY("+recipe.offset+"px)":"none"},{opacity:1,transform:"none"}],{duration:node.dataset.surfaceFamily?surfaceDuration(node,Math.min(ms,360)):Math.min(ms,360),easing:style.getPropertyValue("--palma-motion-ease").trim()||"cubic-bezier(.2,.8,.2,1)"});
+ const a=animateVisual(node,[{opacity:.86,transform:recipe.offset?"translateY("+recipe.offset+"px)":"none"},{opacity:1,transform:"none"}],{duration:node.dataset?.surfaceFamily?surfaceDuration(node,Math.min(ms,360)):Math.min(ms,360),easing:style.getPropertyValue("--palma-motion-ease").trim()||"cubic-bezier(.2,.8,.2,1)"});
  if(!a)return null;localMotion.set(node,a);const release=()=>{if(localMotion.get(node)===a)localMotion.delete(node);};a.addEventListener("finish",release,{once:true});a.addEventListener("cancel",release,{once:true});return a;
 }
 

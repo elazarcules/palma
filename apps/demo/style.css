@@ -882,3 +882,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
  .palma-action-dialog[data-surface-mode=expanded]{min-block-size:90dvh}
 }
 @media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition-property:inline-size,min-block-size,max-block-size}}
+
+/* SSE-04b — contextual review facts, shared by intake and case creation. */
+.palma-action-review-facts{display:grid;gap:var(--palma-space-3);margin:0}
+.palma-action-review-facts>div{border-block-end:1px solid var(--hairline);padding-block-end:var(--palma-space-2)}
+.palma-action-review-facts dt{font-size:13px;color:var(--muted)}
+.palma-action-review-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere}
