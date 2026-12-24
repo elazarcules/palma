@@ -345,7 +345,7 @@ html:has(#focus-review[open]){overflow:hidden}
 
 /* CX-12 attention header: stable 48px targets, no duplicate bottom destination. */
 @media(max-width:700px){
- :root[data-protection=normal] #settings-toggle{display:none}
+
  .compact-header .header-actions{gap:0}
  .compact-header .palma-attention-control{flex:0 0 48px}
  .dock-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -360,7 +360,7 @@ html:has(#focus-review[open]){overflow:hidden}
 
 /* CX-13: no fixed bottom confirmation card for completed reversible actions.
    Only pending Grace (or failure feedback) uses recovery surface. */
-#rewind-quick[hidden],#refresh-current[hidden]{display:none!important}
+#rewind-quick[hidden]{display:none!important}
 #rewind-quick{flex:0 0 48px;width:48px;height:48px;min-height:48px;display:grid;place-items:center;padding:0;color:var(--accent)}
 #rewind-quick svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .palma-demo-note{border-bottom:0;padding:0;margin-block-end:6px;gap:4px;font-size:12px;line-height:1.4;min-height:20px}
@@ -369,7 +369,7 @@ html:has(#focus-review[open]){overflow:hidden}
 .palma-shelf-heading h2{margin:0}
 .palma-shelf-heading button{font-size:12px;padding-inline:5px;min-height:48px}
 @media(max-width:700px){
- #refresh-current{display:none}
+
  .palma-demo-note{min-height:20px;margin-block-end:6px}
  .workspace-layout{padding-block-start:8px}
 }
