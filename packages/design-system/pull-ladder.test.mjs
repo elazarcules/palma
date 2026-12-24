@@ -1,4 +1,4 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {pullStage,pullAction} from "./pull-ladder.mjs";
-test("thresholds, reversal hysteresis and third-stage intent",()=>{assert.equal(pullStage(63),0);assert.equal(pullStage(64),1);assert.equal(pullStage(144,1),2);assert.equal(pullStage(224,2),3);assert.equal(pullStage(218,3),3);assert.equal(pullStage(211,3),2);assert.equal(pullStage(130,2),1);assert.equal(pullStage(51,1),0);assert.equal(pullAction(0),null);assert.equal(pullAction(1),"refresh");assert.equal(pullAction(2),"home");assert.equal(pullAction(3),"deep");});
+import {pullStage,pullAction,pullOffset,pullProgress} from "./pull-ladder.mjs";
+test("deliberate thresholds, resistance and reversal",()=>{assert.equal(pullStage(95),0);assert.equal(pullStage(96),1);assert.equal(pullStage(183,1),1);assert.equal(pullStage(184,1),2);assert.equal(pullStage(319,2),2);assert.equal(pullStage(320,2),3);assert.equal(pullStage(310,3),3);assert.equal(pullStage(307,3),2);assert.equal(pullStage(170,2),1);assert.equal(pullStage(83,1),0);assert.equal(pullAction(0),null);assert.equal(pullAction(1),"refresh");assert.equal(pullAction(2),"home");assert.equal(pullAction(3),"deep");assert.ok(pullOffset(320)-pullOffset(184)<pullOffset(184)-pullOffset(96));assert.equal(pullProgress(96,1,false),0);assert.equal(pullProgress(319,2,false)>0.98,true);});
