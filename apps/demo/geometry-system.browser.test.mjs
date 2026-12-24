@@ -70,4 +70,35 @@ try{
  assert.ok((await focus.boundingBox()).height>closed+35);assert.equal(await detail.evaluate(e=>e.inert),false);
  await p.locator('#mobile-nav [data-page="inbox"]').click();assert.equal(await detail.count(),0);
  assert.deepEqual(errors,[]);await p.close();
+ // Shared route score, physical drag and restoration; actual pointer events, no cloned views.
+ const journey=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"dark",reducedMotion:"no-preference"});
+ const journeyErrors=[];journey.on("pageerror",e=>journeyErrors.push(e.message));
+ await journey.goto("http://127.0.0.1:4173/");await journey.locator('html[data-boot="ready"]').waitFor();
+ const route=(id)=>journey.locator('#desktop-nav [data-page="'+id+'"]');
+ const motionState=()=>journey.locator("#content").evaluate(e=>e.getAnimations({subtree:true}).map(a=>({delay:a.effect.getTiming().delay,duration:a.effect.getTiming().duration})));
+ await route("matters").evaluate(e=>e.click());
+ assert.equal(await journey.locator("#main").getAttribute("data-page"),"matters");
+ await poll(async()=>{const a=await motionState();return a.some(x=>x.delay===24)&&a.some(x=>x.delay===0);});
+ assert.ok(await journey.locator("#desktop-nav .palma-glide-marker").evaluate(e=>e.getAnimations().length>0));
+ await route("today").evaluate(e=>e.click());assert.equal(await journey.locator("#main").getAttribute("data-page"),"today");
+ await poll(async()=>!(await motionState()).length);
+ const sheet=journey.locator(".palma-fluid-agenda"),sheetDialog=journey.locator("#fluid-agenda-dialog"),sheetIdentity=await sheet.elementHandle();
+ const expandHandle=journey.getByRole("button",{name:"הרחבת סדר היום",exact:true});await expandHandle.scrollIntoViewIfNeeded();
+ let b=await expandHandle.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
+ await journey.mouse.move(x,y);await journey.mouse.down();await journey.mouse.move(x,y-48,{steps:5});
+ assert.equal(await sheet.getAttribute("data-dragging"),"true");assert.equal(await sheet.getAttribute("data-detent"),"pending");
+ await journey.mouse.move(x,y-100,{steps:5});assert.equal(await sheet.getAttribute("data-detent"),"armed");
+ await journey.mouse.up();assert.equal(await sheetDialog.evaluate(e=>e.open),true);
+ await poll(()=>sheet.evaluate(e=>!e.getAnimations().length));assert.ok(await sheetIdentity.evaluate(e=>e.parentElement.id==="fluid-agenda-dialog"));
+ const grab=journey.getByRole("button",{name:"כיווץ סדר היום",exact:true});b=await grab.boundingBox();x=b.x+b.width/2;y=b.y+b.height/2;
+ await journey.mouse.move(x,y);await journey.mouse.down();await journey.mouse.move(x,y+40,{steps:4});assert.equal(await sheet.getAttribute("data-detent"),"pending");
+ await journey.mouse.move(x,y+6,{steps:3});await journey.mouse.up();assert.equal(await sheetDialog.evaluate(e=>e.open),true);
+ await poll(()=>sheet.evaluate(e=>!e.getAnimations().length));
+ b=await grab.boundingBox();x=b.x+b.width/2;y=b.y+b.height/2;
+ await journey.mouse.move(x,y);await journey.mouse.down();await journey.mouse.move(x,y+110,{steps:6});assert.equal(await sheet.getAttribute("data-detent"),"armed");
+ await journey.mouse.up();assert.equal(await sheetDialog.evaluate(e=>e.open),false);
+ assert.ok(await sheetIdentity.evaluate(e=>e.parentElement.classList.contains("palma-fluid-agenda-slot")));assert.equal(await sheet.count(),1);
+ await poll(()=>sheet.evaluate(e=>!e.getAnimations().length));
+ await journey.emulateMedia({reducedMotion:"reduce"});await route("inbox").evaluate(e=>e.click());assert.equal((await motionState()).length,0);
+ assert.deepEqual(journeyErrors,[]);await journey.close();
 }finally{await browser.close();}
