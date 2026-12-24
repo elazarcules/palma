@@ -713,6 +713,40 @@ try{
  await lab.locator("#journey").selectOption("identity");await lab.locator("#outcome").selectOption("failure");await lab.locator("#next").click();await lab.locator("#next").click();await lab.locator("#next").click();
  assert.equal(await lab.locator('[data-variant=b] .batch-stage').getAttribute("data-step"),"0");
  for(const width of [320,390,768,1024,1440]){await lab.setViewportSize({width,height:800});assert.ok(await lab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+ // Batch 02.1: detent changes geometry only, even with a dirty draft.
+ await lab.setViewportSize({width:1440,height:900});await lab.locator("#journey").selectOption("invoice");
+ await lab.locator("#next").click();await money.fill("765.43");
+ const stageB=lab.locator('[data-variant=b] .batch-stage'),stageA=lab.locator('[data-variant=a] .batch-stage'),handle=stageB.locator(".batch-handle");
+ const compact=await batchB.boundingBox();await handle.press("Enter");
+ assert.equal(await handle.getAttribute("aria-expanded"),"true");assert.equal(await stageA.getAttribute("data-expanded"),"true");
+ assert.ok((await batchB.boundingBox()).height>compact.height);
+ assert.equal(await stageB.getAttribute("data-step"),"1");assert.equal(await money.inputValue(),"765.43");
+ await handle.press("Enter");assert.equal(await stageB.getAttribute("data-expanded"),"false");
+ await lab.locator("#reduce").uncheck();await lab.locator("#speed").selectOption("normal");
+ await handle.scrollIntoViewIfNeeded();const box=await handle.boundingBox();const x=box.x+box.width/2,y=box.y+box.height/2;
+ await lab.mouse.move(x,y);await lab.mouse.down();await lab.mouse.move(x,y-100,{steps:6});
+ assert.equal(await stageB.getAttribute("data-dragging"),"true");await lab.mouse.up();
+ assert.equal(await stageB.getAttribute("data-expanded"),"true");assert.equal(await stageB.getAttribute("data-dragging"),null);
+ assert.equal(await stageB.getAttribute("data-step"),"1");assert.equal(await money.inputValue(),"765.43");
+ // Horizontal movement never commits a detent or an action.
+ await lab.locator("#reduce").check();await handle.scrollIntoViewIfNeeded();const hbox=await handle.boundingBox();
+ await lab.mouse.move(hbox.x+hbox.width/2,hbox.y+hbox.height/2);await lab.mouse.down();await lab.mouse.move(hbox.x+hbox.width/2+100,hbox.y+hbox.height/2+5,{steps:5});await lab.mouse.up();
+ assert.equal(await stageB.getAttribute("data-expanded"),"true");
+ assert.equal(await stageB.getAttribute("data-step"),"1");
+ // Evidence from actual rendered synthetic UI, captured only by CI.
+ if(process.env.PALMA_FLUID_EVIDENCE){
+  const {mkdir}=await import("node:fs/promises");const dir=process.env.PALMA_FLUID_EVIDENCE;await mkdir(dir,{recursive:true});
+  for(const width of [390,1440]){
+   await lab.setViewportSize({width,height:900});await lab.locator("#width").selectOption(width===390?"phone":"wide");
+   for(const theme of ["light","dark"]){await lab.locator("#theme").selectOption(theme);
+    for(const journey of ["identity","card","invoice","payment","sheilta"]){
+     await lab.locator("#journey").selectOption(journey);await lab.locator("#next").click();
+     if(journey!=="identity")await stageB.locator(".batch-handle").press("Enter");
+     await lab.screenshot({path:dir+"/lab02-"+width+"-"+theme+"-"+journey+".png",fullPage:true,animations:"disabled"});
+    }
+   }
+  }
+ }
  assert.deepEqual(labExternal,[]);await lab.close();assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}
