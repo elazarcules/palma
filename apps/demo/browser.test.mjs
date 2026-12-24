@@ -757,6 +757,19 @@ try{
  await returnButton.press("Enter");await returnButton.press("Enter");
  await lab.locator("#reduce").check();await sameAnchor();
  assert.equal(await money.inputValue(),"918.27");assert.equal(await stageB.getAttribute("data-step"),"1");
+ // Shared engine profile adoption, no business mutation on visual controls.
+ assert.equal(await stageB.getAttribute("data-surface-family"),"finance");
+ assert.equal(await stageB.getAttribute("data-surface-adapter"),"context");
+ assert.equal(await stageB.getAttribute("data-motion-level"),"L2");
+ assert.equal(await stageB.getAttribute("data-anchor-valid"),"true");
+ await lab.locator("#journey").selectOption("identity");
+ assert.equal(await stageB.getAttribute("data-motion-level"),"L3");
+ assert.equal(await stageB.getAttribute("data-anchor-valid"),"false");
+ assert.equal(await handle.isVisible(),false);
+ await lab.locator("#journey").selectOption("card");
+ assert.equal(await stageB.getAttribute("data-surface-family"),"card");
+ assert.equal(await stageB.getAttribute("data-surface-mode"),"docked");
+ await sameAnchor();
  // Evidence from actual rendered synthetic UI, captured only by CI.
  if(process.env.PALMA_FLUID_EVIDENCE){
   const {mkdir}=await import("node:fs/promises");const dir=process.env.PALMA_FLUID_EVIDENCE;await mkdir(dir,{recursive:true});
