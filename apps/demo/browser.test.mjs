@@ -733,6 +733,30 @@ try{
  await lab.mouse.move(hbox.x+hbox.width/2,hbox.y+hbox.height/2);await lab.mouse.down();await lab.mouse.move(hbox.x+hbox.width/2+100,hbox.y+hbox.height/2+5,{steps:5});await lab.mouse.up();
  assert.equal(await stageB.getAttribute("data-expanded"),"true");
  assert.equal(await stageB.getAttribute("data-step"),"1");
+ // Batch 02.2: real anchor geometry; a single live form moves and retains state.
+ await lab.locator("#journey").selectOption("invoice");await lab.locator("#width").selectOption("phone");
+ const source=stageB.locator(".batch-anchor"),returnButton=stageB.locator(".batch-return");
+ async function sameAnchor(){
+  const a=await source.boundingBox(),b=await batchB.boundingBox();
+  for(const k of ["x","y","width","height"])assert.ok(Math.abs(a[k]-b[k])<=2,"source geometry "+k);
+ }
+ await sameAnchor();
+ const surfaceNode=await batchB.elementHandle();
+ await lab.locator("#next").click();await money.fill("918.27");
+ await returnButton.press("Enter");await sameAnchor();
+ assert.equal(await stageB.getAttribute("data-step"),"1");
+ assert.equal(await money.inputValue(),"918.27");
+ assert.equal(await lab.evaluate(e=>e===document.querySelector('[data-variant=b] .batch-surface'),surfaceNode),true);
+ await returnButton.press("Enter");assert.equal(await stageB.getAttribute("data-docked"),"false");
+ await money.focus();await money.press("Escape");assert.equal(await stageB.getAttribute("data-docked"),"true");
+ assert.equal(await returnButton.evaluate(e=>document.activeElement===e),true);await sameAnchor();
+ await lab.locator("#direction").selectOption("ltr");await lab.locator("#width").selectOption("wide");await sameAnchor();
+ await lab.locator("#direction").selectOption("rtl");await sameAnchor();
+ // Interrupt a CSS geometry transition without replacing the node or mutating the draft.
+ await lab.locator("#reduce").uncheck();await lab.locator("#speed").selectOption("slow");
+ await returnButton.press("Enter");await returnButton.press("Enter");
+ await lab.locator("#reduce").check();await sameAnchor();
+ assert.equal(await money.inputValue(),"918.27");assert.equal(await stageB.getAttribute("data-step"),"1");
  // Evidence from actual rendered synthetic UI, captured only by CI.
  if(process.env.PALMA_FLUID_EVIDENCE){
   const {mkdir}=await import("node:fs/promises");const dir=process.env.PALMA_FLUID_EVIDENCE;await mkdir(dir,{recursive:true});
