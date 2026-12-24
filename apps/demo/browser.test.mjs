@@ -699,6 +699,20 @@ try{
  for(const width of [320,390,768,1024,1440]){await lab.setViewportSize({width,height:800});assert.ok(await lab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
  await lab.locator("#reduce").uncheck();await lab.emulateMedia({reducedMotion:"reduce"});
  assert.equal(await lab.locator('[data-variant=b] .bar').first().evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ await lab.emulateMedia({reducedMotion:"no-preference"});await lab.goto("http://127.0.0.1:4173/motion-lab-02.html");
+ await lab.locator("#journey").selectOption("invoice");await lab.locator("#speed").selectOption("slow");await lab.locator("#next").click();
+ const batchA=lab.locator('[data-variant=a] .batch-surface'),batchB=lab.locator('[data-variant=b] .batch-surface');
+ assert.equal(await batchA.evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ assert.ok((await batchB.evaluate(e=>getComputedStyle(e).transitionDuration)).includes("0.8s"));
+ const money=lab.locator('[data-variant=b] .batch-money input');await money.fill("12.345");assert.equal(await lab.locator("#next").isDisabled(),true);await money.fill("123.45");
+ await lab.locator("#next").click();assert.equal(await money.inputValue(),"123.45");await lab.locator("#outcome").selectOption("unknown");await lab.locator("#next").click();
+ assert.equal(await lab.locator('[data-variant=b] .batch-stage').getAttribute("data-kind"),"unknown");
+ assert.ok((await lab.locator('[data-variant=b] .batch-description').textContent()).includes("נדרש בירור"));
+ await lab.locator("#previous").click();assert.equal(await money.inputValue(),"123.45");
+ await lab.locator("#reduce").check();assert.equal(await batchB.evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ await lab.locator("#journey").selectOption("identity");await lab.locator("#outcome").selectOption("failure");await lab.locator("#next").click();await lab.locator("#next").click();await lab.locator("#next").click();
+ assert.equal(await lab.locator('[data-variant=b] .batch-stage').getAttribute("data-step"),"0");
+ for(const width of [320,390,768,1024,1440]){await lab.setViewportSize({width,height:800});assert.ok(await lab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
  assert.deepEqual(labExternal,[]);await lab.close();assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}

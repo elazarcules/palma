@@ -1,0 +1,45 @@
+@import url('./motion-lab.css');
+#next{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button:disabled{opacity:.65;cursor:default}
+.batch-stage{min-block-size:540px;container-type:inline-size;overflow:clip;--batch-top:260px;--batch-start:12px;--batch-end:12px}
+.batch-heading{overflow-wrap:anywhere}
+.batch-context{font-size:14px}
+.batch-neighbor{display:grid;gap:8px;margin-block:24px}
+.batch-neighbor span{display:block;block-size:56px;border:1px solid var(--hairline);background:var(--quiet);border-radius:var(--palma-card-radius)}
+.batch-surface{position:absolute;inset-inline-start:var(--batch-start);inset-inline-end:var(--batch-end);inset-block-start:var(--batch-top);inset-block-end:12px;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:12px;border:1px solid var(--field);border-radius:var(--palma-card-radius);background:var(--paper);overflow:auto;overscroll-behavior:contain}
+.batch-handle{align-self:center;inline-size:32px;min-block-size:4px;border-radius:4px;background:var(--field)}
+.batch-title{overflow-wrap:anywhere}
+.batch-description{font-size:14px;overflow-wrap:anywhere}
+.batch-action{margin-block-start:auto;background:var(--accent);color:var(--on-accent);border-color:var(--accent);min-block-size:var(--palma-target);flex-shrink:0}
+.batch-action:active:not(:disabled){transform:scale(.99)}
+.batch-money{display:grid;gap:4px}
+.batch-money input{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--field);border-radius:var(--palma-radius);min-block-size:48px;inline-size:100%;padding:8px;font-variant-numeric:tabular-nums}
+.batch-error{font-size:13px;color:var(--palma-role-danger)}
+.batch-details{display:grid;gap:6px}
+.batch-details span{block-size:8px;background:var(--quiet);border-radius:4px;inline-size:72%}
+.batch-details span+span{inline-size:44%}
+.batch-stage[data-step="1"]{--batch-top:165px}
+.batch-stage[data-step="2"]{--batch-top:90px}
+.batch-stage[data-step="3"]{--batch-top:215px}
+.batch-stage[data-kind=success] .batch-description{color:var(--palma-role-success)}
+.batch-stage[data-kind=failure] .batch-description{color:var(--palma-role-danger)}
+.batch-stage[data-kind=unknown] .batch-description{color:var(--palma-role-warning)}
+.batch-brand{display:grid;place-items:center;min-block-size:72px}
+.batch-palm{display:block;inline-size:56px;block-size:56px;background:var(--brand-ink);mask:url('./packages/design-system/mark-32.svg') center/contain no-repeat;transform-origin:center bottom}
+.batch-stage[data-journey=identity]{--batch-top:145px}
+.batch-stage[data-journey=identity][data-step="1"]{--batch-top:110px}
+.batch-stage[data-journey=identity][data-step="2"]{--batch-top:110px}
+.batch-stage[data-journey=identity][data-step="3"]{--batch-top:70px;--batch-start:12px;--batch-end:12px}
+.batch-stage[data-journey=identity][data-step="1"] .batch-palm{transform:scale(.91,1.12)}
+.batch-stage[data-journey=identity][data-step="2"] .batch-palm{transform:scale(1)}
+.batch-stage[data-journey=identity][data-step="3"] .batch-palm{transform:translateY(-6px) scale(.7)}
+.batch-stage[data-journey=identity][data-step="3"] .batch-brand{min-block-size:48px}
+.batch-stage[data-journey=identity] .batch-details{display:none}
+.variant[data-variant=b] .batch-surface{transition:inset-block-start var(--palma-panel) var(--palma-motion-ease),inset-inline-start var(--palma-panel) var(--palma-motion-ease),inset-inline-end var(--palma-panel) var(--palma-motion-ease)}
+.variant[data-variant=b] .batch-palm{transition:transform var(--palma-expressive-motion) var(--palma-motion-ease)}
+.variant[data-variant=b] .batch-action{transition:transform var(--palma-press) var(--palma-motion-ease)}
+:root[data-speed=slow] .variant[data-variant=b] :is(.batch-surface,.batch-palm){transition-duration:800ms}
+@container (min-width:420px){.batch-stage:is([data-journey=invoice],[data-journey=payment],[data-journey=sheilta]) .batch-surface{inset-inline-start:42%;inset-block-start:90px}}
+@media (max-width:380px){.batch-stage{min-block-size:580px}}
+@media (forced-colors:active){.batch-palm{background:CanvasText;forced-color-adjust:none}.batch-handle{background:CanvasText;forced-color-adjust:none}}
+[hidden]{display:none!important}
