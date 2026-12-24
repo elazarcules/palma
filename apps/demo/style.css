@@ -683,3 +683,39 @@ html:has(#focus-review[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.palma-pull-pocket,.palma-pull-pocket .palma-pull-inner{transition:none!important}}
 :root[data-motion=reduce] .palma-pull-pocket,:root[data-motion=reduce] .palma-pull-pocket .palma-pull-inner{transition:none!important}
 @media(forced-colors:active){.palma-pull-pocket .palma-pull-progress,.palma-pull-pocket .palma-pull-icon{stroke:CanvasText}.palma-pull-pocket .palma-pull-detents i{background:CanvasText}}
+
+/* FL-06 — a real touch target, not a decorative drag-only affordance. */
+.palma-fluid-agenda-expand,.palma-fluid-agenda-grab{touch-action:none;user-select:none}
+.palma-fluid-agenda-grab{display:grid;place-items:center;inline-size:100%;min-block-size:48px;padding:0;background:transparent;border:0}
+.palma-fluid-agenda-grab[hidden]{display:none!important}
+.palma-fluid-agenda-grab span{display:block;inline-size:40px;block-size:4px;border-radius:99px;background:var(--field)}
+.palma-fluid-agenda[data-detent=armed] .palma-fluid-agenda-grab span{background:var(--accent)}
+.palma-fluid-agenda[data-dragging=true]{touch-action:none;will-change:transform;cursor:grabbing}
+.palma-fluid-agenda-dialog .palma-fluid-agenda-head{padding-block-end:var(--palma-space-2)}
+@media(min-width:701px){.palma-fluid-agenda-grab{cursor:grab}}
+/* Optical depth: richer controls and context chrome, legal content stays solid. */
+:root[data-protection=normal]:not([data-optical=baseline]) .palma-fluid-focus[data-state=pending]{
+ background:linear-gradient(155deg,var(--opt-accent-top),var(--opt-accent-bottom));
+ box-shadow:inset 0 1px 0 var(--opt-float-rim),inset 0 -1px 0 var(--opt-shadow-edge);
+}
+:root[data-protection=normal]:not([data-optical=baseline]) #content .palma-fluid-agenda.panel{
+ border-color:var(--hairline);box-shadow:inset 0 1px 0 var(--opt-rim),var(--shadow);
+}
+:root[data-protection=normal]:not([data-optical=baseline]) .palma-fluid-agenda-dialog .palma-fluid-agenda.panel{
+ border-color:var(--opt-functional-border);box-shadow:inset 0 1px 0 var(--opt-rim),0 16px 48px #00000025;
+}
+:root[data-protection=normal]:not([data-optical=baseline]) #dock-surface{
+ background:linear-gradient(180deg,var(--opt-float-top),var(--opt-float-bottom));
+ border-block-start-color:var(--opt-functional-border);
+}
+:root[data-protection=normal]:not([data-optical=baseline]) .desktop-command-field{
+ box-shadow:inset 0 1px 0 var(--opt-rim),inset 0 -1px 0 var(--opt-shadow-edge);
+}
+:root[data-protection=normal]:not([data-optical=baseline]) .palma-fluid-focus-actions button.primary:not(:disabled){
+ background:var(--on-accent);color:var(--accent);box-shadow:inset 0 1px 0 var(--opt-rim),0 2px 6px #00000018;
+}
+@media(forced-colors:active){
+ :root[data-protection=normal]:not([data-optical=baseline]) :is(.palma-fluid-focus[data-state=pending],#dock-surface,.desktop-command-field){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+ :root[data-protection=normal]:not([data-optical=baseline]) .palma-fluid-focus-actions button.primary:not(:disabled){background:ButtonFace;color:ButtonText;box-shadow:none}
+ .palma-fluid-agenda-grab span{background:CanvasText}
+}
