@@ -18,6 +18,6 @@ try{
  assert.ok(heights[0]<heights[1]-100);assert.ok(Math.abs(heights[1]-heights[2])<2);
  assert.ok(positions[2]>positions[1]+100,"C locates the dock at the bottom");
  const results=JSON.parse(await p.locator("#results").textContent());assert.equal(results.length,3);assert.ok(results.every(r=>r.correctAmount&&r.outcome==="review"&&r.focusRating===4),JSON.stringify(results));
- await p.locator("#begin").click();await p.keyboard.press("Escape");await p.waitForFunction(()=>JSON.parse(document.querySelector("#results").textContent).length===4);const cancelled=JSON.parse(await p.locator("#results").textContent()).at(-1);assert.equal(cancelled.outcome,"cancel");assert.equal(cancelled.correctAmount,null);assert.deepEqual(errors,[]);
+ await p.locator("#begin").click();await p.keyboard.press("Escape");for(let i=0;i<100&&JSON.parse(await p.locator("#results").textContent()).length!==4;i++)await new Promise(r=>setTimeout(r,20));assert.equal(JSON.parse(await p.locator("#results").textContent()).length,4,"cancelled trial is recorded once");const cancelled=JSON.parse(await p.locator("#results").textContent()).at(-1);assert.equal(cancelled.outcome,"cancel");assert.equal(cancelled.correctAmount,null);assert.deepEqual(errors,[]);
  await p.close();
 }finally{await browser.close();}
