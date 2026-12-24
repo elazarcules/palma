@@ -1,3 +1,4 @@
+import {glide,motionEnter,cancelMotion} from "./flow.mjs";
 // F1 placement prototype only. No financial records, network, storage or mutations.
 export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={}){
  const doc=host.ownerDocument;
@@ -8,14 +9,16 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={
  const button=(label,fn,cls="quiet")=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",()=>{if(allowed()&&root.isConnected)fn();});return b;};
  function card(title,description){const s=el("section",undefined,"pf-card");s.append(el("h2",title));if(description)s.append(el("p",description,"muted"));return s;}
  function pair(parent,title,description,action){const r=el("div",undefined,"pf-row palma-template-row"),body=el("div");body.append(el("h3",title),el("p",description,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
- function go(id){current=id;composer=null;render(true);}
+ function go(id){if(!tabs.some(([key])=>key===id)||id===current&&!composer)return;current=id;composer=null;render(true);}
  const future=(label="טרם זמין")=>el("span",label,"pf-future");
+ const notice=el("p","תצוגת דוגמה בלבד · מיקומים וכיתובים להמחשה. אין נתונים כספיים, חיובים או חיבור לספק.","pf-notice");
+ const nav=el("nav",undefined,"pf-nav palma-glide-nav");nav.setAttribute("aria-label","ניווט כספים");
+ const controls=new Map();for(const [id,label] of tabs){const b=button(label,()=>go(id),"quiet nav-button");b.dataset.financeTab=id;controls.set(id,b);nav.append(b);}
+ const body=el("div",undefined,"pf-body");root.append(notice,nav,body);
  function render(focus=false){
-  root.replaceChildren();if(!allowed())return;
-  const notice=el("p","תצוגת דוגמה בלבד · מיקומים וכיתובים להמחשה. אין נתונים כספיים, חיובים או חיבור לספק.","pf-notice");root.append(notice);
-  const nav=el("nav",undefined,"pf-nav");nav.setAttribute("aria-label","ניווט כספים");
-  for(const [id,label] of tabs){const b=button(label,()=>go(id));if(id===current)b.setAttribute("aria-current","page");nav.append(b);}root.append(nav);
-  const body=el("div",undefined,"pf-body");root.append(body);
+  cancelMotion(body);body.replaceChildren();if(!allowed())return;
+  for(const [id,b] of controls){if(id===current)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
+  root.dataset.financePage=current;glide(nav,{animate:focus});
   if(current==="overview"){
    const metrics=el("section",undefined,"pf-metrics palma-template-grid");metrics.setAttribute("aria-label","מדדים פיננסיים — מקום שמור");
    for(const [label,sub,role,path] of [["נגבה החודש","תקבולים שהתאמתם אומתה","inflow","M12 4v14m-5-5 5 5 5-5M4 20h16"],["יתרת חובות","לאחר שיוך תקבולים וזיכויים","neutral","M5 4h14v16H5zM8 9h8M8 13h6"],["עבודה שטרם חויבה","רק עבודה שאושרה לחיוב","review","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"],["הוצאות החודש","הוצאות שטרם סווגו בנפרד","outflow","M12 20V6m-5 5 5-5 5 5M4 4h16"]]){
@@ -41,7 +44,7 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={
    for(const [t,d] of [["דוחות רווחיות","מבוססים על חיובים, עבודה והוצאות שאושרו"],["התאמות ותזרים","מידע מאומת ממקורות מורשים"],["העברה לרואה החשבון","מסמכי מקור, דוחות וייצוא מורשה"],["סגירת תקופה","בקרת פריטים פתוחים ואישור"]])pair(p,t,d,future());
    body.append(p,card("נאמנויות ופיקדונות","יכולת נפרדת שתוצג רק לאחר הגדרה ובדיקת הרשאות. אינה פעילה בדוגמה."));
   }
-  if(focus){const target=composer&&current==="income"?body.querySelector("h2"):nav.querySelector('[aria-current="page"]');if(target){if(target.tagName==="H2")target.tabIndex=-1;target.focus({preventScroll:true});}}
+  if(focus){motionEnter(body,"context");const target=composer&&current==="income"?body.querySelector("h2"):nav.querySelector('[aria-current="page"]');if(target){if(target.tagName==="H2")target.tabIndex=-1;target.focus({preventScroll:true});}}
  }
  host.append(root);render();return root;
 }
