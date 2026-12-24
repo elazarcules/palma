@@ -21,3 +21,14 @@ Matter list → matter → list, recent comparison → review → documents, con
 
 ## Evidence and boundaries
 Unit tests for viewport geometry, immutable bounded recipes and invalid anchors; browser tests for immediate destination, empty inert cue, return focus, draft transfer and reduced motion. CI, rendered motion review, physical device measurements and cross-browser/AT acceptance remain separate gates. The remaining 5.1 journeys, 5.2 Craft, 5.3 Intelligence and 5.4 Release Candidate are not completed by this change.
+
+
+## Polish and nested journeys
+
+The continuity layer now interpolates physical contour coordinates (left, top, width, height and corner radius) on a single inert decorative surface. It does not scale text, icons or the border. The contour retains its opacity through 84% of the motion and disappears only after reaching the target. The live destination is available immediately, and the existing route score excludes its anchor. The surface uses existing accent tokens; no brand or palette change.
+
+The bounded in-memory return trail holds at most four exact, scoped route edges. It restores focus and scroll through nested journeys (list → matter → Sheilta or worktime → matter → list), and is cleared on unrelated navigation, protection, workspace change, reset and backgrounding. Time opened from Today, a matter or Calendar returns to its original control. Direct entry with no valid parent returns to Calendar. Matter context uses Unfold/Settle and immediate native disclosure semantics; the old context DOM is never copied.
+
+Magic Box transfers a question into the existing Sheilta composer without remounting it when the user is already there. A different existing unsent draft is preserved; the new question remains in Magic Box with visible feedback. No automatic submission. The draft and route history remain local demo state only.
+
+Additional gates: contour geometry without transform scaling, bounded nested return identity, focus restoration across multiple routes, draft conflict, original time entry focus, viewport resize cancellation, and reduced motion. The source is a geometry-only carrier, not a screenshot or a full shared-element morph. Actual visual quality, device frame timing, the remaining Craft/Intelligence journeys and production persistence still require their own acceptance.
