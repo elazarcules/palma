@@ -10,11 +10,13 @@ export function glide(nav,{animate=true}={}){
  if(!mark){mark=nav.ownerDocument.createElement("span");mark.className="palma-glide-marker";mark.setAttribute("aria-hidden","true");nav.prepend(mark);}
  if(!selected||!nav.getClientRects().length){mark.hidden=true;return;}
  const prev=mark.hidden?null:mark.getBoundingClientRect(),base=nav.getBoundingClientRect(),target=selected.getBoundingClientRect();
- mark.getAnimations?.().forEach(a=>a.cancel());mark.hidden=false;const x=target.left-base.left,y=target.top-base.top;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
- if(animate&&!reduced()&&prev?.width&&mark.animate&&(Math.abs(prev.left-target.left)>1||Math.abs(prev.top-target.top)>1)){const dx=prev.left-base.left,dy=prev.top-base.top;mark.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});}
+ cancelMotion(mark);mark.hidden=false;const x=target.left-base.left,y=target.top-base.top;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
+ if(animate&&!reduced()&&prev?.width&&mark.animate&&(Math.abs(prev.left-target.left)>1||Math.abs(prev.top-target.top)>1)){const dx=prev.left-base.left,dy=prev.top-base.top;animateVisual(mark,[{transform:"translate("+dx+"px,"+dy+"px)"},{transform:mark.style.transform}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});}
 }
 export function reveal(root,{animate=true}={}){return motionEnter(root,"page",{animate});}
-export function cancelMotion(root){root.getAnimations?.({subtree:true}).forEach(a=>a.cancel());}
+export function cancelMotion(root){try{for(const a of root?.getAnimations?.({subtree:true})??[]){try{a.cancel();}catch{ /* visual cleanup is best effort */ }}}catch{ /* unsupported animation enumeration */ }}
+// The semantic DOM must already be committed before calling this optional effect.
+export function animateVisual(node,frames,timing){try{if(!mayAnimate(node))return null;return node.animate(frames,timing)??null;}catch{return null;}}
 
 /** Enhance an existing native input. Must be placed inside its original label. */
 export function motionControl(input,kind=input.type){
@@ -42,14 +44,14 @@ export const FLOW_RECIPES=Object.freeze(Object.fromEntries(Object.entries({
  result:{token:"--palma-feedback",ms:140,offset:0}
 }).map(([name,r])=>[name,Object.freeze(r)])));
 const localMotion=new WeakMap();
-export function cancelEnter(node){const a=localMotion.get(node);if(a){localMotion.delete(node);a.cancel();}}
+export function cancelEnter(node){const a=localMotion.get(node);if(a){localMotion.delete(node);try{a.cancel();}catch{}}}
 export function motionEnter(node,kind="context",{animate=true}={}){
  cancelEnter(node);
  const recipe=FLOW_RECIPES[kind],doc=node.ownerDocument,win=doc?.defaultView;
  if(!recipe||!animate||!node.isConnected||doc.hidden||node.closest("[hidden]")||!node.getClientRects().length||!node.animate||!win||doc.documentElement.dataset.motion==="reduce"||win.matchMedia("(prefers-reduced-motion: reduce)").matches)return null;
  const style=win.getComputedStyle(node),raw=style.getPropertyValue(recipe.token).trim(),n=parseFloat(raw),ms=Number.isFinite(n)&&n>0?(raw.endsWith("ms")?n:raw.endsWith("s")?n*1000:recipe.ms):recipe.ms;
- const a=node.animate([{opacity:.86,transform:recipe.offset?"translateY("+recipe.offset+"px)":"none"},{opacity:1,transform:"none"}],{duration:Math.min(ms,360),easing:style.getPropertyValue("--palma-motion-ease").trim()||"cubic-bezier(.2,.8,.2,1)"});
- localMotion.set(node,a);const release=()=>{if(localMotion.get(node)===a)localMotion.delete(node);};a.addEventListener("finish",release,{once:true});a.addEventListener("cancel",release,{once:true});return a;
+ const a=animateVisual(node,[{opacity:.86,transform:recipe.offset?"translateY("+recipe.offset+"px)":"none"},{opacity:1,transform:"none"}],{duration:Math.min(ms,360),easing:style.getPropertyValue("--palma-motion-ease").trim()||"cubic-bezier(.2,.8,.2,1)"});
+ if(!a)return null;localMotion.set(node,a);const release=()=>{if(localMotion.get(node)===a)localMotion.delete(node);};a.addEventListener("finish",release,{once:true});a.addEventListener("cancel",release,{once:true});return a;
 }
 
 /* FL-02/09: one bounded route score; ready DOM is never hidden or duplicated. */
@@ -58,7 +60,7 @@ export function routeMotionPlan(count,direction=1){
 }
 function mayAnimate(node){
  const doc=node?.ownerDocument,win=doc?.defaultView;
- return !!(win&&node.isConnected&&!doc.hidden&&doc.documentElement.dataset.protection!=="privacy"&&doc.documentElement.dataset.protection!=="locked"&&doc.documentElement.dataset.motion!=="reduce"&&!win.matchMedia("(prefers-reduced-motion: reduce)").matches&&node.animate&&node.getClientRects().length&&!node.closest("[hidden]"));
+ return !!(win&&node?.isConnected&&!doc.hidden&&doc.documentElement.dataset.protection!=="privacy"&&doc.documentElement.dataset.protection!=="locked"&&doc.documentElement.dataset.motion!=="reduce"&&!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches&&typeof node.animate==="function"&&node.getClientRects().length&&!node.closest("[hidden]"));
 }
 export function choreographRoute(root,{direction=1,animate=true}={}){
  cancelMotion(root);
@@ -68,16 +70,16 @@ export function choreographRoute(root,{direction=1,animate=true}={}){
  const sign=root.ownerDocument.documentElement.dir==="rtl"?-1:1;
  return routeMotionPlan(nodes.length,direction*sign).map((r,i)=>{
   const node=nodes[i];
-  const a=node.animate([{opacity:.94,transform:"translate("+r.x+"px,"+r.y+"px)"},{opacity:1,transform:"none"}],{duration:r.duration,delay:r.delay,fill:"backwards",easing:"cubic-bezier(.2,.8,.2,1)"});
+  const a=animateVisual(node,[{opacity:.94,transform:"translate("+r.x+"px,"+r.y+"px)"},{opacity:1,transform:"none"}],{duration:r.duration,delay:r.delay,fill:"backwards",easing:"cubic-bezier(.2,.8,.2,1)"});
   return a;
- });
+ }).filter(Boolean);
 }
 /* FL-04: safe geometry only. A live node can move; no old view/snapshot layer. */
 export function morphSurface(node,from,to,{animate=true}={}){
- if(!animate||!mayAnimate(node)||!from?.width||!from?.height||!to?.width||!to?.height)return null;
+ if(!animate||!mayAnimate(node)||![from?.x,from?.y,from?.width,from?.height,to?.x,to?.y,to?.width,to?.height].every(Number.isFinite)||Math.min(from.width,from.height,to.width,to.height)<=0)return null;
  cancelMotion(node);
  const clamp=n=>Math.max(.35,Math.min(1.3,n));
- return node.animate([{transformOrigin:"top left",transform:"translate("+(from.x-to.x)+"px,"+(from.y-to.y)+"px) scale("+clamp(from.width/to.width)+","+clamp(from.height/to.height)+")"},{transformOrigin:"top left",transform:"none"}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"});
+ return animateVisual(node,[{transformOrigin:"top left",transform:"translate("+(from.x-to.x)+"px,"+(from.y-to.y)+"px) scale("+clamp(from.width/to.width)+","+clamp(from.height/to.height)+")"},{transformOrigin:"top left",transform:"none"}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"});
 }
 /* FL-06: direct vertical manipulation with a deliberate release detent. */
 export function surfaceDrag(dx,dy,open){
