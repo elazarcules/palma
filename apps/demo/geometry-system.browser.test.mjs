@@ -152,6 +152,31 @@ try{
  assert.equal(await spatial.locator(".palma-continuity-cue").count(),0);
  await spatial.getByRole("button",{name:"כל התיקים",exact:true}).click();
  assert.equal(await spatial.evaluate(()=>document.activeElement?.closest("[data-continuity-key]")?.dataset.continuityKey),key);
+ // Nested journey and conflicting draft are safe in reduced-motion mode as well.
+ await spatial.locator("#content [data-continuity-key] button").first().click();
+ await spatial.getByRole("button",{name:"שאילתא · דמה",exact:true}).click();
+ await field.fill("טיוטה קיימת");
+ const composerIdentity=await field.elementHandle();
+ await spatial.locator("#query").click();await spatial.locator("#query").fill("שאלה חדשה");
+ await spatial.locator("#omni-sheilta").click();
+ assert.equal(await field.inputValue(),"טיוטה קיימת");assert.equal(await spatial.locator("#query").inputValue(),"שאלה חדשה");
+ assert.ok((await spatial.locator("#review").innerText()).includes("כבר קיימת טיוטה"));
+ await field.fill("");await spatial.locator("#omni-sheilta").click();
+ assert.equal(await field.inputValue(),"שאלה חדשה");assert.ok(await composerIdentity.evaluate(e=>e.isConnected));
+ await spatial.getByRole("button",{name:"חזרה לתיק",exact:true}).click();
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.dataset.continuityKey),"matter-sheilta");
+ await spatial.getByRole("button",{name:"מדידת עבודה בתיק",exact:true}).click();
+ await spatial.getByRole("button",{name:"חזרה לפאלמה",exact:true}).click();
+ assert.equal(await spatial.locator("#main").getAttribute("data-page"),"matter");
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.dataset.continuityKey),"matter-time");
+ await spatial.getByRole("button",{name:"כל התיקים",exact:true}).click();
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.closest("[data-continuity-key]")?.dataset.continuityKey),key);
+ await spatial.emulateMedia({reducedMotion:"no-preference"});
+ await poll(()=>spatial.locator("#content").evaluate(e=>!e.getAnimations({subtree:true}).length));
+ const geometry=await spatial.locator("#content [data-continuity-key] button").first().evaluate(b=>{b.click();const a=document.querySelector(".palma-continuity-cue")?.getAnimations()[0];return a?.effect.getKeyframes().map(k=>({width:k.width,transform:k.transform,opacity:k.opacity}));});
+ assert.ok(geometry?.length===3&&geometry.every(k=>k.transform===undefined));assert.notEqual(geometry[0].width,geometry[1].width);
+ await spatial.setViewportSize({width:390,height:844});assert.equal(await spatial.locator(".palma-continuity-cue").count(),0);
+ assert.ok(await spatial.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  assert.deepEqual(spatialErrors,[]);await spatial.close();
 
  // FL resilience: real state and keyboard controls survive a throwing motion API.
