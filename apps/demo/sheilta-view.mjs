@@ -1,3 +1,4 @@
+import {pageHeading} from "./packages/design-system/surface-system.mjs";
 import {semanticLabel} from "./packages/design-system/semantic.mjs";
 import {translate} from "./packages/language/runtime.mjs";
 import {examplesFor} from "./sheilta-core.mjs";
@@ -9,7 +10,7 @@ export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,cha
  const valid=()=>allowed()&&wrap.isConnected;
  let selected=null,active=null;
  const content=el("div",undefined,"sheilta-body");
- const header=el("div",undefined,"palma-page-heading");header.append(el("h1",t("title")),el("p",t("notice"),"muted"));wrap.append(header);if(exit)wrap.append(btn(t("return"),exit,"quiet"));const chatHost=el("div",undefined,"sheilta-chat-host");wrap.append(chatHost,content);root.append(wrap);if(chat)chat(chatHost);
+ pageHeading(wrap,t("title"),t("notice"));if(exit)wrap.append(btn(t("return"),exit,"quiet"));const chatHost=el("div",undefined,"sheilta-chat-host");wrap.append(chatHost,content);root.append(wrap);if(chat)chat(chatHost);
  function render(){
   if(!valid())return;content.replaceChildren();
   const list=store.list(scope,matter);
