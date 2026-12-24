@@ -38,7 +38,8 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await r.getByRole("button",{name:"הכן טיוטת חשבונית",exact:true}).click();await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
  await r.locator(".palma-chat-proposal").last().getByRole("button",{name:"פתיחת טופס דמה"}).click();assert.equal(await amount.inputValue(),"");
  await action.getByRole("button",{name:"סגירת המחשה"}).click();
- await r.getByRole("button",{name:/בדיקת שינוי בין גרסאות/}).first().click();
+ assert.equal(await r.locator(".sheilta-body > textarea").count(),0);
+ const example=r.getByRole("button",{name:/בדיקת שינוי בין גרסאות/}).first();await example.click();assert.equal(await example.getAttribute("aria-pressed"),"true");
  await r.getByRole("button",{name:"פתיחת תוצר דמה"}).click();
  await r.getByRole("textbox",{name:"טיוטת עבודה"}).fill("עריכה ידנית לבדיקה");
  await r.getByRole("button",{name:"שמירת עריכה מקומית"}).click();

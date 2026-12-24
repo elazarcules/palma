@@ -16,17 +16,18 @@ export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,cha
   const list=store.list(scope,matter);
   if(!active){
    content.append(el("h2",t("subtitle")));
-   const prompt=el("textarea");prompt.maxLength=400;prompt.rows=3;prompt.setAttribute("aria-label",t("prompt"));prompt.placeholder=t("prompt");
-   const start=btn(t("start"),()=>{if(!selected)return;const s=store.start(scope,matter,selected);if(!s){status.textContent=t("limit");return;}active=s;render();},"primary");start.disabled=true;
+   const start=btn(t("start"),()=>{if(!selected)return;const s=store.start(scope,matter,selected);if(!s){status.textContent=t("limit");return;}active=s;render();content.querySelector("h2")?.focus({preventScroll:true});},"primary sheilta-example-start");start.disabled=!selected;
    const status=el("p");status.setAttribute("role","status");
-   content.append(prompt,el("p",t("fixed"),"muted"),start,status,el("h3",t("examples")));
-   for(const x of examples)content.append(btn(t(x.kind,{title:x.title}),()=>{selected=x;prompt.value=t(x.kind,{title:x.title});start.disabled=false;prompt.focus();},"quiet"));
+   const options=el("div",undefined,"sheilta-example-options");options.setAttribute("role","group");options.setAttribute("aria-label",t("examples"));
+   content.append(el("p",t("fixed"),"muted"),el("h3",t("examples")),options);
+   for(const x of examples){const choice=btn(t(x.kind,{title:x.title}),()=>{selected=x;for(const b of options.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===choice));start.disabled=false;},"quiet");choice.setAttribute("aria-pressed",String(selected?.id===x.id));options.append(choice);}
+   content.append(start,status);
    if(!examples.length)content.append(el("p",t("empty"),"muted"));
    if(list.length){content.append(el("h3",t("history")));for(const s of list)content.append(btn(s.title+" · "+t("revision",{number:s.revision}),()=>{active=s;render();},"quiet"));}
    return;
   }
   const s=active,area=el("div",undefined,"sheilta-work"),editor=el("section",undefined,"panel"),source=el("section",undefined,"panel");
-  content.append(btn(t("new"),()=>{active=null;selected=null;render();},"quiet"),el("h2",s.title),el("p",t("revision",{number:s.revision}),"muted"),area);
+  const artifactTitle=el("h2",s.title);artifactTitle.tabIndex=-1;content.append(btn(t("new"),()=>{active=null;selected=null;render();},"quiet"),artifactTitle,el("p",t("revision",{number:s.revision}),"muted"),area);
   editor.append(el("h3",t("artifact")));const field=el("textarea");field.value=s.text;field.rows=5;field.maxLength=4000;field.setAttribute("aria-label",t("artifact"));field.dir="auto";
   const status=el("p");status.setAttribute("role","status");
   const save=btn(t("save"),()=>{const updated=store.save(scope,matter,s.id,s.revision,field.value);if(updated){active=updated;render();}},"quiet");editor.append(field,save,status);

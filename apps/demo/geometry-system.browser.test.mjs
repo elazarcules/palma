@@ -74,6 +74,17 @@ try{
   await p.locator('[data-tool="finance"] button').click();assert.equal(await p.locator("#main").getAttribute("data-surface"),"standard");if(evidence)await p.screenshot({path:evidence+"/surface-finance-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
   const labels=await p.locator(".pf-metric .palma-semantic-label").evaluateAll(es=>es.map(e=>({role:e.dataset.role,text:e.textContent,icon:!!e.querySelector('svg[aria-hidden=true]')})));
   assert.deepEqual(labels.map(x=>x.role),["inflow","neutral","review","outflow"]);assert.ok(labels.every(x=>x.text&&x.icon));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await p.locator('[data-finance-tab="income"]').click();
+  const invoice=p.locator(".pf-row").filter({has:p.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"});
+  await invoice.click();const action=p.locator(".palma-action-dialog[open]"),amount=action.getByLabel("סכום דוגמה (₪)");
+  await amount.fill("42.50");const compact=await action.boundingBox();
+  assert.ok(compact.x>=-1&&compact.y>=-1&&compact.x+compact.width<=width+1&&compact.y+compact.height<=901);
+  if(evidence)await p.screenshot({path:evidence+"/sse05-finance-working-"+width+"-"+scheme+".png",animations:"disabled"});
+  await action.getByRole("button",{name:"הרחבת משטח"}).click();const expanded=await action.boundingBox();
+  assert.ok(width<=700?expanded.height>compact.height:expanded.width>=compact.width);assert.equal(await amount.inputValue(),"42.50");
+  if(evidence)await p.screenshot({path:evidence+"/sse05-finance-expanded-"+width+"-"+scheme+".png",animations:"disabled"});
+  await action.evaluate(e=>e.close());await poll(async()=>await p.locator(".palma-action-dialog .palma-action-content").locator("input").count()===0);
+  await invoice.click();assert.equal(await amount.inputValue(),"42.50");await p.keyboard.press("Escape");assert.ok(await invoice.evaluate(e=>e===document.activeElement));
   await go("tools");await p.locator('[data-tool="time"] button').click();assert.equal(await p.locator("#main").getAttribute("data-surface"),"work");if(evidence)await p.screenshot({path:evidence+"/surface-time-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
   assert.deepEqual(await p.locator(".row-item .palma-semantic").evaluateAll(es=>es.map(e=>e.dataset.role)),["appointment","deadline","factual","authority"]);await p.locator(".palma-time-picker select").first().selectOption("binding_deadline");assert.equal(await p.locator(".time-purpose-marker .palma-semantic").getAttribute("data-role"),"deadline");
   await go("tools");if(evidence)await p.screenshot({path:evidence+"/tools-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});await p.locator('[data-tool="sheilta"] button').click();assert.ok(await p.locator(".sheilta .palma-page-heading").isVisible());assert.equal(await p.locator("#main").getAttribute("data-surface"),"work");if(evidence)await p.screenshot({path:evidence+"/surface-sheilta-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});

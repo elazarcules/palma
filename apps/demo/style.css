@@ -852,7 +852,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 @media(forced-colors:active){.palma-inline-card-facts{background:Canvas;color:CanvasText;border-color:CanvasText}}
 
 /* SSE-03b: one contextual modal, side pane on desktop / bottom sheet on narrow screens. */
-.palma-action-dialog{position:fixed;inset:0 0 0 auto;inset-inline-start:auto;inset-inline-end:0;inset-block-start:0;inset-block-end:0;margin:auto 0;inline-size:min(480px,100vw);max-inline-size:100vw;block-size:auto;max-block-size:calc(100dvh - 24px);padding:0;border:1px solid var(--field);border-radius:var(--palma-card-radius);background:var(--paper);color:var(--ink);overflow:auto;overscroll-behavior:contain;transform:translateY(var(--palma-surface-drag,0px))}
+.palma-action-dialog{position:fixed;inset:auto;inset-inline-end:0;inset-block:0;margin:auto 0;inline-size:min(480px,100vw);max-inline-size:100vw;block-size:auto;max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px);padding:0;border:1px solid var(--field);border-radius:var(--palma-card-radius);background:var(--paper);color:var(--ink);overflow:auto;overscroll-behavior:contain;transform:translateY(var(--palma-surface-drag,0px))}
 .palma-action-dialog::backdrop{background:rgba(0,0,0,.48)}
 .palma-action-panel{display:grid;gap:var(--palma-space-3);padding:var(--palma-panel-padding);min-inline-size:0;overflow-wrap:anywhere}
 .palma-action-tools{display:flex;justify-content:space-between;gap:var(--palma-space-2);flex-wrap:wrap}
@@ -863,9 +863,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-action-content :is(input,select){min-block-size:var(--palma-target);inline-size:100%;min-inline-size:0;font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--field);border-radius:var(--palma-radius);padding:var(--palma-space-2)}
 .palma-action-content input[aria-invalid=true]{border-color:var(--palma-role-danger)}
 .pf-draft-error{color:var(--palma-role-danger)}.pf-draft-amount{font-size:1.5rem;font-variant-numeric:tabular-nums;justify-self:start}
-.palma-action-dialog[data-surface-mode=expanded]{inline-size:min(640px,100vw);max-block-size:100dvh}
-@media(max-width:700px){.palma-action-dialog{inset: auto 0 0;inset-inline:0;inset-block-end:0;inset-block-start:auto;margin:0;inline-size:100%;max-inline-size:100%;max-block-size:80dvh;border-end-start-radius:0;border-end-end-radius:0}.palma-action-dialog[data-surface-mode=expanded]{inline-size:100%;max-block-size:96dvh}.palma-action-panel{padding-block-end:max(var(--palma-panel-padding),env(safe-area-inset-bottom))}}
-@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition:inline-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease),max-block-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease);animation:palma-action-entry var(--palma-panel) var(--palma-motion-ease) both}@keyframes palma-action-entry{from{transform:translateY(12px)}to{transform:translateY(var(--palma-surface-drag,0px))}}}
+.palma-action-dialog[data-surface-mode=expanded]{inline-size:min(640px,100vw);max-block-size:min(100dvh,var(--palma-action-viewport,100dvh))}
+@media(max-width:700px){.palma-action-dialog{inset:auto;inset-inline:0;inset-block-end:var(--palma-action-bottom,0px);inset-block-start:auto;margin:0;inline-size:100%;max-inline-size:100%;max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .8);border-end-start-radius:0;border-end-end-radius:0}.palma-action-dialog[data-surface-mode=expanded]{inline-size:100%;max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .96)}.palma-action-panel{padding-block-end:max(var(--palma-panel-padding),env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition:inline-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease),max-block-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease)}}
 .palma-action-dialog[data-dragging=true]{transition:none!important;animation:none!important}
 @media(forced-colors:active){.palma-action-dialog{background:Canvas;color:CanvasText;border-color:CanvasText}}
 
@@ -878,8 +878,8 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 /* SSE-04a: detents are actual geometry, not only a maximum-height hint.
    Content remains scrollable; keyboard/short viewport clamps remain in force. */
 @media(max-width:700px){
- .palma-action-dialog{min-block-size:min(50dvh,80dvh)}
- .palma-action-dialog[data-surface-mode=expanded]{min-block-size:90dvh}
+ .palma-action-dialog{min-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .5)}
+ .palma-action-dialog[data-surface-mode=expanded]{min-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .9)}
 }
 @media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition-property:inline-size,min-block-size,max-block-size}}
 
@@ -888,3 +888,23 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-action-review-facts>div{border-block-end:1px solid var(--hairline);padding-block-end:var(--palma-space-2)}
 .palma-action-review-facts dt{font-size:13px;color:var(--muted)}
 .palma-action-review-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere}
+
+/* SSE-05a — focused density and clear interaction hierarchy. */
+.palma-action-tools{position:sticky;inset-block-start:0;z-index:1;background:var(--paper);padding-block-end:var(--palma-space-1);border-block-end:1px solid var(--hairline)}
+.palma-action-tools button,.palma-action-content button{min-inline-size:var(--palma-target)}
+.palma-action-panel h2{margin:0;font-size:1.125rem;line-height:1.45;overflow-wrap:anywhere}
+.palma-action-dialog{scroll-padding-block-start:calc(var(--palma-target) + var(--palma-space-3))}
+#content .palma-inline-card>.row-item{padding-block:var(--palma-space-2)}
+@media(max-width:420px){
+ #content .palma-person-card>.row-item{grid-template-columns:36px minmax(0,1fr);align-items:center}
+ #content .palma-person-card>.row-item>.avatar{grid-column:1;grid-row:1;align-self:start}
+ #content .palma-person-card>.row-item>.row-main{grid-column:2;grid-row:1}
+ #content .palma-person-card>.row-item>.palma-inline-card-actions{grid-column:2;grid-row:2}
+ #content .palma-inline-card>.row-item{gap:var(--palma-space-1)}
+}
+.sheilta-example-options{display:grid;gap:var(--palma-space-1);min-inline-size:0}
+.sheilta-example-options button{min-block-size:var(--palma-target);border:1px solid var(--hairline);background:var(--paper);text-align:start;padding-inline:var(--palma-space-3)}
+.sheilta-example-options button[aria-pressed=true]{border-color:var(--accent);outline:1px solid var(--accent);color:var(--ink)}
+.sheilta-body>.sheilta-example-start{justify-self:start;min-block-size:var(--palma-target)}
+.palma-chat-hints button{font-size:13px;min-inline-size:var(--palma-target);padding-inline:var(--palma-space-2)}
+@media(forced-colors:active){.palma-action-tools,.sheilta-example-options button{background:Canvas;color:CanvasText}.sheilta-example-options button[aria-pressed=true]{outline:2px solid Highlight}}
