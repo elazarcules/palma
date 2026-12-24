@@ -121,6 +121,15 @@ try{
  assert.equal(await page.locator(".workspace-layout").evaluate(e=>getComputedStyle(e).maxInlineSize),"1480px");
  assert.ok((await page.locator("#content").innerText()).includes("1,950,000"));
  await desktop.getByRole("button",{name:"משימות",exact:true}).click();
+ // SSE-03: disclosure is independent of task completion and keeps original review.
+ const taskCard=page.locator(".palma-task-card").first(),taskToggle=taskCard.getByRole("button",{name:/^פרטים ·/});
+ assert.equal(await taskCard.getAttribute("data-surface-family"),"card");
+ const completedBefore=await page.getByText("הושלמה",{exact:true}).count();
+ await taskToggle.press("Enter");
+ assert.equal(await taskToggle.getAttribute("aria-expanded"),"true");
+ assert.equal(await taskCard.locator(".palma-card-disclosure").getAttribute("aria-hidden"),"false");
+ assert.equal(await page.getByText("הושלמה",{exact:true}).count(),completedBefore);
+ await taskToggle.press("Escape");assert.equal(await taskToggle.getAttribute("aria-expanded"),"false");
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
  await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
@@ -227,6 +236,20 @@ try{
  assert.equal(await page.locator(".palma-matter-card").count(),0);
  await page.locator("#resume").click();await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  assert.equal(await page.locator('.palma-matter-card[data-expanded=true]').count(),0);
+ // SSE-03: contacts with and without related matters, one shared group.
+ await desktop.getByRole("button",{name:"אנשים",exact:true}).click();
+ const personCards=page.locator(".palma-person-card"),personFirst=personCards.first(),personLast=personCards.last();
+ assert.ok(await personCards.count()>=3);
+ const personToggle=personFirst.getByRole("button",{name:/^פרטים ·/});
+ await personToggle.press("Enter");assert.equal(await personToggle.getAttribute("aria-expanded"),"true");
+ const lastToggle=personLast.getByRole("button",{name:/^פרטים ·/});
+ await lastToggle.press("Enter");assert.equal(await personToggle.getAttribute("aria-expanded"),"false");
+ assert.equal(await personLast.getByRole("button",{name:"תיק קשור",exact:true}).count(),0);
+ assert.ok((await personLast.locator(".palma-card-disclosure").innerText()).includes("אין תיק משויך"));
+ await personFirst.getByRole("button",{name:"תיק קשור",exact:true}).click();
+ assert.equal(await page.locator("main").getAttribute("data-page"),"matter");
+ assert.equal(await page.locator(".palma-person-card").count(),0);
+ await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  await page.getByRole("button",{name:"תיק חדש",exact:true}).click();
  await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
  await page.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();

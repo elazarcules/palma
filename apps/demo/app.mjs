@@ -25,7 +25,7 @@ import {discover,propose,executeReviewed} from "./packages/omnisurface/engine.mj
 import {createModel,WORKSPACES} from "./model.mjs";
 const $=id=>document.getElementById(id);
 const attention=createAttention();
-const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null,disposeFluidAgenda=null,disposeMatterCards=null;let sheiltaHandoff=null;
+const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null,disposeFluidAgenda=null,disposeInlineCards=[];let sheiltaHandoff=null;
 const worktime=createWorktime();let disposeWorktime=null,worktimePreferred=null;
 const model=createModel(),ctx=createContext({actor:"10000000-0000-0000-0000-000000000003",session:"10000000-0000-0000-0000-000000000004",workspace:WORKSPACES.personal});
 let key="personal",page="today",matterId=null,comparisonId=null,dark=matchMedia('(prefers-color-scheme:dark)').matches,busy=false,omniOpen=false,themeChoice="system",appearance=appearancePreferences(),previewReveal=null;
@@ -287,30 +287,45 @@ function docsList(root,items){
  for(const d of items){let r=el("div",undefined,"row-item palma-select-row"),label=el("label",undefined,"doc-choice"),input=el("input");input.type="checkbox";input.checked=ctx.snapshot().selection.some(x=>x.id===d.id);input.addEventListener("change",()=>selectionChanged(d.id,input));label.append(motionControl(input,"checkbox"),el("span",d.title));r.dataset.versionId=d.id;r.append(label,semanticLabel(document,"document","V"+d.version,{pill:true}));p.append(r);}
  const compare=btn("השווה את הנבחרים",()=>choose("document.compare"),"primary");compare.id="compare-selected";compare.disabled=ctx.snapshot().selection.length!==2;const footer=el("div",undefined,"palma-document-selection");const status=el("p",undefined,"muted");status.id="document-selection-status";status.setAttribute("role","status");footer.append(status,compare);p.append(footer);updateDocumentSelection();
 }
+// SSE-03: one presentation template for dense lists, one controller per list.
+// Model data and action authorization remain owned by the route.
+function inlineList(panel,allowed,family){
+ panel.classList.add("palma-work-list","palma-inline-card-list");
+ const group=createInlineCardGroup({allowed});disposeInlineCards.push(()=>group.destroy());
+ return ({title,subtitle,action,avatar,semantic,facts,index})=>{
+  const host=el("article",undefined,"palma-inline-card palma-"+family+"-card");panel.append(host);
+  const actions=el("div",undefined,"palma-inline-card-actions");
+  const toggle=el("button","פרטים","quiet");toggle.type="button";toggle.setAttribute("aria-label","פרטים · "+title);
+  actions.append(toggle);if(action)actions.append(action);
+  row(host,title,subtitle,actions,avatar,semantic);
+  const detail=el("div",undefined,"palma-card-disclosure");detail.id=family+"-card-detail-"+index;
+  const clip=el("div",undefined,"palma-card-disclosure-clip"),inner=el("div",undefined,"palma-inline-card-facts"),list=el("dl");
+  for(const [label,value] of facts){const fact=el("div");fact.append(el("dt",label),el("dd",value||"לא צוין"));list.append(fact);}
+  inner.append(list);clip.append(inner);detail.append(clip);host.append(detail);
+  group.register({host,toggle,detail});
+ };
+}
 function taskList(root,items){
- const open=items.filter(t=>!t.done).length;const p=section(root,"משימות",null,open+" פתוחות · "+(items.length-open)+" הושלמו");p.classList.add("palma-work-list");
- for(const t of items)row(p,t.title,t.done?"הושלמה":"ממתינה",t.done?semanticLabel(document,"success","בוצע",{pill:true}):btn("סקירה והשלמה",()=>{if(selectOne("task",t.id)){renderSuggestions();choose("task.complete");}}),null,t.done?null:{role:"review",label:"ממתינה"});
+ const scope=key,route=page,matter=matterId,allowed=()=>safe()&&key===scope&&page===route&&matterId===matter&&root.isConnected;
+ const open=items.filter(t=>!t.done).length,p=section(root,"משימות",null,open+" פתוחות · "+(items.length-open)+" הושלמו");
+ const add=inlineList(p,allowed,"task"),matters=model.read(scope).matters;
+ for(const [index,t] of items.entries()){
+  const m=matters.find(x=>x.id===t.matter);
+  add({index,title:t.title,subtitle:t.done?"הושלמה":"ממתינה",action:t.done?semanticLabel(document,"success","בוצע",{pill:true}):btn("סקירה והשלמה",()=>{if(allowed()&&selectOne("task",t.id)){renderSuggestions();choose("task.complete");}}),semantic:t.done?null:{role:"review",label:"ממתינה"},facts:[["תיק משויך",m?.title??"אין תיק משויך"],["מספר תיק",m?.number??"—"]]});
+ }
 }
 function matterList(root,items){
  const scope=key,allowed=()=>safe()&&key===scope&&page==="matters"&&root.isConnected;
  const p=section(root,"תיקים פעילים",btn("תיק חדש",()=>{if(allowed())openPage("create");},"quiet"),items.length+" תיקים במרחב");
- p.classList.add("palma-work-list","palma-matter-list");
- const group=createInlineCardGroup({allowed});disposeMatterCards=()=>group.destroy();
- for(const [index,m] of items.entries()){
-  const host=el("article",undefined,"palma-matter-card");p.append(host);
-  const open=()=>{if(allowed()&&host.isConnected)openPage("matter",m.id);};
-  const actions=el("div",undefined,"palma-matter-card-actions"),toggle=btn("פרטים",()=>{},"quiet");
-  toggle.setAttribute("aria-label","פרטים · "+m.title);
-  actions.append(toggle,btn("פתיחה",open));
-  row(host,m.title,m.number+" · "+m.type,actions,null,{role:m.status==="פעיל"||m.status==="בטיפול"?"info":"neutral",label:m.status});
-  const detail=el("div",undefined,"palma-card-disclosure");detail.id="matter-card-detail-"+index;
-  const clip=el("div",undefined,"palma-card-disclosure-clip"),inner=el("div",undefined,"palma-matter-card-facts");
-  const facts=el("dl");
-  for(const [label,value] of [["איש קשר",m.person],["תחום",m.type],["מצב",m.status]]){
-   const fact=el("div");fact.append(el("dt",label),el("dd",value||"לא צוין"));facts.append(fact);
-  }
-  inner.append(facts);clip.append(inner);detail.append(clip);host.append(detail);
-  group.register({host,toggle,detail});
+ p.classList.add("palma-matter-list");const add=inlineList(p,allowed,"matter");
+ for(const [index,m] of items.entries())add({index,title:m.title,subtitle:m.number+" · "+m.type,action:btn("פתיחה",()=>{if(allowed())openPage("matter",m.id);}),semantic:{role:m.status==="פעיל"||m.status==="בטיפול"?"info":"neutral",label:m.status},facts:[["איש קשר",m.person],["תחום",m.type],["מצב",m.status]]});
+}
+function peopleList(root,data){
+ const scope=key,allowed=()=>safe()&&key===scope&&page==="people"&&root.isConnected;
+ const p=section(root,"אנשי קשר",null,data.people.length+" אנשי קשר"),add=inlineList(p,allowed,"person");
+ for(const [index,a] of data.people.entries()){
+  const m=data.matters.find(x=>x.id===a.matter);
+  add({index,title:a.name,subtitle:a.role,avatar:a.initial,action:m?btn("תיק קשור",()=>{if(allowed())openPage("matter",m.id);}):null,facts:[["תפקיד",a.role],["תיק משויך",m?.title??"אין תיק משויך"],["מספר תיק",m?.number??"—"]]});
  }
 }
 // DX-03a: one matter, one work surface; context is an ephemeral disclosure.
@@ -344,7 +359,7 @@ function renderMatterWorkspace(root,data,m){
 function renderContent(){
  cancelMotion($("content"));
  disposeFluidAgenda?.();disposeFluidAgenda=null;
- disposeMatterCards?.();disposeMatterCards=null;
+ for(const dispose of disposeInlineCards)dispose();disposeInlineCards=[];
  disposeWorktime?.();disposeWorktime=null;disposeSheilta?.();disposeSheilta=null;
  const root=$("content");applySurface($("main"),page,{protected:!safe()});root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);const preferences=btn("הגדרות חוויה",()=>openPage("settings"),"quiet");preferences.id="protected-settings";p.append(preferences);root.append(p);return;}
  const data=model.read(key);
@@ -452,7 +467,7 @@ function renderContent(){
  if(page==="comparison"){const c=data.comparisons.find(x=>x.id===comparisonId);heading(root,"השוואת מסמכים","השוואת סעיפים מקומית על טקסט דמה; אינה מנוע השוואת המקור שבשרת.");if(!c)return;root.append(btn("חזרה למסמכים",()=>openPage("docs"),"quiet"));const p=section(root,c.changes.length+" שינויים");
  for(const change of c.changes){p.append(el("h3",change.id+" · "+change.title),el("p",change.numeric?"שינוי מספרי · דרושה סקירה":"שינוי תוכן · דרושה סקירה","muted"));let g=el("div",undefined,"compare");for(const [label,text,cls] of [["לפני",change.before,"old"],["אחרי",change.after,"new"]]){let side=el("div",undefined,"change-side");side.append(el("small",label),el("p",text??"—",cls));g.append(side);}p.append(g);}if(!c.changes.length)p.append(el("p","לא נמצאו הבדלים בסעיפי הדמה."));return;}
  if(page==="tasks"){heading(root,"משימות","סקירה לפני השלמה.");taskList(root,data.tasks);return;}
- if(page==="people"){heading(root,"אנשים","לקוחות וקולגות בסביבה הנוכחית.");root.append(btn("הודעות ושיחות",()=>openAttention("messages"),"quiet"));let p=section(root,"אנשי קשר",null,data.people.length+" אנשי קשר");p.classList.add("palma-work-list");for(const a of data.people)row(p,a.name,a.role,a.matter?btn("תיק קשור",()=>openPage("matter",a.matter)):null,a.initial);return;}
+ if(page==="people"){heading(root,"אנשים","לקוחות וקולגות בסביבה הנוכחית.");root.append(btn("הודעות ושיחות",()=>openAttention("messages"),"quiet"));peopleList(root,data);return;}
  if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן");for(const [a,b,role] of [["יומן וזמינות","פגישות, זמינות ופגרות","appointment"],["מועדים משפטיים","מועדים לפי דין והחלטות","deadline"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם","factual"],["מועדי רשויות","מסים, מכס והגשות","authority"]])row(p,a,b,semanticLabel(document,role,a,{pill:true}));section(root,"בחירת תאריך ושעה").append(createTimePicker(document));section(root,"רישום שעות עבודה").append(btn("פתיחת Palma Time",()=>openPage("worktime"),"primary"));return;}
  if(page==="help"){heading(root,"עזרה","נסה לקלוט טיוטה, לפתוח תיק, להשוות שתי גרסאות ולהשלים משימה. הנתונים נשמרים ברענון פנימי ומתאפסים בטעינה מחדש של הדפדפן.");root.append(btn("חזרה להיום",()=>openPage("today"),"primary"));return;}
  heading(root,"כלים","סביבות עבודה ופעולות מהירות");const scope=key;mountTools(root,{allowed:()=>safe()&&key===scope&&page==="tools",first:communication.firstTools(scope),open:openPage,welcome:new URL("./welcome.html",import.meta.url).href,reset:()=>{cancelPending();rewind.clear(key);model.reset(key);worktime.reset(key);attention.reset(key);captureAudit.reset(key);sheilta.reset(key);communication.reset(key);openPage("today");}});

@@ -832,21 +832,21 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 @media(max-width:700px){.palma-time-picker .time-calendar{padding:var(--palma-space-1)}.time-month-grid{gap:2px}}
 @media(forced-colors:active){.pf-nav .nav-button[aria-current=page],.time-month-grid button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}.pf-nav .palma-glide-marker{display:none}.palma-chat-composer:focus-within{box-shadow:none}}
 
-/* SSE-02: dense matter cards keep the list rhythm and expand in normal flow.
+/* SSE-03: shared dense list cards keep the list rhythm and expand in normal flow.
    No text scale, fixed card height, duplicate content or global motion. */
-#content .palma-matter-list .palma-matter-card{min-inline-size:0;border-block-end:1px solid var(--hairline)}
-#content .palma-matter-list .palma-matter-card:last-child{border-block-end:0}
-#content .palma-matter-card>.row-item{border-block-end:0}
-.palma-matter-card-actions{display:flex;gap:var(--palma-space-1);align-items:center;justify-content:flex-end;flex-wrap:wrap;flex:none;max-inline-size:48%}
-.palma-matter-card-actions button{min-block-size:var(--palma-target);min-inline-size:var(--palma-target);padding-inline:var(--palma-space-2);white-space:normal;overflow-wrap:anywhere}
+#content .palma-inline-card-list .palma-inline-card{min-inline-size:0;border-block-end:1px solid var(--hairline)}
+#content .palma-inline-card-list .palma-inline-card:last-child{border-block-end:0}
+#content .palma-inline-card>.row-item{border-block-end:0}
+.palma-inline-card-actions{display:flex;gap:var(--palma-space-1);align-items:center;justify-content:flex-end;flex-wrap:wrap;flex:none;max-inline-size:48%}
+.palma-inline-card-actions button{min-block-size:var(--palma-target);min-inline-size:var(--palma-target);padding-inline:var(--palma-space-2);white-space:normal;overflow-wrap:anywhere}
 .palma-card-disclosure{display:grid;grid-template-rows:0fr;min-inline-size:0;visibility:hidden;transition:grid-template-rows var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease)}
-.palma-matter-card[data-expanded=true] .palma-card-disclosure{grid-template-rows:1fr;visibility:visible}
+.palma-inline-card[data-expanded=true] .palma-card-disclosure{grid-template-rows:1fr;visibility:visible}
 .palma-card-disclosure-clip{overflow:hidden;min-block-size:0;min-inline-size:0}
-.palma-matter-card-facts{padding:var(--palma-space-3);margin-block-end:var(--palma-space-3);background:var(--quiet);border:1px solid var(--hairline);border-radius:var(--palma-radius)}
-.palma-matter-card-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:var(--palma-space-3);margin:0}
-.palma-matter-card-facts dt{font-size:13px;color:var(--muted)}
-.palma-matter-card-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere}
-@media(max-width:420px){#content .palma-matter-card>.row-item{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-2)}.palma-matter-card-actions{max-inline-size:100%;justify-content:flex-start}}
+.palma-inline-card-facts{padding:var(--palma-space-3);margin-block-end:var(--palma-space-3);background:var(--quiet);border:1px solid var(--hairline);border-radius:var(--palma-radius)}
+.palma-inline-card-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:var(--palma-space-3);margin:0}
+.palma-inline-card-facts dt{font-size:13px;color:var(--muted)}
+.palma-inline-card-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere}
+@media(max-width:420px){#content .palma-inline-card>.row-item{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-2)}.palma-inline-card-actions{max-inline-size:100%;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.palma-card-disclosure{transition:none!important}}
 :root[data-motion=reduce] .palma-card-disclosure{transition:none!important}
-@media(forced-colors:active){.palma-matter-card-facts{background:Canvas;color:CanvasText;border-color:CanvasText}}
+@media(forced-colors:active){.palma-inline-card-facts{background:Canvas;color:CanvasText;border-color:CanvasText}}
