@@ -868,3 +868,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 @media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition:inline-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease),max-block-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease);animation:palma-action-entry var(--palma-panel) var(--palma-motion-ease) both}@keyframes palma-action-entry{from{transform:translateY(12px)}to{transform:translateY(var(--palma-surface-drag,0px))}}}
 .palma-action-dialog[data-dragging=true]{transition:none!important;animation:none!important}
 @media(forced-colors:active){.palma-action-dialog{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+/* SSE-03c: one explicit proposal inside the existing conversation flow. */
+.palma-chat-proposal{display:grid;gap:var(--palma-space-2);min-inline-size:0;padding:var(--palma-space-3);border:1px solid var(--hairline);border-radius:var(--palma-radius);background:var(--paper)}
+.palma-chat-proposal h3,.palma-chat-proposal p{margin:0;overflow-wrap:anywhere}
+.palma-chat-proposal button{min-block-size:var(--palma-target);justify-self:start;max-inline-size:100%;white-space:normal}
+@media(forced-colors:active){.palma-chat-proposal{background:Canvas;color:CanvasText;border-color:CanvasText}}

@@ -22,6 +22,22 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await page.locator('[data-tool="sheilta"] button').click();
  assert.equal(await r.locator(".palma-chat-question").count(),1);
 
+ // Chat → explicit structured draft; no auto-open, no duplicate question or transfer.
+ await r.getByRole("button",{name:"הכן טיוטת חשבונית",exact:true}).click();
+ await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
+ const action=r.locator(".palma-action-dialog"),proposal=r.locator(".palma-chat-proposal").first();
+ assert.equal(await action.evaluate(e=>e.open),false);assert.equal(await r.locator(".palma-chat-question").count(),2);
+ await proposal.getByRole("button",{name:"פתיחת טופס דמה"}).click();
+ assert.equal(await action.getAttribute("data-surface-family"),"sheilta");
+ const amount=action.getByLabel("סכום דוגמה (₪)");await amount.fill("81.23");
+ await action.getByRole("button",{name:"הרחבת משטח"}).click();assert.equal(await amount.inputValue(),"81.23");
+ await action.getByRole("button",{name:"סגירת המחשה"}).click();
+ await proposal.getByRole("button",{name:"פתיחת טופס דמה"}).click();assert.equal(await amount.inputValue(),"81.23");
+ await action.getByRole("button",{name:"סקירת טיוטה"}).click();assert.equal(await action.locator(".pf-draft-amount").textContent(),"81.23 ₪");
+ await page.keyboard.press("Escape");assert.equal(await action.evaluate(e=>e.open),false);
+ await r.getByRole("button",{name:"הכן טיוטת חשבונית",exact:true}).click();await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
+ await r.locator(".palma-chat-proposal").last().getByRole("button",{name:"פתיחת טופס דמה"}).click();assert.equal(await amount.inputValue(),"");
+ await action.getByRole("button",{name:"סגירת המחשה"}).click();
  await r.getByRole("button",{name:/בדיקת שינוי בין גרסאות/}).first().click();
  await r.getByRole("button",{name:"פתיחת תוצר דמה"}).click();
  await r.getByRole("textbox",{name:"טיוטת עבודה"}).fill("עריכה ידנית לבדיקה");

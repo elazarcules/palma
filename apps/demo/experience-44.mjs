@@ -1,4 +1,6 @@
 // Synthetic UX only. No transport, model, customer data or persistent browser storage.
+import {mountFinanceComposer} from "./packages/design-system/finance-composer.mjs";
+import {FINANCE_INTENTS} from "./packages/design-system/finance-draft.mjs";
 const scopes=["personal","firm"], validScope=s=>scopes.includes(s);
 const clone=v=>structuredClone(v);
 export function createCommunication(){
@@ -24,12 +26,16 @@ export function createCommunication(){
   ask(s,m,text,data){if(!validScope(s)||typeof text!=="string"||!text.trim()||text.length>400||m!==null&&!data.matters.some(x=>x.id===m))return false;
    const k=threadKey(s,m),rows=chats.get(k)??[];if(rows.length>=30)return false;
    const q=text.trim(),n=q.replace(/[?؟.]+$/,"").trim(),byMatter=x=>m===null||x.matter===m;
-   let answer,items=[];
+   let answer,items=[],proposal=null;
    if(["משימות פתוחות","הצג משימות פתוחות","מה המשימות הפתוחות"].includes(n)){answer="משימות פתוחות בהקשר הנבחר (נתוני דמה):";items=data.tasks.filter(x=>byMatter(x)&&!x.done).map(x=>x.title);}
    else if(["מסמכים בתיק","הצג מסמכים","אילו מסמכים קיימים"].includes(n)){answer="מסמכים בהקשר הנבחר (נתוני דמה):";items=data.documents.filter(byMatter).map(x=>x.title);}
    else if(["תיקים פעילים","הצג תיקים פעילים"].includes(n)){answer="תיקים פעילים בהקשר הנבחר (נתוני דמה):";items=data.matters.filter(x=>(m===null||x.id===m)&&x.status==="פעיל").map(x=>x.title);}
+   else if(["הכנת חשבונית","הכן טיוטת חשבונית","בקשת תשלום","הכן בקשת תשלום"].includes(n)){
+    const intent=["הכנת חשבונית","הכן טיוטת חשבונית"].includes(n)?"הכנת חשבונית":"בקשת תשלום";
+    proposal={kind:"finance-draft",intent};answer="אפשר לפתוח טיוטת דוגמה מובנית ולערוך אותה ידנית. לא תבוצע פעולה אוטומטית.";
+   }
    else answer="אין עדיין מנוע AI פעיל. אפשר לבחור אחת מהשאילתות המובנות או לפתוח תוצר דמה להשוואה ועריכה.";
-   rows.push({id:++seq,q,answer,items,matched:answer.startsWith("אין עדיין")===false});chats.set(k,rows);return true;
+   rows.push({id:++seq,q,answer,items,proposal,matched:answer.startsWith("אין עדיין")===false});chats.set(k,rows);return true;
   },
   reset(s){if(!validScope(s))return;for(const k of [...map.keys()])if(JSON.parse(k)[0]===s)map.delete(k);for(const k of [...chats.keys()])if(JSON.parse(k)[0]===s)chats.delete(k);visited.delete(s);}
  });
@@ -73,9 +79,10 @@ export function mountChat(root,{store,scope,matter,data,allowed,semanticLabel,dr
  const log=el("div",undefined,"palma-chat-log");log.setAttribute("role","log");log.setAttribute("aria-label","היסטוריית השיחה");section.append(log);
  const form=el("form",undefined,"palma-chat-composer"),input=el("textarea");input.setAttribute("aria-label","שאלה לשאילתא");input.placeholder="מה תרצה לבדוק?";input.rows=2;input.maxLength=400;input.dir="auto";input.value=draft.slice(0,400);const hints=el("div",undefined,"palma-chat-hints");
  const valid=()=>allowed()&&section.isConnected;
- for(const q of ["משימות פתוחות","הצג מסמכים","תיקים פעילים"])hints.append(button(q,()=>{if(valid()){input.value=q;input.focus();}}));
+ const composer=mountFinanceComposer(section,{allowed:valid,family:"sheilta",idPrefix:"sheilta-action"});
+ for(const q of ["משימות פתוחות","הצג מסמכים","תיקים פעילים","הכן טיוטת חשבונית","הכן בקשת תשלום"])hints.append(button(q,()=>{if(valid()){input.value=q;input.focus();}}));
  const send=el("button","בדיקה בדמו","primary");send.type="submit";const status=el("p","","muted");status.setAttribute("role","status");form.append(input,hints,send,status);section.append(form);
  let renderedIds=[];
- function draw({arrival=false}={}){if(!valid())return;historyList.replaceChildren();const entries=store.chatHistory(scope,data);summary.textContent="היסטוריית התכתבות · "+entries.length;for(const entry of entries){const b=button(entry.title+" · "+entry.count,()=>{if(valid()&&openThread)openThread(entry.matter);});b.disabled=entry.matter===matter;b.append(el("small",entry.last,"muted"));historyList.append(b);}if(!entries.length)historyList.append(el("p","אין שיחות קודמות במרחב זה.","muted"));const rows=store.chat(scope,matter);if(renderedIds.length>rows.length||renderedIds.some((id,i)=>id!==rows[i]?.id)){log.replaceChildren();renderedIds=[];}let latest=null;for(const m of rows.slice(renderedIds.length)){const q=el("p",m.q,"palma-chat-question");q.dir="auto";const a=el("div",undefined,"palma-chat-answer");a.append(semanticLabel(document,"assistant","שאילתא · תשובה מובנית",{tag:"small"}),el("p",m.answer));if(m.items.length){const ul=el("ul");for(const item of m.items)ul.append(el("li",item));a.append(ul);}else if(m.matched)a.append(el("p","אין פריטים בהקשר זה.","muted"));log.append(q,a);renderedIds.push(m.id);latest=a;}if(arrival&&latest){try{onArrival?.(latest);}catch{ /* optional visual feedback never blocks conversation */ }}if(arrival||renderedIds.length)log.scrollTop=log.scrollHeight;}
- form.addEventListener("submit",e=>{e.preventDefault();if(!valid())return;if(!store.ask(scope,matter,input.value,data)){status.textContent="יש להזין שאלה או לאפס את נתוני הדמו.";return;}input.value="";status.textContent="";draw({arrival:true});input.focus();});draw();
+ function draw({arrival=false}={}){if(!valid())return;historyList.replaceChildren();const entries=store.chatHistory(scope,data);summary.textContent="היסטוריית התכתבות · "+entries.length;for(const entry of entries){const b=button(entry.title+" · "+entry.count,()=>{if(valid()&&openThread)openThread(entry.matter);});b.disabled=entry.matter===matter;b.append(el("small",entry.last,"muted"));historyList.append(b);}if(!entries.length)historyList.append(el("p","אין שיחות קודמות במרחב זה.","muted"));const rows=store.chat(scope,matter);if(renderedIds.length>rows.length||renderedIds.some((id,i)=>id!==rows[i]?.id)){log.replaceChildren();renderedIds=[];}let latest=null;for(const m of rows.slice(renderedIds.length)){const q=el("p",m.q,"palma-chat-question");q.dir="auto";const a=el("div",undefined,"palma-chat-answer");a.append(semanticLabel(document,"assistant","שאילתא · תשובה מובנית",{tag:"small"}),el("p",m.answer));if(m.items.length){const ul=el("ul");for(const item of m.items)ul.append(el("li",item));a.append(ul);}else if(m.matched&&!m.proposal)a.append(el("p","אין פריטים בהקשר זה.","muted"));if(m.proposal?.kind==="finance-draft"&&FINANCE_INTENTS.includes(m.proposal.intent)){const proposal=el("section",undefined,"palma-chat-proposal");proposal.append(el("h3",m.proposal.intent),el("p","הצעה בלבד · נדרשת סקירה ידנית","muted"));const trigger=button("פתיחת טופס דמה",()=>{if(valid())composer.open(m.proposal.intent,trigger,{key:String(m.id),contextLabel:"מקור: הצעה מובנית בשיחה הנוכחית"});});proposal.append(trigger);a.append(proposal);}log.append(q,a);renderedIds.push(m.id);latest=a;}if(arrival&&latest){try{onArrival?.(latest);}catch{ /* optional visual feedback never blocks conversation */ }}if(arrival||renderedIds.length)log.scrollTop=log.scrollHeight;}
+ form.addEventListener("submit",e=>{e.preventDefault();if(!valid())return;if(!store.ask(scope,matter,input.value,data)){status.textContent="יש להזין שאלה או לאפס את נתוני הדמו.";return;}input.value="";status.textContent="";draw({arrival:true});input.focus();});draw();return ()=>composer.destroy();
 }

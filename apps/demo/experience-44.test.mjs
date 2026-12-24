@@ -13,3 +13,11 @@ test("Sheilta history lists only threads in current workspace and visible matter
  assert.equal(c.chatHistory("firm",firm).length,1);assert.equal(c.chatHistory("personal",{...data,matters:[]}).length,1);
  c.reset("personal");assert.deepEqual(c.chatHistory("personal",data),[]);assert.equal(c.chatHistory("firm",firm).length,1);
 });
+
+test("finance proposal is deterministic, explicit and scoped; no draft or mutation on ask",()=>{
+ const c=createCommunication(),model=createModel(),data=model.read("personal"),matter=data.matters[0].id;
+ assert.ok(c.ask("personal",matter,"הכן טיוטת חשבונית",data));assert.deepEqual(c.chat("personal",matter)[0].proposal,{kind:"finance-draft",intent:"הכנת חשבונית"});
+ assert.ok(c.ask("personal",matter,"הכן בקשת תשלום",data));assert.equal(c.chat("personal",matter)[1].proposal.intent,"בקשת תשלום");
+ assert.ok(c.ask("personal",matter,"הפק חשבונית ושלח ללקוח",data));assert.equal(c.chat("personal",matter)[2].proposal,null);assert.equal(c.chat("personal",matter)[2].matched,false);
+ assert.deepEqual(c.chat("firm",matter),[]);assert.deepEqual(c.chat("personal",null),[]);assert.deepEqual(model.read("personal"),data);
+});
