@@ -559,11 +559,12 @@ try{
  await growth.route("**/releases/*/app.mjs",async r=>{await gate;await r.continue();});
  await growth.goto("http://127.0.0.1:4173/",{waitUntil:"commit"});
  await growth.locator("#startup-status").waitFor();
- for(let attempt=0;attempt<60;attempt++){
-  if(await growth.locator(".palma-growth-upper").first().evaluate(e=>Math.abs(parseFloat(getComputedStyle(e).strokeDashoffset)-.5)<.001))break;
-  await new Promise(resolve=>setTimeout(resolve,50));
- }
- assert.ok(await growth.locator(".palma-growth-upper").first().evaluate(e=>Math.abs(parseFloat(getComputedStyle(e).strokeDashoffset)-.5)<.001));
+ await growth.locator('#startup-status[data-growth-stage="waiting"]').waitFor();
+ const pendingGeometry=await growth.locator("#startup-status .palma-growth-mark path").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("d")));
+ assert.equal(pendingGeometry.length,5);
+ assert.notEqual(pendingGeometry[0],"M16 28V4");
+ assert.notEqual(pendingGeometry[3],"M16 12C12 7 7 7 3.5 10");
+ assert.equal(await growth.locator("#startup-status .palma-growth-mark [stroke-dasharray]").count(),0);
  assert.equal(await growth.locator("html").getAttribute("data-boot"),"loading");
  assert.equal(await growth.locator(".shell").isVisible(),false);
  assert.equal(await growth.locator("#startup-status").evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(0, 0, 0)");
@@ -580,7 +581,8 @@ try{
  await staticGrowth.route("**/releases/*/app.mjs",async r=>{await staticGate;await r.continue();});
  await staticGrowth.goto("http://127.0.0.1:4173/",{waitUntil:"commit"});
  await staticGrowth.locator("#startup-status").waitFor();
- assert.equal(await staticGrowth.locator(".palma-growth-upper").first().evaluate(e=>getComputedStyle(e).animationName),"none");
+ await staticGrowth.locator('#startup-status[data-growth-stage="static"]').waitFor();
+ assert.equal(await staticGrowth.locator(".palma-growth-trunk").getAttribute("d"),"M16 28V4");
  assert.equal(await staticGrowth.locator("#startup-status .palma-growth-mark").evaluate(e=>e.getAnimations({subtree:true}).length),0);
  releaseStatic();
  await staticGrowth.locator('html[data-boot="ready"]').waitFor();
