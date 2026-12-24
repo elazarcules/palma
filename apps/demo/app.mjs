@@ -507,7 +507,7 @@ function syncDock(){
  dockRoot.dataset.mode=omniOpen?"focus":shelfOpen?"shelf":"rest";
 }
 function closeShelf(){
- cancelEnter(shelf);shelfOpen=false;shelf.hidden=true;shelf.inert=false;shelf.replaceChildren();shelf.style.removeProperty("max-height");syncDock();
+ cancelMotion(shelf);cancelEnter(shelf);shelfOpen=false;shelf.hidden=true;shelf.inert=false;shelf.removeAttribute("aria-hidden");shelf.replaceChildren();shelf.style.removeProperty("max-height");shelf.style.removeProperty("overflow");syncDock();
 }
 function fillShelf(){
  shelf.replaceChildren();
@@ -518,21 +518,31 @@ function fillShelf(){
  for(const [route,label] of [...(byPage[page]??byPage.default),["settings","הגדרות"]]){const a=btn("",()=>{feedback();openPage(route);},"quiet");a.append(icon(route),el("span",label));grid.append(a);}
  const extra=el("div",undefined,"palma-shelf-secondary");extra.append(btn("ביטול וביצוע מחדש",()=>{closeShelf();openRewindMenu(grip);},"quiet"),btn("טעינה מחדש",()=>{closeShelf();$("main").focus({preventScroll:true});openReload(grip);},"quiet"));shelf.append(grid,extra);
 }
-function setShelf(open,{feedbackOnChange=true}={}){
+function setShelf(open,{feedbackOnChange=true,fromDrag=false}={}){
  if(!dockMounted||!safe()||omniOpen){closeShelf();return;}
- const changed=shelfOpen!==open;
- if(open){fillShelf();shelfOpen=true;shelf.hidden=false;shelf.inert=false;shelf.style.removeProperty("max-height");shelf.scrollTop=0;}
- else closeShelf();
- syncDock();
- if(changed&&open)motionEnter(shelf,"context");
+ const changed=shelfOpen!==open,from=shelf.hidden?0:shelf.getBoundingClientRect().height;
+ cancelMotion(shelf);shelf.style.removeProperty("max-height");shelf.style.removeProperty("overflow");shelf.removeAttribute("aria-hidden");
+ if(open){
+  if(shelf.hidden||!fromDrag)fillShelf();shelfOpen=true;shelf.hidden=false;shelf.inert=false;shelf.scrollTop=0;syncDock();
+  if(!reduceMotion()&&fromDrag&&shelf.animate){
+   const to=shelf.getBoundingClientRect().height;
+   if(Math.abs(to-from)>1){shelf.style.overflow="hidden";const a=shelf.animate([{maxHeight:from+"px"},{maxHeight:to+"px"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});a.addEventListener("finish",()=>shelf.style.removeProperty("overflow"),{once:true});}
+  }else if(changed)motionEnter(shelf,"context");
+ }else if(fromDrag&&from>1&&!reduceMotion()&&shelf.animate){
+  shelfOpen=false;shelf.inert=true;shelf.setAttribute("aria-hidden","true");syncDock();shelf.style.overflow="hidden";
+  const a=shelf.animate([{maxHeight:from+"px"},{maxHeight:"0px"}],{duration:180,easing:"cubic-bezier(.2,.8,.2,1)"});
+  a.addEventListener("finish",()=>{if(!shelfOpen)closeShelf();},{once:true});
+ }else closeShelf();
  if(changed&&feedbackOnChange)sense.emit("snap",{userInitiated:true,confirmed:true});
 }
 const cancelDockDrag=bindDockGrip(grip,{isOpen:()=>shelfOpen,canStart:()=>dockMounted&&safe()&&!omniOpen&&!document.hidden,preview:p=>{
- if(p===null){shelf.style.removeProperty("max-height");shelf.inert=false;if(!shelfOpen){shelf.hidden=true;shelf.replaceChildren();}return;}
+ if(p===null){shelf.style.removeProperty("max-height");shelf.style.removeProperty("overflow");shelf.inert=false;if(!shelfOpen){closeShelf();}return;}
  if(!safe())return;
+ cancelMotion(shelf);
  if(shelf.hidden){fillShelf();shelf.hidden=false;}
- shelf.inert=true;shelf.style.maxHeight=Math.round(p*180)+"px";
-},settle:open=>setShelf(open),toggle:()=>setShelf(!shelfOpen)});
+ shelf.inert=true;shelf.removeAttribute("aria-hidden");shelf.style.overflow="hidden";
+ const natural=shelf.scrollHeight;shelf.style.maxHeight=Math.round(p*natural)+"px";
+},settle:(open,options)=>setShelf(open,options),toggle:()=>setShelf(!shelfOpen)});
 function sizeDock(){
  if(!dockMounted)return;
  const v=window.visualViewport;
