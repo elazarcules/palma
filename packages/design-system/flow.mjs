@@ -62,11 +62,11 @@ function mayAnimate(node){
  const doc=node?.ownerDocument,win=doc?.defaultView;
  return !!(win&&node?.isConnected&&!doc.hidden&&doc.documentElement.dataset.protection!=="privacy"&&doc.documentElement.dataset.protection!=="locked"&&doc.documentElement.dataset.motion!=="reduce"&&!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches&&typeof node.animate==="function"&&node.getClientRects().length&&!node.closest("[hidden]"));
 }
-export function choreographRoute(root,{direction=1,animate=true}={}){
+export function choreographRoute(root,{direction=1,animate=true,anchor=null}={}){
  cancelMotion(root);
  if(!animate||!mayAnimate(root))return [];
  // Only top-level surfaces: never stagger rows of legal text or scale an editor.
- const nodes=[...root.children].filter(e=>e.matches(".palma-page-heading,.palma-fluid-today,.palma-fluid-agenda-slot,.section-title,.panel,.matter-workspace,.pt-shell,.sheilta,.pf-shell,.metrics,.palma-template-grid")&&e.getClientRects().length).slice(0,4);
+ const nodes=[...root.children].filter(e=>e.matches(".palma-page-heading,.palma-fluid-today,.palma-fluid-agenda-slot,.section-title,.panel,.matter-workspace,.pt-shell,.sheilta,.pf-shell,.metrics,.palma-template-grid")&&e.getClientRects().length&&(!anchor||e!==anchor&&!e.contains(anchor))).slice(0,4);
  const sign=root.ownerDocument.documentElement.dir==="rtl"?-1:1;
  return routeMotionPlan(nodes.length,direction*sign).map((r,i)=>{
   const node=nodes[i];
