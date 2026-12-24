@@ -2,7 +2,7 @@
 name: palma-fluid
 description: Design, audit, prototype, implement and verify Palma's premium, accessible cross-device UI and motion. Use for interface design, redesign, UX polish, visual consistency, animation, gesture, layout, color coding, component states, mobile/tablet/desktop/watch adaptation, Motion Lab, design engineering, and frontend changes affecting user experience.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   scope: "Palma Experience 5.0 design direction"
 ---
 
@@ -35,6 +35,10 @@ Choose mode: AUDIT (find and prioritize evidence-backed issues), DESIGN (researc
 - Privacy and security: protected content is removed immediately on lock/privacy/scope change. Never animate stale sensitive DOM, capture real case screenshots or send them to third parties, use sensitive view-transition snapshots, or permit gestures to authorize actions. Generic safe silhouettes only for transfers. State/security wins over choreography.
 - Platform parity of intent, not pixels: mobile sheets and touch; tablet split view; desktop contextual panes with keyboard/pointer; watch glanceable data and native adapters, no fake native support. Use OS reduced-motion OR Palma opt-out; stop in-flight animation and maintain equivalent operation. Sense follows policy, no duplicated sound/haptic or per-frame haptic.
 - Performance: transform/opacity first, bounded local layout only where justified. No transition:all, global will-change, background rAF, animated blur/shadows, or speculative dependencies. Pause on background, clean up animation/listeners/observers. Measure, don't assert.
+
+## Unslop craft gate
+
+Before adding any new visual layer, apply [the Palma-specific craft pass](references/unslop-craft.md). It synthesizes reviewed public design skills; the approved Palma brand and security requirements take priority. A successful lint or CI run is not proof of visual taste. Remove redundant presentation before adding motion, and use rendered before/after evidence for approval.
 
 ## Output contract
 
