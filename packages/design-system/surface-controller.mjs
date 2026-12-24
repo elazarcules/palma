@@ -152,7 +152,7 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
   const node=doc.createElement("div");node.className="palma-action-outline";node.setAttribute("aria-hidden","true");node.inert=true;
   const frame=(r,opacity)=>({left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",opacity});
   Object.assign(node.style,frame(plan.to,0));dialog.append(node);outline=node;
-  const a=animateVisual(node,[{...frame(plan.from,.8),borderRadius:"10px"},{...frame(plan.to,0),borderRadius:"16px"}],{duration:surfaceDuration(dialog,280),easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
+  const a=animateVisual(node,[{...frame(plan.from,.7),borderRadius:"10px"},{offset:.65,opacity:.6},{...frame(plan.to,0),borderRadius:"16px"}],{duration:surfaceDuration(dialog,280),easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
   if(!a){stopOutline();return false;}
   outlineAnimation=a;
   const release=()=>{if(outlineAnimation!==a)return;outlineAnimation=null;outline=null;node.remove();};

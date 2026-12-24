@@ -924,3 +924,11 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-action-outline{position:fixed;box-sizing:border-box;z-index:4;pointer-events:none;user-select:none;background:transparent;border:1px solid var(--accent);margin:0;padding:0;opacity:0}
 @media(prefers-reduced-motion:reduce),(forced-colors:active){.palma-action-outline{display:none!important}}
 :root[data-motion=reduce] .palma-action-outline{display:none!important}
+
+/* SSE-06a: short reviews should not consume an entire desktop pane.
+   Explicit expanded height remains, with the same safe viewport bounds.
+   Auto-size changes are immediate on engines without intrinsic interpolation. */
+@media(min-width:701px){
+ .palma-action-dialog{block-size:auto;max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px);min-block-size:0}
+ .palma-action-dialog[data-surface-mode=expanded]{block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px)}
+}

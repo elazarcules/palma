@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {mkdir} from "node:fs/promises";
+import {mkdir,writeFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
 const browser=await chromium.launch({headless:true});
@@ -80,9 +80,10 @@ try{
   await amount.fill("42.50");const compact=await action.boundingBox();
   assert.ok(compact.x>=-1&&compact.y>=-1&&compact.x+compact.width<=width+1&&compact.y+compact.height<=901,`Working bounds ${width}: ${JSON.stringify(compact)}`);
   assert.equal(await action.getAttribute("data-entry-anchor"),"measured");
+  if(width>700)assert.ok(compact.height<800,`Short working pane should fit its content at ${width}: ${compact.height}`);
   if(evidence)await p.screenshot({path:evidence+"/sse05-finance-working-"+width+"-"+scheme+".png",animations:"disabled"});
   await action.getByRole("button",{name:"הרחבת משטח"}).click();const expanded=await action.boundingBox();
-  assert.ok(width<=700?expanded.height>compact.height:expanded.width>compact.width);assert.ok(expanded.x>=-1&&expanded.y>=-1&&expanded.x+expanded.width<=width+1&&expanded.y+expanded.height<=901,`Expanded bounds ${width}: ${JSON.stringify(expanded)}`);assert.equal(await amount.inputValue(),"42.50");
+  assert.ok(width<=700?expanded.height>compact.height:expanded.width>compact.width&&expanded.height>compact.height);assert.ok(expanded.x>=-1&&expanded.y>=-1&&expanded.x+expanded.width<=width+1&&expanded.y+expanded.height<=901,`Expanded bounds ${width}: ${JSON.stringify(expanded)}`);assert.equal(await amount.inputValue(),"42.50");
   if(evidence)await p.screenshot({path:evidence+"/sse05-finance-expanded-"+width+"-"+scheme+".png",animations:"disabled"});
   await action.evaluate(e=>e.close());await poll(async()=>await p.locator(".palma-action-dialog .palma-action-content").locator("input").count()===0);
   await invoice.click();assert.equal(await amount.inputValue(),"42.50");await p.keyboard.press("Escape");assert.ok(await invoice.evaluate(e=>e===document.activeElement));
@@ -159,7 +160,12 @@ try{
  assert.ok(samples.frames[2].outline.w>samples.frames[1].outline.w);
  assert.ok(samples.frames.every(f=>f.transform==="none"&&Math.abs(f.input.w-samples.frames[0].input.w)<1&&Math.abs(f.input.h-samples.frames[0].input.h)<1));
  const evidence=process.env.PALMA_FLUID_EVIDENCE;
- if(evidence){await journey.screenshot({path:evidence+"/sse05c-outline-midpoint-1440-dark.png",animations:"allow"});}
+ if(evidence){
+  for(const fraction of [0,.5,.95]){
+   await morph.locator(".palma-action-outline").evaluate((node,f)=>{const a=node.getAnimations()[0];a.pause();a.currentTime=Number(a.effect.getTiming().duration)*f;},fraction);
+   await journey.screenshot({path:evidence+"/sse06-outline-"+Math.round(fraction*100)+"-1440-dark.png",animations:"allow"});
+  }
+ }
  await morph.getByLabel("סכום דוגמה (₪)").fill("19.20");
  await morph.getByRole("button",{name:"הרחבת משטח"}).click();
  assert.equal(await morph.locator(".palma-action-outline").count(),0);assert.equal(await morph.getByLabel("סכום דוגמה (₪)").inputValue(),"19.20");
@@ -170,6 +176,34 @@ try{
  await journey.emulateMedia({reducedMotion:"reduce"});await route("inbox").evaluate(e=>e.click());assert.equal((await motionState()).length,0);
  assert.deepEqual(journeyErrors,[]);await journey.close();
 
+ // Descriptive timing evidence, not a physical-device performance gate.
+ // Do not pause or seek animations in this separate real-time sampling pass.
+ const performanceEvidence=[];
+ for(const width of [390,1440]){
+  const page=await browser.newPage({viewport:{width,height:900},colorScheme:"dark",reducedMotion:"no-preference"});
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.goto("http://127.0.0.1:4173/");await page.locator('html[data-boot="ready"]').waitFor();
+  if(width<700){await page.locator('#mobile-nav [data-page="tools"]').click();await page.locator('[data-tool="finance"] button').click();}
+  else await page.locator('#desktop-nav [data-page="finance"]').click();
+  await page.locator('[data-finance-tab="income"]').click();
+  const button=page.locator(".pf-row").filter({has:page.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"});
+  await button.scrollIntoViewIfNeeded();
+  await poll(()=>page.locator("#content").evaluate(e=>e.getAnimations({subtree:true}).length===0));
+  const sample=await button.evaluate(trigger=>new Promise(resolve=>{
+   const start=performance.now();trigger.click();
+   const dialog=document.querySelector(".palma-action-dialog[open]"),ready=!!dialog?.querySelector("input");
+   const syncMs=performance.now()-start;const frames=[];let first=null,prev=null;
+   function frame(t){if(first===null)first=performance.now()-start;if(prev!==null)frames.push(t-prev);prev=t;
+    if(performance.now()-start<420)requestAnimationFrame(frame);else resolve({ready,syncMs,firstFrameMs:first,frameIntervalsMs:frames,remainingOutlines:dialog?.querySelectorAll(".palma-action-outline").length??0});
+   }requestAnimationFrame(frame);
+  }));
+  assert.equal(sample.ready,true);assert.ok(sample.frameIntervalsMs.length>0);assert.equal(sample.remainingOutlines,0);
+  const sorted=[...sample.frameIntervalsMs].sort((a,b)=>a-b),percentile=q=>sorted[Math.min(sorted.length-1,Math.ceil(sorted.length*q)-1)];
+  performanceEvidence.push({width,height:900,environment:"headless Chromium; programmatic click; not INP or device FPS",...sample,medianIntervalMs:percentile(.5),p95IntervalMs:percentile(.95),intervalsOver33ms:sorted.filter(x=>x>33.4).length});
+  await page.keyboard.press("Escape");assert.deepEqual(errors,[]);await page.close();
+ }
+ console.log("SSE-06a timing evidence",JSON.stringify(performanceEvidence));
+ if(process.env.PALMA_FLUID_EVIDENCE)await writeFile(process.env.PALMA_FLUID_EVIDENCE+"/sse06-timing.json",JSON.stringify(performanceEvidence,null,2));
  // FL resilience: real state and keyboard controls survive a throwing motion API.
  const fallback=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"dark",reducedMotion:"no-preference"});
  const fallbackErrors=[];fallback.on("pageerror",e=>fallbackErrors.push(e.message));

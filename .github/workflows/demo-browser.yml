@@ -60,5 +60,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: palma-fluid-review
-          path: /tmp/palma-fluid-review/*.png
+          path: |
+            /tmp/palma-fluid-review/*.png
+            /tmp/palma-fluid-review/*.json
           if-no-files-found: warn
