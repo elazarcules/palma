@@ -919,3 +919,5 @@ button[data-action-kind]:disabled{opacity:.5}
 #attention-dialog[data-view=thread] .palma-dm-composer [role=status]:empty{display:none}
 .palma-dm-bubble .palma-message-meta button{padding:0;inline-size:48px}
 @media(max-height:360px){#attention-dialog[open][data-view=thread]{overflow:auto;display:block}#attention-dialog[data-view=thread] #attention-content{overflow:visible;display:block}#attention-dialog[data-view=thread] .palma-dm-log{max-block-size:32dvh}}
+
+.palma-attachment-chip{display:flex;align-items:center;gap:var(--palma-space-2);padding:var(--palma-space-1) var(--palma-space-2);border:1px solid var(--hairline);border-radius:var(--palma-radius);min-inline-size:0;background:var(--quiet)}.palma-attachment-chip[hidden]{display:none}.palma-attachment-chip>span{flex:1;min-inline-size:0;overflow-wrap:anywhere}.palma-attachment-chip>svg{inline-size:20px;block-size:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}.palma-attachment-chip button{flex:none;inline-size:48px;padding:0}
