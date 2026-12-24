@@ -3,6 +3,7 @@ import {mkdir} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
 const browser=await chromium.launch({headless:true});
+async function poll(fn,ms=2000){const end=Date.now()+ms;do{if(await fn())return;await new Promise(r=>setTimeout(r,16));}while(Date.now()<end);assert.fail("Timed out waiting for visual state");}
 try{
  for(const [width,scheme] of [[320,"dark"],[390,"light"],[768,"dark"],[1440,"light"]]){
   const p=await browser.newPage({viewport:{width,height:900},colorScheme:scheme,reducedMotion:"reduce"});const errors=[];p.on("pageerror",e=>errors.push(e.message));
@@ -34,6 +35,11 @@ try{
   await p.keyboard.press("Escape");assert.equal(await toggle.getAttribute("aria-expanded"),"false");
   assert.ok(await toggle.evaluate(e=>e===document.activeElement));assert.ok(await detail.evaluate(e=>e.inert));
   assert.ok(Math.abs((await focus.boundingBox()).height-initialHeight)<2);
+  const expand=p.getByRole("button",{name:"הרחבת סדר היום",exact:true}),agenda=p.locator(".palma-fluid-agenda"),dialog=p.locator("#fluid-agenda-dialog");
+  const original=await agenda.elementHandle();await expand.click();assert.equal(await dialog.evaluate(e=>e.open),true);
+  assert.ok(await original.evaluate(e=>e.parentElement.id==="fluid-agenda-dialog"));assert.equal(await agenda.count(),1);
+  if(evidence)await p.screenshot({path:evidence+"/agenda-expanded-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
+  await p.keyboard.press("Escape");assert.equal(await dialog.evaluate(e=>e.open),false);assert.ok(await original.evaluate(e=>e.parentElement.classList.contains("palma-fluid-agenda-slot")));assert.ok(await expand.evaluate(e=>e===document.activeElement));
   await toggle.click();await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).click();
   assert.equal(await p.locator('main[data-page="matter"]').count(),1);assert.equal(await detail.count(),0);
   await go("inbox");assert.equal(await p.locator(".palma-fluid-today").count(),0);
@@ -55,12 +61,12 @@ try{
  const focus=p.locator(".palma-fluid-focus"),toggle=focus.locator("#fluid-focus-toggle"),detail=focus.locator("#fluid-focus-context");
  const closed=(await focus.boundingBox()).height;
  await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");
- await p.waitForFunction(()=>document.querySelector("#fluid-focus-context").getAnimations().some(a=>a.playState==="running"));
+ await poll(()=>detail.evaluate(e=>e.getAnimations().some(a=>a.playState==="running")));
  await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"false");assert.ok(await detail.evaluate(e=>e.inert));
- await p.waitForFunction(()=>document.querySelector("#fluid-focus-context").getAnimations().length===0);
+ await poll(()=>detail.evaluate(e=>e.getAnimations().length===0));
  assert.ok(Math.abs((await focus.boundingBox()).height-closed)<2);
  await toggle.click();await p.emulateMedia({reducedMotion:"reduce"});
- await p.waitForFunction(()=>document.querySelector("#fluid-focus-context").getAnimations().length===0);
+ await poll(()=>detail.evaluate(e=>e.getAnimations().length===0));
  assert.ok((await focus.boundingBox()).height>closed+35);assert.equal(await detail.evaluate(e=>e.inert),false);
  await p.locator('#mobile-nav [data-page="inbox"]').click();assert.equal(await detail.count(),0);
  assert.deepEqual(errors,[]);await p.close();
