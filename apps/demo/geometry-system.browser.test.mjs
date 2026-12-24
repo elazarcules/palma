@@ -78,10 +78,11 @@ try{
   const invoice=p.locator(".pf-row").filter({has:p.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"});
   await invoice.click();const action=p.locator(".palma-action-dialog[open]"),amount=action.getByLabel("סכום דוגמה (₪)");
   await amount.fill("42.50");const compact=await action.boundingBox();
-  assert.ok(compact.x>=-1&&compact.y>=-1&&compact.x+compact.width<=width+1&&compact.y+compact.height<=901);
+  assert.ok(compact.x>=-1&&compact.y>=-1&&compact.x+compact.width<=width+1&&compact.y+compact.height<=901,`Working bounds ${width}: ${JSON.stringify(compact)}`);
+  assert.equal(await action.getAttribute("data-entry-anchor"),"measured");
   if(evidence)await p.screenshot({path:evidence+"/sse05-finance-working-"+width+"-"+scheme+".png",animations:"disabled"});
   await action.getByRole("button",{name:"הרחבת משטח"}).click();const expanded=await action.boundingBox();
-  assert.ok(width<=700?expanded.height>compact.height:expanded.width>=compact.width);assert.equal(await amount.inputValue(),"42.50");
+  assert.ok(width<=700?expanded.height>compact.height:expanded.width>compact.width);assert.ok(expanded.x>=-1&&expanded.y>=-1&&expanded.x+expanded.width<=width+1&&expanded.y+expanded.height<=901,`Expanded bounds ${width}: ${JSON.stringify(expanded)}`);assert.equal(await amount.inputValue(),"42.50");
   if(evidence)await p.screenshot({path:evidence+"/sse05-finance-expanded-"+width+"-"+scheme+".png",animations:"disabled"});
   await action.evaluate(e=>e.close());await poll(async()=>await p.locator(".palma-action-dialog .palma-action-content").locator("input").count()===0);
   await invoice.click();assert.equal(await amount.inputValue(),"42.50");await p.keyboard.press("Escape");assert.ok(await invoice.evaluate(e=>e===document.activeElement));

@@ -60,3 +60,13 @@ export function parseSurfaceDuration(raw,fallback=180){
 export function surfaceDuration(node,fallback=180){
  try{return parseSurfaceDuration(node.ownerDocument.defaultView.getComputedStyle(node).getPropertyValue("--palma-surface-duration"),fallback);}catch{return fallback;}
 }
+
+// Geometry-only entry: a measured source informs a bounded translation, never a
+// snapshot or scaling of the live document/form. Invalid/offscreen source settles.
+export function anchoredEntryOffset(source,target,viewport,limit=18){
+ if(![source?.left,source?.top,source?.width,source?.height,target?.left,target?.top,target?.width,target?.height,viewport?.width,viewport?.height,limit].every(Number.isFinite)||Math.min(source.width,source.height,target.width,target.height,viewport.width,viewport.height)<=0||limit<0)return null;
+ if(source.left+source.width<=0||source.top+source.height<=0||source.left>=viewport.width||source.top>=viewport.height)return null;
+ const dx=source.left+source.width/2-target.left-target.width/2,dy=source.top+source.height/2-target.top-target.height/2;
+ const distance=Math.hypot(dx,dy);const scale=distance>0?Math.min(1,Math.min(limit,24)/distance):0;
+ return Object.freeze({x:dx*scale,y:dy*scale});
+}

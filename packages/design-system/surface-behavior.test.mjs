@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {BEHAVIOR_PROFILES,behaviorProfile,applyBehaviorProfile,parseSurfaceDuration,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
+import {BEHAVIOR_PROFILES,behaviorProfile,applyBehaviorProfile,parseSurfaceDuration,anchoredEntryOffset,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
 import {createSurfaceController} from "./surface-controller.mjs";
 test("family contracts are immutable and financial/reading motion is bounded",()=>{
  assert.equal(behaviorProfile("reading").token,null);assert.equal(behaviorProfile("reading").gesture,false);
@@ -33,4 +33,13 @@ test("existing navigation/calendar/attention use shared profile and bounded timi
  const values=new Map(),node={dataset:{},style:{setProperty:(k,v)=>values.set(k,v)}};
  for(const family of ["navigation","calendar","attention"]){const p=applyBehaviorProfile(node,family);assert.equal(node.dataset.surfaceFamily,family);assert.equal(node.dataset.motionLevel,p.level);assert.equal(values.get("--palma-surface-duration"),"var("+p.token+")");assert.equal(p.gesture,false);}
  assert.equal(parseSurfaceDuration("0ms"),0);assert.equal(parseSurfaceDuration(".2s",180),180);assert.equal(parseSurfaceDuration("0.24s"),240);assert.equal(parseSurfaceDuration("500ms"),360);assert.equal(parseSurfaceDuration("bad",140),140);
+});
+
+test("measured entry is directional, bounded, independent of text and rejects invalid geometry",()=>{
+ const from={left:100,top:100,width:48,height:48},to={left:300,top:400,width:480,height:300},vp={width:900,height:900};
+ const a=anchoredEntryOffset(from,to,vp);assert.ok(a.x<0&&a.y<0&&Math.hypot(a.x,a.y)<=18.00001);
+ const b=anchoredEntryOffset({...from,left:800},to,vp);assert.ok(b.x>0&&b.y<0);
+ assert.equal(anchoredEntryOffset({...from,top:-100},to,vp),null);
+ assert.equal(anchoredEntryOffset(null,to,vp),null);assert.equal(anchoredEntryOffset(from,{...to,width:0},vp),null);
+ assert.ok(Math.hypot(...Object.values(anchoredEntryOffset(from,to,vp,100)))<=24.00001);
 });

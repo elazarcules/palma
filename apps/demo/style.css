@@ -908,3 +908,12 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .sheilta-body>.sheilta-example-start{justify-self:start;min-block-size:var(--palma-target)}
 .palma-chat-hints button{font-size:13px;min-inline-size:var(--palma-target);padding-inline:var(--palma-space-2)}
 @media(forced-colors:active){.palma-action-tools,.sheilta-example-options button{background:Canvas;color:CanvasText}.sheilta-example-options button[aria-pressed=true]{outline:2px solid Highlight}}
+
+/* SSE-05b — explicit viewport-bound desktop context pane. The modal's border
+   box is fixed to visible geometry, independent of content/UA auto margins. */
+.palma-action-dialog{box-sizing:border-box;max-inline-size:100%;min-inline-size:0}
+@media(min-width:701px){
+ .palma-action-dialog{inset:auto;inset-inline-start:auto;inset-inline-end:12px;inset-block-start:calc(var(--palma-action-top,0px) + 12px);inset-block-end:auto;margin:0;inline-size:min(480px,calc(100% - 24px));block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px);max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px)}
+ .palma-action-dialog[data-surface-mode=expanded]{inline-size:min(640px,calc(100% - 24px));max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px)}
+}
+@media(max-width:700px){.palma-action-dialog{max-inline-size:100%;scrollbar-gutter:auto}}

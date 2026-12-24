@@ -1,5 +1,5 @@
 import {bindSurfaceDrag,animateVisual,cancelMotion} from "./flow.mjs";
-import {behaviorProfile,applyBehaviorProfile,surfaceDuration,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
+import {behaviorProfile,applyBehaviorProfile,surfaceDuration,anchoredEntryOffset,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
 const PREFIX="--palma-anchor-";
 const KEYS=["top","start","end","bottom"];
 function write(node,key,value){if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);}
@@ -145,12 +145,13 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
   // Ignore pinch zoom; the browser retains its native zoom behavior.
   if(viewport&&Math.abs(viewport.scale-1)<.01&&Number.isFinite(viewport.height)&&viewport.height>0){
    write(dialog,"--palma-action-viewport",Math.floor(viewport.height)+"px");
+   write(dialog,"--palma-action-top",Math.max(0,Math.floor(viewport.offsetTop))+"px");
    write(dialog,"--palma-action-bottom",Math.max(0,Math.floor(win.innerHeight-viewport.height-viewport.offsetTop))+"px");
-  }else{dialog.style.removeProperty("--palma-action-viewport");dialog.style.removeProperty("--palma-action-bottom");}
+  }else{dialog.style.removeProperty("--palma-action-viewport");dialog.style.removeProperty("--palma-action-top");dialog.style.removeProperty("--palma-action-bottom");}
  }
  function cleanup({restore=true,notify=true}={}){
   if(!session)return;
-  session=false;unbind?.();unbind=null;clear();cancelMotion(panel);
+  session=false;unbind?.();unbind=null;clear();cancelMotion(panel);delete dialog.dataset.entryAnchor;
   controller.setMode("docked");const trigger=origin;origin=null;
   if(dialog.open)dialog.close();
   if(notify)onClose();
@@ -165,12 +166,15 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  }
  function open(trigger){
   if(!valid()||dialog.open||session||doc.hidden||doc.querySelector("dialog[open]"))return false;
+  const source=trigger?.isConnected?trigger.getBoundingClientRect():null;
   geometry();origin=trigger;controller.setMode("working");
   try{dialog.showModal();}catch{origin=null;controller.setMode("docked");return false;}
   session=true;bind();
   // One entrance per session, separate from the live drag transform.
   // No CSS animation restart when a pointer is released.
-  animateVisual(panel,[{transform:"translateY(6px)"},{transform:"none"}],{duration:surfaceDuration(dialog,280),easing:"cubic-bezier(.2,.8,.2,1)"});
+  const offset=anchoredEntryOffset(source,dialog.getBoundingClientRect(),{width:win.innerWidth,height:win.innerHeight});
+  dialog.dataset.entryAnchor=offset?"measured":"fallback";
+  animateVisual(panel,[{transform:offset?`translate(${offset.x}px,${offset.y}px)`:"translateY(6px)"},{transform:"none"}],{duration:surfaceDuration(dialog,280),easing:"cubic-bezier(.2,.8,.2,1)"});
   return true;
  }
  const toggle=()=>{if(valid()&&dialog.open)controller.dispatch("toggle-expand");};
@@ -178,7 +182,7 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  const cancel=e=>{e.preventDefault();closeSurface();};
  const externalClose=()=>{if(!dialog.open)cleanup();};
  const background=()=>{if(doc.hidden)closeSurface({restore:false});};
- const changed=()=>{clear();geometry();};
+ const changed=()=>{unbind?.();unbind=null;clear();cancelMotion(panel);geometry();bind();};
  const motionChanged=()=>{if(!reduced())return;unbind?.();unbind=null;clear();cancelMotion(panel);bind();};
  expand.addEventListener("click",toggle);close.addEventListener("click",dismiss);dialog.addEventListener("cancel",cancel);dialog.addEventListener("close",externalClose);
  doc.addEventListener("visibilitychange",background);win.addEventListener("resize",changed);
