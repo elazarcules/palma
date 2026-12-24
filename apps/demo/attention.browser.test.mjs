@@ -14,7 +14,7 @@ try{
  await dlg.getByRole("button",{name:"סגירה",exact:true}).click();
  await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=firm]").click();assert.equal(await dm.locator(".palma-attention-count").innerText(),"2");
  await page.locator("#dock-grip").click();await page.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();await page.locator("#privacy").click();
- assert.equal(await bell.isVisible(),false);assert.equal(await dm.isVisible(),false);assert.equal(await bell.locator(".palma-attention-count").textContent(),"");assert.equal(await dm.locator(".palma-attention-count").textContent(),"");assert.equal(await dlg.locator("#attention-content").textContent(),"");assert.equal(await page.locator("#settings-toggle").isVisible(),true);
+ assert.equal(await bell.isVisible(),false);assert.equal(await dm.isVisible(),false);assert.equal(await bell.locator(".palma-attention-count").textContent(),"");assert.equal(await dm.locator(".palma-attention-count").textContent(),"");assert.equal(await dlg.locator("#attention-content").textContent(),"");assert.equal(await page.locator("#protected-settings").isVisible(),true);
  await page.locator("#resume").click();assert.equal(await dm.locator(".palma-attention-count").innerText(),"2");
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.setViewportSize({width:1440,height:900});await page.locator("#desktop-command #query").waitFor({state:"visible"});assert.ok((await page.locator("#query").boundingBox()).width>=450);
