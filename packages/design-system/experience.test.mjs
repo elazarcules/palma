@@ -97,3 +97,19 @@ test("one surface registry covers all demo routes without viewport-dependent bus
  assert.equal(surfaceProfile("comparison",{protected:true}),"protected");assert.equal(surfaceProfile("matter",{context:true}),"review");
  assert.equal(surfaceProfile("unrecognized"),"standard");assert.ok(Object.isFrozen(SURFACE_ROUTES));
 });
+
+test("Motion is optional: unsupported, throwing, protected, hidden and invalid geometry remain static",async()=>{
+ const {animateVisual,motionEnter,morphSurface,cancelMotion}=await import("./flow.mjs");
+ const doc={hidden:false,documentElement:{dataset:{protection:"normal"}},defaultView:{matchMedia:()=>({matches:false}),getComputedStyle:()=>({getPropertyValue:()=>""})}};
+ const node={ownerDocument:doc,isConnected:true,closest:()=>null,getClientRects:()=>[{}],animate(){throw Error("unsupported");},getAnimations(){throw Error("unsupported enumeration");}};
+ assert.equal(animateVisual(node,[{},{}],{duration:240}),null);assert.equal(motionEnter(node,"context"),null);assert.doesNotThrow(()=>cancelMotion(node));
+ const rect={x:0,y:0,width:100,height:100};assert.equal(morphSurface(node,rect,rect),null);
+ let count=0;node.animate=()=>{count++;return {addEventListener(){},cancel(){}};};
+ assert.equal(morphSurface(node,{...rect,x:NaN},rect),null);assert.equal(morphSurface(node,{...rect,width:0},rect),null);
+ doc.documentElement.dataset.protection="locked";assert.equal(motionEnter(node),null);assert.equal(animateVisual(node,[{},{}],{}),null);
+ doc.documentElement.dataset.protection="normal";doc.hidden=true;assert.equal(animateVisual(node,[{},{}],{}),null);
+ doc.hidden=false;doc.documentElement.dataset.motion="reduce";assert.equal(animateVisual(node,[{},{}],{}),null);
+ doc.documentElement.dataset.motion="full";node.isConnected=false;assert.equal(animateVisual(node,[{},{}],{}),null);assert.equal(count,0);
+ node.isConnected=true;assert.ok(animateVisual(node,[{},{}],{duration:180}));assert.equal(count,1);
+ delete node.animate;assert.equal(animateVisual(node,[{},{}],{}),null);
+});
