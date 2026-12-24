@@ -835,8 +835,8 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 /* FL-04/07 continuity cue: geometry only; never contains a source frame or text. */
 .palma-continuity-cue{
  position:fixed;z-index:80;pointer-events:none;transform-origin:top left;
- box-sizing:border-box;border:2px solid var(--accent);border-radius:var(--palma-radius);
- background:transparent;contain:strict;will-change:transform,opacity;
+ box-sizing:border-box;border:1px solid var(--accent);border-radius:var(--palma-radius);
+ background:color-mix(in srgb,var(--accent) 4%,transparent);contain:strict;
 }
 :root[data-protection]:not([data-protection=normal]) .palma-continuity-cue{display:none!important}
 :root[data-motion=reduce] .palma-continuity-cue{display:none!important}
