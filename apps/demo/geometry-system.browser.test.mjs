@@ -44,14 +44,23 @@ try{
   assert.equal(await p.locator('main[data-page="matter"]').count(),1);assert.equal(await detail.count(),0);
   await go("inbox");assert.equal(await p.locator(".palma-fluid-today").count(),0);
   for(const route of ["matters","people","tools"]){await go(route);assert.ok(await p.locator(".palma-page-heading").isVisible());}
-  const tiles=await p.locator(".palma-template-tile").evaluateAll(es=>es.map(e=>({tool:e.dataset.tool??"welcome",h:e.getBoundingClientRect().height,top:e.getBoundingClientRect().top,min:getComputedStyle(e).minBlockSize})));
+  // Shared route geometry on actual screens, not a static token assertion.
+  const dims=[];
+  for(const r of ["today","inbox","matters","people","tools"]){
+   await go(r);const h=p.locator("#content .palma-page-heading").first();
+   dims.push(await h.evaluate(e=>({min:getComputedStyle(e).minBlockSize,top:e.getBoundingClientRect().top,height:e.getBoundingClientRect().height,margin:getComputedStyle(e).marginBlockEnd})));
+   assert.equal(await p.locator("#main").getAttribute("data-surface"),"standard");
+   if(evidence)await p.screenshot({path:evidence+"/surface-"+r+"-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
+  }
+  assert.ok(dims.every(x=>x.min===dims[0].min&&x.margin===dims[0].margin&&Math.abs(x.top-dims[0].top)<2),"shared heading anchor, minimum and rhythm");
+    const tiles=await p.locator(".palma-template-tile").evaluateAll(es=>es.map(e=>({tool:e.dataset.tool??"welcome",h:e.getBoundingClientRect().height,top:e.getBoundingClientRect().top,min:getComputedStyle(e).minBlockSize})));
   assert.equal(tiles.length,10);assert.ok(tiles.every(x=>x.h>=144&&parseFloat(x.min)>=144),`Tile geometry at ${width}: ${JSON.stringify(tiles)}`);for(const a of tiles)for(const b of tiles)if(Math.abs(a.top-b.top)<1)assert.ok(Math.abs(a.h-b.h)<1);
-  await p.locator('[data-tool="finance"] button').click();
+  await p.locator('[data-tool="finance"] button').click();assert.equal(await p.locator("#main").getAttribute("data-surface"),"standard");if(evidence)await p.screenshot({path:evidence+"/surface-finance-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
   const labels=await p.locator(".pf-metric .palma-semantic-label").evaluateAll(es=>es.map(e=>({role:e.dataset.role,text:e.textContent,icon:!!e.querySelector('svg[aria-hidden=true]')})));
   assert.deepEqual(labels.map(x=>x.role),["inflow","neutral","review","outflow"]);assert.ok(labels.every(x=>x.text&&x.icon));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await go("tools");await p.locator('[data-tool="time"] button').click();
+  await go("tools");await p.locator('[data-tool="time"] button').click();assert.equal(await p.locator("#main").getAttribute("data-surface"),"work");if(evidence)await p.screenshot({path:evidence+"/surface-time-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
   assert.deepEqual(await p.locator(".row-item .palma-semantic").evaluateAll(es=>es.map(e=>e.dataset.role)),["appointment","deadline","factual","authority"]);await p.locator(".palma-time-picker select").first().selectOption("binding_deadline");assert.equal(await p.locator(".time-purpose-marker .palma-semantic").getAttribute("data-role"),"deadline");
-  await go("tools");if(evidence)await p.screenshot({path:evidence+"/tools-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});await p.locator('[data-tool="sheilta"] button').click();assert.ok(await p.locator(".sheilta .palma-page-heading").isVisible());
+  await go("tools");if(evidence)await p.screenshot({path:evidence+"/tools-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});await p.locator('[data-tool="sheilta"] button').click();assert.ok(await p.locator(".sheilta .palma-page-heading").isVisible());assert.equal(await p.locator("#main").getAttribute("data-surface"),"work");if(evidence)await p.screenshot({path:evidence+"/surface-sheilta-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
   await p.locator("#attention-messages").click();assert.ok(await p.locator("#attention-dialog .palma-attention-read-state.palma-semantic").count()>0);await p.keyboard.press("Escape");
   await p.emulateMedia({forcedColors:"active"});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);await p.close();
  }

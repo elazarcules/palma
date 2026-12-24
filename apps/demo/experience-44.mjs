@@ -13,6 +13,14 @@ export function createCommunication(){
    const entry={id:"m"+(++seq),role:"self",text:text.trim(),reply:reply??null,attachment:doc?{id:doc.id,matter:doc.matter}:null};rows.push(entry);return clone(entry);
   },
   chat(s,m){return validScope(s)?clone(chats.get(threadKey(s,m??null))??[]):[];},
+  chatHistory(s,data){
+   if(!validScope(s))return [];
+   return [...chats].flatMap(([k,rows])=>{
+    const [scope,matter]=JSON.parse(k);if(scope!==s||!rows.length)return [];
+    const context=matter===null?null:data.matters.find(m=>m.id===matter);if(matter!==null&&!context)return [];
+    return [{matter,title:context?.title??"שיחה במרחב",last:rows.at(-1).q,count:rows.length,order:rows.at(-1).id}];
+   }).sort((a,b)=>b.order-a.order).map(({order,...entry})=>entry);
+  },
   ask(s,m,text,data){if(!validScope(s)||typeof text!=="string"||!text.trim()||text.length>400||m!==null&&!data.matters.some(x=>x.id===m))return false;
    const k=threadKey(s,m),rows=chats.get(k)??[];if(rows.length>=30)return false;
    const q=text.trim(),n=q.replace(/[?؟.]+$/,"").trim(),byMatter=x=>m===null||x.matter===m;
@@ -60,13 +68,13 @@ export function mountConversation(root,{scope,seed,store,data,allowed,back,openD
  item.append(semanticLabel(document,"human",m.role==="self"?"הודעת דמה מקומית":"הודעה לדוגמה",{tag:"small"}),button("תגובה",()=>{if(!valid())return;reply=m.id;replyText.textContent="תגובה ל: "+(m.text||"מסמך").slice(0,100);replyLine.hidden=false;input.focus();}));log.append(item);}log.scrollTop=log.scrollHeight;}
  selection.addEventListener("change",()=>{attachment=selection.value;});form.addEventListener("submit",e=>{e.preventDefault();if(!valid())return;if(!store.send(scope,seed,input.value,reply,attachment,data)){status.textContent="יש להזין הודעה או לבחור מסמך. ייתכן שהגעת למגבלת הדמו.";return;}input.value="";selection.value="";attachment="";reply=null;replyLine.hidden=true;status.textContent="ההודעה נוספה להדגמה בלבד.";draw();input.focus();});draw();
 }
-export function mountChat(root,{store,scope,matter,data,allowed,semanticLabel}){
- const section=el("section",undefined,"panel palma-sheilta-chat");root.append(section);section.append(el("h2","שיחה עם שאילתא"),el("p","שאילתות מובנות על נתוני הדמה. אין מודל AI פעיל.","muted"));
+export function mountChat(root,{store,scope,matter,data,allowed,semanticLabel,draft="",openThread}){
+ const section=el("section",undefined,"panel palma-sheilta-chat");root.append(section);section.append(el("h2","שיחה עם שאילתא"),el("p","שאילתות מובנות על נתוני הדמה. אין מודל AI פעיל.","muted"));const history=el("details",undefined,"palma-chat-history palma-disclosure");const summary=el("summary","היסטוריית התכתבות");const historyList=el("div",undefined,"palma-chat-history-list");history.append(summary,historyList);section.append(history);
  const log=el("div",undefined,"palma-chat-log");log.setAttribute("role","log");log.setAttribute("aria-label","היסטוריית השיחה");section.append(log);
- const form=el("form",undefined,"palma-chat-composer"),input=el("textarea");input.setAttribute("aria-label","שאלה לשאילתא");input.placeholder="מה תרצה לבדוק?";input.rows=2;input.maxLength=400;input.dir="auto";const hints=el("div",undefined,"palma-chat-hints");
+ const form=el("form",undefined,"palma-chat-composer"),input=el("textarea");input.setAttribute("aria-label","שאלה לשאילתא");input.placeholder="מה תרצה לבדוק?";input.rows=2;input.maxLength=400;input.dir="auto";input.value=draft.slice(0,400);const hints=el("div",undefined,"palma-chat-hints");
  const valid=()=>allowed()&&section.isConnected;
  for(const q of ["משימות פתוחות","הצג מסמכים","תיקים פעילים"])hints.append(button(q,()=>{if(valid()){input.value=q;input.focus();}}));
  const send=el("button","בדיקה בדמו","primary");send.type="submit";const status=el("p","","muted");status.setAttribute("role","status");form.append(input,hints,send,status);section.append(form);
- function draw(){if(!valid())return;log.replaceChildren();for(const m of store.chat(scope,matter)){const q=el("p",m.q,"palma-chat-question");q.dir="auto";const a=el("div",undefined,"palma-chat-answer");a.append(semanticLabel(document,"assistant","שאילתא · תשובה מובנית",{tag:"small"}),el("p",m.answer));if(m.items.length){const ul=el("ul");for(const item of m.items)ul.append(el("li",item));a.append(ul);}else if(m.matched)a.append(el("p","אין פריטים בהקשר זה.","muted"));log.append(q,a);}log.scrollTop=log.scrollHeight;}
+ function draw(){if(!valid())return;historyList.replaceChildren();const entries=store.chatHistory(scope,data);summary.textContent="היסטוריית התכתבות · "+entries.length;for(const entry of entries){const b=button(entry.title+" · "+entry.count,()=>{if(valid()&&openThread)openThread(entry.matter);});b.disabled=entry.matter===matter;b.append(el("small",entry.last,"muted"));historyList.append(b);}if(!entries.length)historyList.append(el("p","אין שיחות קודמות במרחב זה.","muted"));log.replaceChildren();for(const m of store.chat(scope,matter)){const q=el("p",m.q,"palma-chat-question");q.dir="auto";const a=el("div",undefined,"palma-chat-answer");a.append(semanticLabel(document,"assistant","שאילתא · תשובה מובנית",{tag:"small"}),el("p",m.answer));if(m.items.length){const ul=el("ul");for(const item of m.items)ul.append(el("li",item));a.append(ul);}else if(m.matched)a.append(el("p","אין פריטים בהקשר זה.","muted"));log.append(q,a);}log.scrollTop=log.scrollHeight;}
  form.addEventListener("submit",e=>{e.preventDefault();if(!valid())return;if(!store.ask(scope,matter,input.value,data)){status.textContent="יש להזין שאלה או לאפס את נתוני הדמו.";return;}input.value="";status.textContent="";draw();input.focus();});draw();
 }

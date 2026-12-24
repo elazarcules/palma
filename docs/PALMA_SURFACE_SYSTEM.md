@@ -1,0 +1,14 @@
+# Palma Surface System — 5.0 / first integration
+
+Owner-approved continuation of Palma Fluid. Scope: the synthetic web application's 17 route profiles, common header and section rhythm, scroll ownership and the Magic Box/Sheilta handoff.
+
+## One geometry contract
+`packages/design-system/surface-system.mjs` is the route-to-profile authority. Shared width values remain in tokens.css: standard 1040, work 1200, review 1480 CSS px; protected uses the existing 840px content token. The inline size contracts with the viewport (minimum intrinsic width zero); 320 CSS px is the smallest intended test viewport, not a forced minimum width. A matter context inspector selects review width; closing selects work. A single shared pageHeading renders the title/subtitle; minimum height 88 desktop / 76 mobile, with wrap allowed. Shared spacing is 24/16 CSS px on desktop and 16/12 on mobile for screen/section rhythm. No fixed height clipping. Keep current route components, approved logo, True Black, semantic roles, 48px touch targets and explicit legal actions.
+
+The document owns primary scrolling; only bounded chat logs, inspectors, command panels and textareas own local scroll. Desktop reserves the scrollbar gutter; mobile lets the OS use its native behavior. Thin visible scrollbar when needed, no forced hiding or horizontal scroll. Scroll focus remains native.
+
+## Magic Box and Sheilta
+Compact command discovery and expanded Sheilta are two entry modes; existing OmniSurface action registry and review/confirmation remain authoritative. The explicit handoff transfers the unsent query as a draft, retains the active matter if one exists, does not auto-submit or authorize a command, and uses existing Flow motion. Sheilta retains the current chat and exposes a disclosure of prior context threads in the current workspace, with last question, count and matter label. All chat data stays in the existing in-memory communication store; no new persistence/network/model call. Artifact work history remains separate from conversation history. A different workspace or unrecognized matter must never expose the previous context. Route restoration stores only existing preview route metadata, not chat content. This first integration is one scoped thread per matter/general workspace, not multi-thread permanent chat.
+
+## Acceptance and remaining work
+Route profile unit contract; actual heading anchor/minimum/spacing checks; screenshot evidence at existing four viewports; Magic Box draft transfer, explicit send, revisit and workspace isolation browser coverage. Full per-page content composition refinement, individual interaction choreography, conversation persistence, multi-thread UX, connected authorization, physical devices, AT and measured performance remain separate gates. No production readiness claim.
