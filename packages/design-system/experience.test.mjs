@@ -89,3 +89,11 @@ test("Fluid drag remains continuous, directional, reversible and bounded",async(
  assert.equal(surfaceDrag(0,0,true).commit,false);
  assert.ok(surfaceDrag(0,500,true).offset<=140);
 });
+
+test("one surface registry covers all demo routes without viewport-dependent business logic",async()=>{
+ const {surfaceProfile,SURFACE_ROUTES}=await import("./surface-system.mjs");
+ assert.deepEqual(Object.keys(SURFACE_ROUTES).sort(),["today","inbox","matters","matter","docs","comparison","tasks","people","time","finance","tools","worktime","sheilta","history","help","create","settings"].sort());
+ assert.equal(surfaceProfile("today"),"standard");assert.equal(surfaceProfile("matter"),"work");assert.equal(surfaceProfile("comparison"),"review");assert.equal(surfaceProfile("sheilta"),"work");
+ assert.equal(surfaceProfile("comparison",{protected:true}),"protected");assert.equal(surfaceProfile("matter",{context:true}),"review");
+ assert.equal(surfaceProfile("unrecognized"),"standard");assert.ok(Object.isFrozen(SURFACE_ROUTES));
+});
