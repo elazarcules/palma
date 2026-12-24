@@ -925,10 +925,36 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 @media(prefers-reduced-motion:reduce),(forced-colors:active){.palma-action-outline{display:none!important}}
 :root[data-motion=reduce] .palma-action-outline{display:none!important}
 
-/* SSE-06a: short reviews should not consume an entire desktop pane.
-   Explicit expanded height remains, with the same safe viewport bounds.
-   Auto-size changes are immediate on engines without intrinsic interpolation. */
+
+/* SSE-07 — Palma Focus. Execute has a stable viewport-height envelope,
+   not a content-height popover. Only the middle region scrolls. */
+.palma-action-dialog[data-attention-mode=execute]::backdrop{background:rgb(0 0 0 / var(--palma-focus-scrim,.48))}
+.palma-action-dialog[data-attention-mode=execute] .palma-action-panel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-sizing:border-box;gap:0;padding:0;min-block-size:0}
+.palma-action-head,.palma-action-dock{padding:var(--palma-panel-padding);min-inline-size:0;background:var(--paper)}
+.palma-action-head{border-block-end:1px solid var(--hairline);display:grid;gap:var(--palma-space-2)}
+.palma-action-head .palma-action-tools{position:static;border:0;padding:0}
+.palma-action-panel .palma-action-content{padding:var(--palma-panel-padding);overflow:auto;overscroll-behavior:contain;min-block-size:0;align-content:start}
+.palma-action-content p{margin:0}
+.palma-action-dock{display:grid;gap:var(--palma-space-1);border-block-start:1px solid var(--hairline);padding-block-end:max(var(--palma-panel-padding),env(safe-area-inset-bottom))}
+.palma-action-dock button{min-block-size:var(--palma-target);min-inline-size:var(--palma-target);white-space:normal}
+.palma-action-dock .primary{justify-self:stretch}
+.palma-action-content[data-stage=draft] input{font-size:1.75rem;font-variant-numeric:tabular-nums;min-block-size:64px;text-align:center}
+.palma-action-content[data-stage=draft] label{font-size:.9rem}
 @media(min-width:701px){
- .palma-action-dialog{block-size:auto;max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px);min-block-size:0}
- .palma-action-dialog[data-surface-mode=expanded]{block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px)}
+ .palma-action-dialog[data-attention-mode=execute]{block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px);overflow:hidden}
+ .palma-action-dialog[data-attention-mode=execute] .palma-action-panel{block-size:100%}
+ .palma-action-dialog[data-attention-mode=execute] .palma-action-content{align-content:safe center}
 }
+@media(max-width:700px){
+ .palma-action-dialog[data-attention-mode=execute]{overflow:hidden;block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .8)}
+ .palma-action-dialog[data-attention-mode=execute][data-surface-mode=expanded]{block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) * .96)}
+ .palma-action-dialog[data-attention-mode=execute] .palma-action-panel{block-size:100%}
+}
+@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition-property:inline-size,block-size,min-block-size,max-block-size}}
+/* Short landscape/keyboard: preserve all controls through natural scrolling. */
+@media(max-height:440px){
+ .palma-action-dialog[data-attention-mode=execute]{overflow:auto}
+ .palma-action-dialog[data-attention-mode=execute] .palma-action-panel{display:flex;flex-direction:column;block-size:auto}
+ .palma-action-dialog[data-attention-mode=execute] .palma-action-content{overflow:visible;align-content:start}
+}
+@media(forced-colors:active){.palma-action-head,.palma-action-dock{background:Canvas;color:CanvasText;border-color:CanvasText}}

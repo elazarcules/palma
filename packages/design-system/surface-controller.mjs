@@ -1,5 +1,5 @@
 import {bindSurfaceDrag,animateVisual,cancelMotion} from "./flow.mjs";
-import {behaviorProfile,applyBehaviorProfile,surfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
+import {behaviorProfile,applyBehaviorProfile,applyAttentionProfile,surfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
 const PREFIX="--palma-anchor-";
 const KEYS=["top","start","end","bottom"];
 function write(node,key,value){if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);}
@@ -136,7 +136,7 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  const media=win.matchMedia("(prefers-reduced-motion: reduce)");
  const reduced=()=>doc.documentElement.dataset.motion==="reduce"||media.matches;
  function sync(mode=controller.mode){
-  applyBehaviorProfile(dialog,family);dialog.dataset.surfaceMode=mode;
+  applyBehaviorProfile(dialog,family);applyAttentionProfile(dialog,"execute");dialog.dataset.surfaceMode=mode;
   expand.setAttribute("aria-expanded",String(mode==="expanded"));
   expand.textContent=mode==="expanded"?"כיווץ משטח":"הרחבת משטח";
  }
@@ -215,6 +215,14 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  return Object.freeze({open,close:closeSurface,destroy});
 }
 
+// Stable semantic frame for a transaction: identity, scrollable task, action dock.
+export function mountExecuteFrame(panel,tools,title){
+ const doc=panel.ownerDocument,create=(tag,cls)=>{const n=doc.createElement(tag);n.className=cls;return n;};
+ const head=create("div","palma-action-head"),content=create("div","palma-action-content"),dock=create("div","palma-action-dock");
+ head.append(tools,title);dock.setAttribute("role","group");dock.setAttribute("aria-label","פעולות הטופס");
+ panel.append(head,content,dock);return {content,dock};
+}
+
 // Read-only review adapter for an existing explicit domain action. No new domain
 // store, implicit execution, or state change on an expansion/close gesture.
 export function mountActionReview(root,{family,allowed=()=>true,idPrefix="palma-review"}){
@@ -223,10 +231,10 @@ export function mountActionReview(root,{family,allowed=()=>true,idPrefix="palma-
  const tools=el("div",undefined,"palma-action-tools"),expand=el("button","הרחבת משטח","quiet palma-action-grip"),close=el("button","ביטול","quiet");
  expand.type=close.type="button";tools.append(expand,close);
  const title=el("h2");title.id=idPrefix+"-title";title.tabIndex=-1;dialog.setAttribute("aria-labelledby",title.id);
- const content=el("div",undefined,"palma-action-content");panel.append(tools,title,content);dialog.append(panel);root.append(dialog);
+ const {content,dock}=mountExecuteFrame(panel,tools,title);dialog.append(panel);root.append(dialog);
  let pending=null,disposed=false,committing=false;
  const valid=()=>!disposed&&allowed()&&root.isConnected;
- const clear=()=>{pending=null;title.textContent="";content.replaceChildren();};
+ const clear=()=>{pending=null;title.textContent="";content.replaceChildren();dock.replaceChildren();};
  const surface=createActionSurface({dialog,panel,expand,close,family,allowed:valid,onClose:clear});
  function open(trigger,{heading,notice,fields,confirmLabel,commit}){
   if(!valid()||dialog.open||committing||typeof commit!=="function")return false;
@@ -244,7 +252,7 @@ export function mountActionReview(root,{family,allowed=()=>true,idPrefix="palma-
    if(typeof next!=="function"){pending=null;status.textContent="לא ניתן להשלים את הפעולה. סגור ובדוק את ההקשר מחדש.";committing=false;return;}
    surface.close({restore:false});committing=false;next();
   });
-  content.append(facts,status,confirm);
+  content.append(facts,status);dock.replaceChildren(confirm);
   if(!surface.open(trigger)){clear();return false;}
   title.focus({preventScroll:true});return true;
  }

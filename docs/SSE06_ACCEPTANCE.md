@@ -14,3 +14,6 @@ Revision 017ee1513f6996b517415e06ff8122fc80b732cf: browser run 51663654139 passe
 - [ ] Explicit merge authorization and separate deployment verification after acceptance.
 ## Manual preview
 From a local checkout of the candidate branch: node scripts/build-demo.mjs; python3 -m http.server 4173 --bind 127.0.0.1 --directory dist. Use http://127.0.0.1:4173/ and /welcome.html; use another port if occupied. This builds synthetic demo only. No credentials. GitHub CI artifacts are reproducible evidence, not a deployed preview. No merge or deployment performed by this stage.
+
+## SSE-07 superseding decision
+The previous compact desktop acceptance criterion is superseded by user-approved Focus Execute architecture. SSE-06a d4f72ffbd62df4fe83e52f2eea61e8e359a202bc passed all seven CI after rerun; old screenshot/timing evidence remains baseline only. Re-evaluate new revision full desktop height, fixed dock, short viewport fallback, A/B/C lab and physical keyboard/AT. See docs/PALMA_FOCUS.md. No production signoff.

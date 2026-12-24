@@ -80,12 +80,15 @@ try{
   await amount.fill("42.50");const compact=await action.boundingBox();
   assert.ok(compact.x>=-1&&compact.y>=-1&&compact.x+compact.width<=width+1&&compact.y+compact.height<=901,`Working bounds ${width}: ${JSON.stringify(compact)}`);
   assert.equal(await action.getAttribute("data-entry-anchor"),"measured");
-  if(width>700)assert.ok(compact.height<800,`Short working pane should fit its content at ${width}: ${compact.height}`);
+  assert.equal(await action.getAttribute("data-attention-mode"),"execute");
+  if(width>700)assert.ok(Math.abs(compact.height-876)<2,`Execute must retain viewport height at ${width}: ${compact.height}`);
+  const dockBounds=await action.locator(".palma-action-dock").boundingBox();assert.ok(Math.abs(dockBounds.y+dockBounds.height-(compact.y+compact.height))<3,"dock stays at lower edge");
+  assert.ok(await action.locator(".palma-action-dock").getByRole("button",{name:"סקירת טיוטה"}).isVisible());
   if(evidence)await p.screenshot({path:evidence+"/sse05-finance-working-"+width+"-"+scheme+".png",animations:"disabled"});
   await action.getByRole("button",{name:"הרחבת משטח"}).click();const expanded=await action.boundingBox();
-  assert.ok(width<=700?expanded.height>compact.height:expanded.width>compact.width&&expanded.height>compact.height);assert.ok(expanded.x>=-1&&expanded.y>=-1&&expanded.x+expanded.width<=width+1&&expanded.y+expanded.height<=901,`Expanded bounds ${width}: ${JSON.stringify(expanded)}`);assert.equal(await amount.inputValue(),"42.50");
+  assert.ok(width<=700?expanded.height>compact.height:expanded.width>compact.width&&Math.abs(expanded.height-compact.height)<2);assert.ok(expanded.x>=-1&&expanded.y>=-1&&expanded.x+expanded.width<=width+1&&expanded.y+expanded.height<=901,`Expanded bounds ${width}: ${JSON.stringify(expanded)}`);assert.equal(await amount.inputValue(),"42.50");
   if(evidence)await p.screenshot({path:evidence+"/sse05-finance-expanded-"+width+"-"+scheme+".png",animations:"disabled"});
-  await action.evaluate(e=>e.close());await poll(async()=>await p.locator(".palma-action-dialog .palma-action-content").locator("input").count()===0);
+  await action.evaluate(e=>e.close());await poll(async()=>await p.locator(".palma-action-dialog .palma-action-content").locator("input").count()===0);assert.equal(await p.locator(".palma-action-dialog .palma-action-dock button").count(),0);
   await invoice.click();assert.equal(await amount.inputValue(),"42.50");await p.keyboard.press("Escape");assert.ok(await invoice.evaluate(e=>e===document.activeElement));
   await go("tools");await p.locator('[data-tool="time"] button').click();assert.equal(await p.locator("#main").getAttribute("data-surface"),"work");if(evidence)await p.screenshot({path:evidence+"/surface-time-"+width+"-"+scheme+".png",fullPage:true,animations:"disabled"});
   assert.deepEqual(await p.locator(".row-item .palma-semantic").evaluateAll(es=>es.map(e=>e.dataset.role)),["appointment","deadline","factual","authority"]);await p.locator(".palma-time-picker select").first().selectOption("binding_deadline");assert.equal(await p.locator(".time-purpose-marker .palma-semantic").getAttribute("data-role"),"deadline");

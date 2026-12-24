@@ -84,3 +84,19 @@ export function surfaceOutlinePlan(source,target,viewport){
  if(!from||!to)return null;
  return Object.freeze({from,to});
 }
+
+// Attention is task intent, orthogonal to motion family and visual detent.
+// Inspect and Browse are design contracts, not new modal adapters.
+export const ATTENTION_PROFILES=Object.freeze({
+ browse:Object.freeze({modal:false,desktopHeight:"content",scrim:0}),
+ inspect:Object.freeze({modal:false,desktopHeight:"context",scrim:0}),
+ execute:Object.freeze({modal:true,desktopHeight:"viewport",scrim:.48})
+});
+export function attentionProfile(mode){
+ if(!Object.hasOwn(ATTENTION_PROFILES,mode))throw new TypeError("Unknown attention mode");
+ return ATTENTION_PROFILES[mode];
+}
+export function applyAttentionProfile(node,mode){
+ const p=attentionProfile(mode);node.dataset.attentionMode=mode;
+ node.style.setProperty("--palma-focus-scrim",String(p.scrim));return p;
+}

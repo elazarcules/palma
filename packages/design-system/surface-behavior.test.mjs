@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {BEHAVIOR_PROFILES,behaviorProfile,applyBehaviorProfile,parseSurfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
+import {BEHAVIOR_PROFILES,behaviorProfile,ATTENTION_PROFILES,attentionProfile,applyAttentionProfile,applyBehaviorProfile,parseSurfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
 import {createSurfaceController} from "./surface-controller.mjs";
 test("family contracts are immutable and financial/reading motion is bounded",()=>{
  assert.equal(behaviorProfile("reading").token,null);assert.equal(behaviorProfile("reading").gesture,false);
@@ -51,4 +51,13 @@ test("outline geometry is source-to-target, clipped, immutable and never fabrica
  assert.equal(surfaceOutlinePlan({...source,left:391},target,vp),null);
  assert.equal(surfaceOutlinePlan({...source,left:389},target,vp),null);
  assert.equal(surfaceOutlinePlan(source,{...target,top:900},vp),null);
+});
+
+test("attention intent is independent from motion and visual detent",()=>{
+ assert.ok(Object.isFrozen(ATTENTION_PROFILES)&&Object.values(ATTENTION_PROFILES).every(Object.isFrozen));
+ assert.equal(attentionProfile("browse").modal,false);assert.equal(attentionProfile("inspect").modal,false);
+ assert.deepEqual(attentionProfile("execute"),{modal:true,desktopHeight:"viewport",scrim:.48});
+ const vars=new Map(),node={dataset:{},style:{setProperty:(k,v)=>vars.set(k,v)}};
+ applyAttentionProfile(node,"execute");assert.equal(node.dataset.attentionMode,"execute");assert.equal(vars.get("--palma-focus-scrim"),"0.48");
+ assert.throws(()=>attentionProfile("toString"));
 });
