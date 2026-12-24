@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {BEHAVIOR_PROFILES,behaviorProfile,applyBehaviorProfile,parseSurfaceDuration,anchoredEntryOffset,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
+import {BEHAVIOR_PROFILES,behaviorProfile,applyBehaviorProfile,parseSurfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,surfaceMode,logicalAnchor} from "./surface-behavior.mjs";
 import {createSurfaceController} from "./surface-controller.mjs";
 test("family contracts are immutable and financial/reading motion is bounded",()=>{
  assert.equal(behaviorProfile("reading").token,null);assert.equal(behaviorProfile("reading").gesture,false);
@@ -42,4 +42,13 @@ test("measured entry is directional, bounded, independent of text and rejects in
  assert.equal(anchoredEntryOffset({...from,top:-100},to,vp),null);
  assert.equal(anchoredEntryOffset(null,to,vp),null);assert.equal(anchoredEntryOffset(from,{...to,width:0},vp),null);
  assert.ok(Math.hypot(...Object.values(anchoredEntryOffset(from,to,vp,100)))<=24.00001);
+});
+
+test("outline geometry is source-to-target, clipped, immutable and never fabricated",()=>{
+ const vp={width:390,height:844},source={left:15,top:410,width:80,height:48},target={left:0,top:422,width:390,height:422};
+ const p=surfaceOutlinePlan(source,target,vp);assert.deepEqual(p,{from:source,to:target});assert.ok(Object.isFrozen(p)&&Object.isFrozen(p.from)&&Object.isFrozen(p.to));
+ assert.deepEqual(surfaceOutlinePlan({...source,left:-10},target,vp).from,{left:0,top:410,width:70,height:48});
+ assert.equal(surfaceOutlinePlan({...source,left:391},target,vp),null);
+ assert.equal(surfaceOutlinePlan({...source,left:389},target,vp),null);
+ assert.equal(surfaceOutlinePlan(source,{...target,top:900},vp),null);
 });

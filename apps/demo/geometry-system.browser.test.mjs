@@ -136,6 +136,37 @@ try{
  await journey.mouse.up();assert.equal(await sheetDialog.evaluate(e=>e.open),false);
  assert.ok(await sheetIdentity.evaluate(e=>e.parentElement.classList.contains("palma-fluid-agenda-slot")));assert.equal(await sheet.count(),1);
  await poll(()=>sheet.evaluate(e=>!e.getAnimations().length));
+ // SSE-05c: sample the actual outline's geometry at deterministic animation
+ // times, not a mockup. The live form remains at final dimensions throughout.
+ await route("finance").click();
+ await journey.locator('[data-finance-tab="income"]').click();
+ const trigger=journey.locator(".pf-row").filter({has:journey.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"});
+ await trigger.scrollIntoViewIfNeeded();
+ const morph=journey.locator(".palma-action-dialog[open]");
+ const samples=await trigger.evaluate(e=>{
+  const source=e.getBoundingClientRect();e.click();
+  const d=document.querySelector(".palma-action-dialog[open]"),o=d?.querySelector(".palma-action-outline"),input=d?.querySelector("input"),a=o?.getAnimations()[0];
+  if(!a||!input)return null;
+  a.pause();const duration=Number(a.effect.getTiming().duration);
+  const rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
+  const result={source:{x:source.x,y:source.y,w:source.width,h:source.height},target:rect(d),frames:[]};
+  for(const fraction of [0,.5,.95]){a.currentTime=duration*fraction;result.frames.push({outline:rect(o),input:rect(input),transform:getComputedStyle(input).transform});}
+  a.currentTime=duration*.5;return result;
+ });
+ assert.ok(samples,"motion-enabled outline must exist");
+ assert.ok(Math.abs(samples.frames[0].outline.w-samples.source.w)<2,"outline begins at source");
+ assert.ok(samples.frames[1].outline.w>samples.frames[0].outline.w);
+ assert.ok(samples.frames[2].outline.w>samples.frames[1].outline.w);
+ assert.ok(samples.frames.every(f=>f.transform==="none"&&Math.abs(f.input.w-samples.frames[0].input.w)<1&&Math.abs(f.input.h-samples.frames[0].input.h)<1));
+ const evidence=process.env.PALMA_FLUID_EVIDENCE;
+ if(evidence){await journey.screenshot({path:evidence+"/sse05c-outline-midpoint-1440-dark.png",animations:"allow"});}
+ await morph.getByLabel("סכום דוגמה (₪)").fill("19.20");
+ await morph.getByRole("button",{name:"הרחבת משטח"}).click();
+ assert.equal(await morph.locator(".palma-action-outline").count(),0);assert.equal(await morph.getByLabel("סכום דוגמה (₪)").inputValue(),"19.20");
+ await journey.keyboard.press("Escape");
+ await trigger.click();await journey.emulateMedia({reducedMotion:"reduce"});
+ await poll(async()=>await morph.locator(".palma-action-outline").count()===0);
+ assert.equal(await morph.getByLabel("סכום דוגמה (₪)").inputValue(),"19.20");await journey.keyboard.press("Escape");
  await journey.emulateMedia({reducedMotion:"reduce"});await route("inbox").evaluate(e=>e.click());assert.equal((await motionState()).length,0);
  assert.deepEqual(journeyErrors,[]);await journey.close();
 

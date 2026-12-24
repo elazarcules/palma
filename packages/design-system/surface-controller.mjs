@@ -1,5 +1,5 @@
 import {bindSurfaceDrag,animateVisual,cancelMotion} from "./flow.mjs";
-import {behaviorProfile,applyBehaviorProfile,surfaceDuration,anchoredEntryOffset,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
+import {behaviorProfile,applyBehaviorProfile,surfaceDuration,anchoredEntryOffset,surfaceOutlinePlan,logicalAnchor,SURFACE_MODES,surfaceMode} from "./surface-behavior.mjs";
 const PREFIX="--palma-anchor-";
 const KEYS=["top","start","end","bottom"];
 function write(node,key,value){if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);}
@@ -130,7 +130,7 @@ export function createInlineCardGroup({allowed=()=>true}={}){
 // Domain state is external; geometry changes never advance a business step.
 export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,family="finance",onClose=()=>{}}){
  const doc=dialog.ownerDocument,win=doc.defaultView,viewport=win.visualViewport;
- let origin=null,disposed=false,unbind=null,session=false;
+ let origin=null,disposed=false,unbind=null,session=false,outline=null,outlineAnimation=null;
  const valid=()=>!disposed&&allowed()&&dialog.isConnected&&!["privacy","locked"].includes(doc.documentElement.dataset.protection);
  const controller=createSurfaceController({family,mode:"docked",collapseTo:()=>"working",onChange:sync});
  const media=win.matchMedia("(prefers-reduced-motion: reduce)");
@@ -141,6 +141,24 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
   expand.textContent=mode==="expanded"?"כיווץ משטח":"הרחבת משטח";
  }
  function clear(){dialog.removeAttribute("data-dragging");dialog.style.removeProperty("--palma-surface-drag");}
+ function stopOutline(){
+  const a=outlineAnimation,n=outline;outlineAnimation=null;outline=null;
+  try{a?.cancel();}catch{}n?.remove();
+ }
+ function startOutline(source,target){
+  if(reduced()||win.matchMedia("(forced-colors: active)").matches)return false;
+  const plan=surfaceOutlinePlan(source,target,{width:win.innerWidth,height:win.innerHeight});
+  if(!plan)return false;
+  const node=doc.createElement("div");node.className="palma-action-outline";node.setAttribute("aria-hidden","true");node.inert=true;
+  const frame=(r,opacity)=>({left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",opacity});
+  Object.assign(node.style,frame(plan.to,0));dialog.append(node);outline=node;
+  const a=animateVisual(node,[{...frame(plan.from,.8),borderRadius:"10px"},{...frame(plan.to,0),borderRadius:"16px"}],{duration:surfaceDuration(dialog,280),easing:"cubic-bezier(.2,.8,.2,1)",fill:"both"});
+  if(!a){stopOutline();return false;}
+  outlineAnimation=a;
+  const release=()=>{if(outlineAnimation!==a)return;outlineAnimation=null;outline=null;node.remove();};
+  a.addEventListener("finish",release,{once:true});a.addEventListener("cancel",release,{once:true});
+  return true;
+ }
  function geometry(){
   // Ignore pinch zoom; the browser retains its native zoom behavior.
   if(viewport&&Math.abs(viewport.scale-1)<.01&&Number.isFinite(viewport.height)&&viewport.height>0){
@@ -151,7 +169,7 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  }
  function cleanup({restore=true,notify=true}={}){
   if(!session)return;
-  session=false;unbind?.();unbind=null;clear();cancelMotion(panel);delete dialog.dataset.entryAnchor;
+  session=false;unbind?.();unbind=null;clear();stopOutline();cancelMotion(panel);delete dialog.dataset.entryAnchor;
   controller.setMode("docked");const trigger=origin;origin=null;
   if(dialog.open)dialog.close();
   if(notify)onClose();
@@ -161,7 +179,7 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  function bind(){
   if(unbind||!session||!dialog.open)return;
   unbind=bindSurfaceDrag(expand,{isOpen:()=>controller.mode==="expanded",allowed:()=>valid()&&dialog.open,
-   preview:offset=>{cancelMotion(panel);if(reduced())return;dialog.dataset.dragging="true";write(dialog,"--palma-surface-drag",offset+"px");},
+   preview:offset=>{stopOutline();cancelMotion(panel);if(reduced())return;dialog.dataset.dragging="true";write(dialog,"--palma-surface-drag",offset+"px");},
    finish:commit=>{clear();if(commit&&valid()&&dialog.open)controller.dispatch("toggle-expand");}});
  }
  function open(trigger){
@@ -172,26 +190,28 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
   session=true;bind();
   // One entrance per session, separate from the live drag transform.
   // No CSS animation restart when a pointer is released.
-  const offset=anchoredEntryOffset(source,dialog.getBoundingClientRect(),{width:win.innerWidth,height:win.innerHeight});
+  const target=dialog.getBoundingClientRect(),offset=anchoredEntryOffset(source,target,{width:win.innerWidth,height:win.innerHeight});
   dialog.dataset.entryAnchor=offset?"measured":"fallback";
-  animateVisual(panel,[{transform:offset?`translate(${offset.x}px,${offset.y}px)`:"translateY(6px)"},{transform:"none"}],{duration:surfaceDuration(dialog,280),easing:"cubic-bezier(.2,.8,.2,1)"});
+  if(!startOutline(source,target))animateVisual(panel,[{transform:"translateY(6px)"},{transform:"none"}],{duration:surfaceDuration(dialog,280),easing:"cubic-bezier(.2,.8,.2,1)"});
   return true;
  }
- const toggle=()=>{if(valid()&&dialog.open)controller.dispatch("toggle-expand");};
+ const toggle=()=>{if(valid()&&dialog.open){stopOutline();cancelMotion(panel);controller.dispatch("toggle-expand");}};
  const dismiss=()=>closeSurface();
  const cancel=e=>{e.preventDefault();closeSurface();};
  const externalClose=()=>{if(!dialog.open)cleanup();};
  const background=()=>{if(doc.hidden)closeSurface({restore:false});};
- const changed=()=>{unbind?.();unbind=null;clear();cancelMotion(panel);geometry();bind();};
- const motionChanged=()=>{if(!reduced())return;unbind?.();unbind=null;clear();cancelMotion(panel);bind();};
+ const changed=()=>{unbind?.();unbind=null;clear();stopOutline();cancelMotion(panel);geometry();bind();};
+ const motionChanged=()=>{if(!reduced()&&!win.matchMedia("(forced-colors: active)").matches)return;unbind?.();unbind=null;clear();stopOutline();cancelMotion(panel);bind();};
+ const interrupt=()=>stopOutline();dialog.addEventListener("pointerdown",interrupt,true);dialog.addEventListener("keydown",interrupt,true);
  expand.addEventListener("click",toggle);close.addEventListener("click",dismiss);dialog.addEventListener("cancel",cancel);dialog.addEventListener("close",externalClose);
  doc.addEventListener("visibilitychange",background);win.addEventListener("resize",changed);
  viewport?.addEventListener("resize",changed);viewport?.addEventListener("scroll",changed);
  media.addEventListener?.("change",motionChanged);
+ const forced=win.matchMedia("(forced-colors: active)");forced.addEventListener?.("change",motionChanged);
  const observer=typeof win.MutationObserver==="function"?new win.MutationObserver(motionChanged):null;
  observer?.observe(doc.documentElement,{attributes:true,attributeFilter:["data-motion"]});
  sync();
- function destroy(){if(disposed)return;closeSurface({restore:false,notify:false});disposed=true;unbind?.();clear();controller.destroy();observer?.disconnect();expand.removeEventListener("click",toggle);close.removeEventListener("click",dismiss);dialog.removeEventListener("cancel",cancel);dialog.removeEventListener("close",externalClose);doc.removeEventListener("visibilitychange",background);win.removeEventListener("resize",changed);viewport?.removeEventListener("resize",changed);viewport?.removeEventListener("scroll",changed);media.removeEventListener?.("change",motionChanged);}
+ function destroy(){if(disposed)return;closeSurface({restore:false,notify:false});disposed=true;unbind?.();clear();stopOutline();controller.destroy();observer?.disconnect();forced.removeEventListener?.("change",motionChanged);dialog.removeEventListener("pointerdown",interrupt,true);dialog.removeEventListener("keydown",interrupt,true);expand.removeEventListener("click",toggle);close.removeEventListener("click",dismiss);dialog.removeEventListener("cancel",cancel);dialog.removeEventListener("close",externalClose);doc.removeEventListener("visibilitychange",background);win.removeEventListener("resize",changed);viewport?.removeEventListener("resize",changed);viewport?.removeEventListener("scroll",changed);media.removeEventListener?.("change",motionChanged);}
  return Object.freeze({open,close:closeSurface,destroy});
 }
 

@@ -70,3 +70,17 @@ export function anchoredEntryOffset(source,target,viewport,limit=18){
  const distance=Math.hypot(dx,dy);const scale=distance>0?Math.min(1,Math.min(limit,24)/distance):0;
  return Object.freeze({x:dx*scale,y:dy*scale});
 }
+
+// The decorative outline uses actual border boxes clipped to the visible layout
+// viewport. No content or screenshots are copied into this geometry plan.
+export function surfaceOutlinePlan(source,target,viewport){
+ if(!anchoredEntryOffset(source,target,viewport))return null;
+ const clip=r=>{
+  const left=Math.max(0,r.left),top=Math.max(0,r.top),right=Math.min(viewport.width,r.left+r.width),bottom=Math.min(viewport.height,r.top+r.height);
+  if(right-left<8||bottom-top<8)return null;
+  return Object.freeze({left,top,width:right-left,height:bottom-top});
+ };
+ const from=clip(source),to=clip(target);
+ if(!from||!to)return null;
+ return Object.freeze({from,to});
+}

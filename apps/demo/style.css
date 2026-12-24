@@ -917,3 +917,10 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
  .palma-action-dialog[data-surface-mode=expanded]{inline-size:min(640px,calc(100% - 24px));max-block-size:calc(min(100dvh,var(--palma-action-viewport,100dvh)) - 24px)}
 }
 @media(max-width:700px){.palma-action-dialog{max-inline-size:100%;scrollbar-gutter:auto}}
+
+/* SSE-05c: one inert outline travels between measured boxes in the top layer.
+   The form is already present at final geometry; only the outline changes size. */
+.palma-action-dialog:not([data-dragging=true]){transform:none}
+.palma-action-outline{position:fixed;box-sizing:border-box;z-index:4;pointer-events:none;user-select:none;background:transparent;border:1px solid var(--accent);margin:0;padding:0;opacity:0}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){.palma-action-outline{display:none!important}}
+:root[data-motion=reduce] .palma-action-outline{display:none!important}
