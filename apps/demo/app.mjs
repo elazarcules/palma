@@ -201,7 +201,7 @@ function openPage(p,m=null,c=null,{origin=null,target=".palma-page-heading",kind
  let destination=content.querySelector(target);
  if(restore&&safe()){
   const row=[...content.querySelectorAll("[data-continuity-key]")].find(e=>e.dataset.continuityKey===restore.key);
-  if(row){destination=row;const control=row.matches("button:not(:disabled)")?row:row.querySelector("[data-continuity-focus]:not(:disabled),button:not(:disabled)");control?.focus({preventScroll:true});row.scrollIntoView({block:"nearest",behavior:"instant"});}
+  if(row){destination=row;const control=row.matches("button:not(:disabled)")?row:row.querySelector("[data-continuity-focus]:not(:disabled)")??row.querySelector("button:not(:disabled)");control?.focus({preventScroll:true});row.scrollIntoView({block:"nearest",behavior:"instant"});}
  }
  if(focusComposer&&safe()&&destination){destination.scrollIntoView({block:"nearest",behavior:"instant"});destination.querySelector("textarea")?.focus({preventScroll:true});}
  if(changed&&safe()){
@@ -277,8 +277,8 @@ function openSheiltaFromMagic(){
  const text=$("query").value.trim();
  if(page==="sheilta"){
   const composer=$("content").querySelector(".palma-chat-composer"),field=composer?.querySelector("textarea");
-  if(field){if(field.value.trim()&&text&&field.value.trim()!==text){say("כבר קיימת טיוטה בשאילתא. השאלה החדשה נשארה במג׳יק בוקס.");return;}
-   const from=captureContinuity($("query"));if(text)field.value=text;ctx.setQuery("");$("query").value="";$("review").replaceChildren();setOmni(false);composer.scrollIntoView({block:"nearest",behavior:"instant"});field.focus({preventScroll:true});continuity.play(from,composer,"bloom");return;}
+  if(field){if(field.value.trim()&&text&&field.value.trim()!==text){const message="כבר קיימת טיוטה בשאילתא. השאלה החדשה נשארה במג׳יק בוקס.";const note=outcomeText(message,"neutral");note.setAttribute("role","status");$("review").replaceChildren(note);say(message);return;}
+   const from=captureContinuity($("query"));if(text&&!field.value.trim())field.value=text;ctx.setQuery("");$("query").value="";$("review").replaceChildren();setOmni(false);composer.scrollIntoView({block:"nearest",behavior:"instant"});field.focus({preventScroll:true});continuity.play(from,composer,"bloom");return;}
  }
  sheiltaHandoff={scope:key,matter:m,text};
  openPage("sheilta",m,null,{origin:$("query"),target:".palma-chat-composer",kind:"bloom",focusComposer:true,returnKey:page==="matter"?"matter-sheilta":null});
