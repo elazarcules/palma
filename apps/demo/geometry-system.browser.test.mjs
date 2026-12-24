@@ -161,7 +161,7 @@ try{
  await spatial.locator("#omni-sheilta").click();
  assert.equal(await field.inputValue(),"טיוטה קיימת");assert.equal(await spatial.locator("#query").inputValue(),"שאלה חדשה");
  assert.ok((await spatial.locator("#review").innerText()).includes("כבר קיימת טיוטה"));
- await field.fill("");await spatial.locator("#omni-sheilta").click();
+ await field.fill("");await spatial.locator("#query").click();assert.equal(await spatial.locator("#query").inputValue(),"שאלה חדשה");await spatial.locator("#omni-sheilta").click();
  assert.equal(await field.inputValue(),"שאלה חדשה");assert.ok(await composerIdentity.evaluate(e=>e.isConnected));
  await spatial.getByRole("button",{name:"חזרה לתיק",exact:true}).click();
  assert.equal(await spatial.evaluate(()=>document.activeElement?.dataset.continuityKey),"matter-sheilta");
