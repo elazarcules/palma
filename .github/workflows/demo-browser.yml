@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test apps/connected/evidence-reader.test.mjs packages/design-system/attention-policy.test.mjs apps/demo/motion-lab-02-model.test.mjs packages/design-system/surface-behavior.test.mjs
+      - run: node --test apps/connected/evidence-reader.test.mjs packages/design-system/attention-policy.test.mjs apps/demo/motion-lab-02-model.test.mjs packages/design-system/surface-behavior.test.mjs packages/design-system/finance-draft.test.mjs
       - run: node scripts/build-demo.mjs
       - name: Install pinned test-only browser runner
         run: |

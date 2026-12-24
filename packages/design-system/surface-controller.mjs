@@ -129,3 +129,45 @@ export function createInlineCardGroup({allowed=()=>true}={}){
  function destroy(){if(disposed)return;disposed=true;for(const m of members.values())m.dispose();members.clear();active=null;}
  return Object.freeze({register,destroy});
 }
+
+// Shared modal action adapter. Native dialog provides modal focus containment.
+// Domain state is external; geometry changes never advance a business step.
+export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,family="finance",onClose=()=>{}}){
+ const doc=dialog.ownerDocument,win=doc.defaultView;
+ let origin=null,disposed=false,unbind=null;
+ const valid=()=>!disposed&&allowed()&&dialog.isConnected&&!["privacy","locked"].includes(doc.documentElement.dataset.protection);
+ const controller=createSurfaceController({family,mode:"docked",collapseTo:()=>"working",onChange:sync});
+ function sync(mode=controller.mode){
+  dialog.dataset.surfaceFamily=family;dialog.dataset.surfaceMode=mode;dialog.dataset.motionLevel=controller.profile.level;
+  write(dialog,"--palma-surface-duration","var("+controller.profile.token+")");
+  expand.setAttribute("aria-expanded",String(mode==="expanded"));
+  expand.textContent=mode==="expanded"?"כיווץ משטח":"הרחבת משטח";
+ }
+ function clear(){dialog.removeAttribute("data-dragging");dialog.style.removeProperty("--palma-surface-drag");}
+ function closeSurface({restore=true,notify=true}={}){
+  if(!dialog.open)return;
+  unbind?.();unbind=null;clear();controller.setMode("docked");dialog.close();
+  if(notify)onClose();
+  if(restore&&valid()&&origin?.isConnected)origin.focus({preventScroll:true});
+  origin=null;
+ }
+ function open(trigger){
+  if(!valid()||dialog.open)return false;
+  origin=trigger;controller.setMode("working");dialog.showModal();
+  unbind=bindSurfaceDrag(expand,{isOpen:()=>controller.mode==="expanded",allowed:()=>valid()&&dialog.open,
+   preview:offset=>{if(doc.documentElement.dataset.motion==="reduce"||win.matchMedia("(prefers-reduced-motion: reduce)").matches)return;dialog.dataset.dragging="true";write(dialog,"--palma-surface-drag",offset+"px");},
+   finish:commit=>{clear();if(commit&&valid()&&dialog.open)controller.dispatch("toggle-expand");}});
+  return true;
+ }
+ const toggle=()=>{if(valid()&&dialog.open)controller.dispatch("toggle-expand");};
+ const dismiss=()=>closeSurface();
+ const cancel=e=>{e.preventDefault();closeSurface();};
+ const background=()=>{if(doc.hidden)closeSurface({restore:false});};
+ const changed=()=>{clear();};
+ expand.addEventListener("click",toggle);close.addEventListener("click",dismiss);dialog.addEventListener("cancel",cancel);
+ doc.addEventListener("visibilitychange",background);win.addEventListener("resize",changed);
+ const media=win.matchMedia("(prefers-reduced-motion: reduce)");media.addEventListener?.("change",changed);
+ sync();
+ function destroy(){if(disposed)return;closeSurface({restore:false,notify:false});disposed=true;unbind?.();clear();controller.destroy();expand.removeEventListener("click",toggle);close.removeEventListener("click",dismiss);dialog.removeEventListener("cancel",cancel);doc.removeEventListener("visibilitychange",background);win.removeEventListener("resize",changed);media.removeEventListener?.("change",changed);}
+ return Object.freeze({open,close:closeSurface,destroy});
+}
