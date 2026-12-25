@@ -87,6 +87,10 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/time-ledger.sql
       - name: Run concurrent Palma Time HTTP smoke
         run: node tests/time-http.mjs
+      - name: Run worktime clock and cross-ledger SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/worktime-clocks.sql
+      - name: Run concurrent worktime and mixed-clock HTTP smoke
+        run: node tests/worktime-http.mjs
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup

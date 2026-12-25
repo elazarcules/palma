@@ -190,6 +190,13 @@ async function dispatch(req,res,p,d){
  // Calendar accepts explicit UTC instants only in this local foundation.
  const calendarInstant=v=>{if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/.test(v))fail(400);const x=new Date(v);if(!Number.isFinite(+x)||x.toISOString()!==v)fail(400);return v;};
  const calendarBuffer=v=>{if(!Number.isInteger(v)||v<0||v>120)fail(400);return v;};
+ if(p==="/api/worktime-state")return rpc(s,"palma_worktime_state",{p_workspace:w});
+ if(p==="/api/worktime-command"){
+  if(d.confirmed!==true||!["attendance","activity"].includes(d.kind)||!["start","pause","resume","stop"].includes(d.command)||!Number.isSafeInteger(d.revision)||d.revision<0)fail(400);
+  if(d.matter!=null&&(d.kind!=="activity"||d.command!=="start"))fail(400);
+  return rpc(s,"palma_worktime_command",{p_workspace:w,p_kind:d.kind,p_command:d.command,p_expected_revision:d.revision,p_request:uuid(d.request),p_matter:d.matter==null?null:uuid(d.matter)});
+ }
+ if(p==="/api/worktime-sessions")return rpc(s,"palma_worktime_sessions",{p_workspace:w,p_from:calendarInstant(d.start),p_to:calendarInstant(d.end)});
  if(p==="/api/calendar-availability-grants")return rpc(s,"palma_calendar_availability_grants",{p_workspace:w});
  if(p==="/api/calendar-grant-availability"){
   if(d.confirmed!==true||!Number.isInteger(d.days)||d.days<1||d.days>30)fail(400);
