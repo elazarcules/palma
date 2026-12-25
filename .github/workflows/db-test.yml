@@ -26,12 +26,14 @@ jobs:
           if collisions:
               raise SystemExit(f"Duplicate migration versions: {collisions}")
           PY
-      - name: Start disposable local stack
-        run: supabase start
+      - name: Start disposable local stack (no email capture service)
+        run: supabase start -x inbucket
       - name: Reapply migrations
         run: supabase db reset --local --no-seed
       - name: Run core SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/rls.sql
+      - name: Compare set-based read scopes and record synthetic query timings
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/read-scope-scale.sql
       - name: Run document SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/documents.sql
       - name: Run step-up SQL assertions (fail closed)
