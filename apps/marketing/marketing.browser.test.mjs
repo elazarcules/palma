@@ -8,11 +8,11 @@ try{
   await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();
   const bar=p.locator("#palma-announcement");assert.equal(await bar.count(),1);assert.equal(await p.locator("#demo-status").count(),0);
   assert.ok((await bar.boundingBox()).y>=0);assert.ok((await bar.boundingBox()).height<=96,"preview announcement remains compact");await p.waitForTimeout(250);assert.ok((await bar.boundingBox()).height<=96,"no ResizeObserver growth");assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await bar.getByRole("link",{name:"לאתר פאלמה"}).click();await p.waitForURL("**/marketing/");
+  await bar.getByRole("link",{name:"לאתר פאלמה"}).click();await p.waitForURL("**/marketing/");assert.ok(await p.locator(".web-brand .palma-primary-logo").evaluate(e=>getComputedStyle(e).maskImage.includes("palma-logo-primary-he-color.svg")));
   assert.equal(await p.locator("h1").innerText(),"המשרד שלך. בדרך שלך.");assert.equal(await p.locator("[data-hero]").getAttribute("data-autoplay"),"false");
   await p.locator("[data-next]").click();assert.ok(await p.locator(".story-track").evaluate(e=>e.scrollLeft>0));
   assert.equal(await p.locator("[data-toggle]").isDisabled(),true);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await p.getByRole("link",{name:"English",exact:true}).click();assert.equal(await p.locator("html").getAttribute("lang"),"en");assert.equal(await p.locator("h1").innerText(),"Your practice. Your way.");
+  await p.getByRole("link",{name:"English",exact:true}).click();assert.equal(await p.locator("html").getAttribute("lang"),"en");assert.ok(await p.locator(".web-brand .palma-primary-logo").evaluate(e=>getComputedStyle(e).maskImage.includes("palma-logo-primary-en-color.svg")));assert.equal(await p.locator("h1").innerText(),"Your practice. Your way.");
   await p.getByRole("link",{name:"Knowledge",exact:true}).first().click();await p.getByRole("link",{name:"Four dimensions of legal time",exact:true}).click();assert.equal(await p.locator("h1").innerText(),"Four dimensions of legal time");
   await p.getByRole("link",{name:"Explore Palma",exact:true}).first().click();await p.locator('html[data-boot="ready"]').waitFor();assert.equal(await p.locator("#palma-announcement").count(),1);assert.deepEqual(errors,[]);await p.close();
  }

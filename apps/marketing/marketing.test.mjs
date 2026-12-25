@@ -17,3 +17,13 @@ test("approved brand, route coverage and paired translations",()=>{
  }
  assert.throws(()=>previewAnnouncement("https://unapproved.invalid"));assert.ok(previewAnnouncement("./marketing/").includes('href="./marketing/"'));
 });
+
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+test("supplied brand vector and license integrity",()=>{
+ const expected={"mark-24.svg":"49c0e2db96689be501fa6149586cb594cf066d1c","mark-32.svg":"49c0e2db96689be501fa6149586cb594cf066d1c","favicon.svg":"04460641f758bc1a0b492e6a6a55a1601061458b","wordmark-he.svg":"fe7f210915670c780bf2c67f625f072ff45c4985","wordmark-en.svg":"86aab893daad9e323b3bab4f0cca20f36dc09261","palma-logo-primary-he-color.svg":"5b3181a0ad1a495bdf3c5e82adf323d924442ddc","palma-logo-primary-en-color.svg":"3aca5b6cfa990309e6c6023574b8a8a2732c1589","RUBIK-OFL-LICENSE.txt":"b25d078b7bea26d8f632da3ad8fc582bc46c2656"};
+ for(const [name,sha] of Object.entries(expected)){
+  const bytes=readFileSync(new URL("../../packages/design-system/"+name,import.meta.url));
+  assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),sha,name);
+ }
+});

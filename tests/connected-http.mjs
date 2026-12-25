@@ -18,6 +18,7 @@ async function fixture(){
 try{
  let ready=false;for(let i=0;i<30;i++){try{ready=(await fetch(origin)).ok;if(ready)break;}catch{}await new Promise(r=>setTimeout(r,200));}
  assert.ok(ready,"local gateway not ready");
+ for(const asset of ["brand.css","palma-logo-primary-he-color.svg","palma-logo-primary-en-color.svg","mark-24.svg","wordmark-he.svg","wordmark-en.svg"]){const r=await fetch(origin+"/packages/design-system/"+asset);assert.equal(r.status,200,asset);assert.match(r.headers.get("content-type"),asset.endsWith(".css")?/text\/css/:/image\/svg\+xml/);}
  assert.equal((await call("/api/workspaces")).status,401);
  assert.equal((await call("/api/workspaces",{},"","http://evil.invalid")).status,403);
  const a=await call("/api/login",await fixture()),b=await call("/api/login",await fixture());
