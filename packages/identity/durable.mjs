@@ -23,28 +23,38 @@ export function makeDurableIdentity({rpID,origin,rpc}){
     !Number.isInteger(p.days)||p.days<1||p.days>30)throw Error("invalid share target");
   return {p_workspace:p.workspace,p_resource:p.resource,p_email:p.email.trim().toLowerCase(),p_action:p.action,p_days:p.days};
  }
+
+ function officeTarget(p){
+  if(!p||!uuid(p.workspace)||typeof p.email!=="string"||p.email.length>254||
+    !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(p.email.trim())||!["lawyer","staff"].includes(p.role))throw Error("invalid office invite target");
+  return {p_workspace:p.workspace,p_email:p.email.trim().toLowerCase(),p_role:p.role};
+ }
+ async function beginBound(c,t,family){
+  context(c);if(c.authorized!==true)throw Error("verification unavailable");
+  const rows=await active(c);if(!rows.length)throw Error("verification unavailable");
+  const options=await generateAuthenticationOptions({rpID,userVerification:"required",timeout:60000,allowCredentials:rows.map(x=>({id:x.id}))});
+  const id=await invoke("palma_begin_"+family+"_challenge",c,{...t,p_challenge:options.challenge,p_credentials:rows.map(x=>x.id)});
+  return {id,options};
+ }
+ async function finishBound(c,id,response,family){
+  context(c);if(c.authorized!==true||!uuid(id))throw Error("verification unavailable");
+  const challenge=await invoke("palma_take_"+family+"_challenge",c,{p_id:id});
+  if(!response||!challenge.credential_ids.includes(response.id))throw Error("verification unavailable");
+  const row=(await active(c)).find(x=>x.id===response.id);
+  if(!row)throw Error("verification unavailable");
+  const counter=Number(row.counter);
+  if(!Number.isSafeInteger(counter)||counter<0||counter>4294967295)throw Error("invalid stored counter");
+  const v=await verifyAuthenticationResponse({response,expectedChallenge:challenge.challenge,expectedOrigin:origin,expectedRPID:rpID,
+   requireUserVerification:true,credential:{id:row.id,publicKey:new Uint8Array(Buffer.from(row.public_key_hex,"hex")),counter}});
+  if(!v.verified||v.authenticationInfo.userVerified!==true||v.authenticationInfo.credentialID!==row.id)throw Error("verification unavailable");
+  const proofId=await invoke("palma_finish_"+family+"_challenge",c,{p_id:id,p_credential:row.id,p_old_counter:counter,p_new_counter:v.authenticationInfo.newCounter});
+  return {proofId};
+ }
  return {
-  async beginShare(c,p){
-   context(c);if(c.authorized!==true)throw Error("verification unavailable");
-   const t=target(p),rows=await active(c);if(!rows.length)throw Error("verification unavailable");
-   const options=await generateAuthenticationOptions({rpID,userVerification:"required",timeout:60000,allowCredentials:rows.map(x=>({id:x.id}))});
-   const id=await invoke("palma_begin_share_challenge",c,{...t,p_challenge:options.challenge,p_credentials:rows.map(x=>x.id)});
-   return {id,options};
-  },
-  async finishShare(c,id,response){
-   context(c);if(c.authorized!==true||!uuid(id))throw Error("verification unavailable");
-   const challenge=await invoke("palma_take_share_challenge",c,{p_id:id});
-   if(!response||!challenge.credential_ids.includes(response.id))throw Error("verification unavailable");
-   const row=(await active(c)).find(x=>x.id===response.id);
-   if(!row)throw Error("verification unavailable");
-   const counter=Number(row.counter);
-   if(!Number.isSafeInteger(counter)||counter<0||counter>4294967295)throw Error("invalid stored counter");
-   const v=await verifyAuthenticationResponse({response,expectedChallenge:challenge.challenge,expectedOrigin:origin,expectedRPID:rpID,
-    requireUserVerification:true,credential:{id:row.id,publicKey:new Uint8Array(Buffer.from(row.public_key_hex,"hex")),counter}});
-   if(!v.verified||v.authenticationInfo.userVerified!==true||v.authenticationInfo.credentialID!==row.id)throw Error("verification unavailable");
-   const proofId=await invoke("palma_finish_share_challenge",c,{p_id:id,p_credential:row.id,p_old_counter:counter,p_new_counter:v.authenticationInfo.newCounter});
-   return {proofId};
-  },
+  async beginShare(c,p){context(c);if(c.authorized!==true)throw Error("verification unavailable");return beginBound(c,target(p),"share");},
+  async finishShare(c,id,response){return finishBound(c,id,response,"share");},
+  async beginOfficeInvite(c,p){context(c);if(c.authorized!==true)throw Error("verification unavailable");return beginBound(c,officeTarget(p),"office_invite");},
+  async finishOfficeInvite(c,id,response){return finishBound(c,id,response,"office_invite");},
   async beginEnrollment(c,approvalId){
    context(c);if(!uuid(approvalId))throw Error("enrollment unavailable");
    const rows=await active(c);
