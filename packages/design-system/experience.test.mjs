@@ -113,3 +113,37 @@ test("Motion is optional: unsupported, throwing, protected, hidden and invalid g
  node.isConnected=true;assert.ok(animateVisual(node,[{},{}],{duration:180}));assert.equal(count,1);
  delete node.animate;assert.equal(animateVisual(node,[{},{}],{}),null);
 });
+
+test("Continuity geometry clips to the visible viewport and rejects invalid anchors",async()=>{
+ const {visibleGeometry,CONTINUITY_RECIPES}=await import("./flow.mjs");
+ assert.deepEqual(visibleGeometry({x:-20,y:30,width:100,height:90},80,100),{x:0,y:30,width:80,height:70});
+ assert.equal(visibleGeometry({x:100,y:0,width:10,height:20},80,100),null);
+ assert.equal(visibleGeometry({x:0,y:0,width:0,height:20},80,100),null);
+ assert.equal(visibleGeometry({x:NaN,y:0,width:100,height:20},80,100),null);
+ assert.equal(visibleGeometry(null,80,100),null);
+ assert.equal(visibleGeometry({x:0,y:0,width:100,height:20},0,100),null);
+ assert.ok(Object.values(CONTINUITY_RECIPES).every(x=>Object.isFrozen(x)&&x.duration<=280));
+});
+
+test("Continuity contour changes geometry and radius without scaling text or edges",async()=>{
+ const {continuityFrames}=await import("./flow.mjs");
+ const frames=continuityFrames({x:10,y:20,width:70,height:40,radius:25},{x:30,y:60,width:400,height:100,radius:12});
+ assert.equal(frames[0].width,"70px");assert.equal(frames[0].borderRadius,"20px");assert.equal(frames[1].width,"400px");
+ assert.equal(frames[1].height,"100px");assert.equal(frames[1].opacity,.95);assert.equal(frames[2].opacity,0);
+ assert.ok(frames.every(f=>!Object.hasOwn(f,"transform")));
+});
+test("Nested return trail restores exact source, ignores same route and clears on scope changes",async()=>{
+ const {createReturnTrail}=await import("./flow.mjs");
+ const trail=createReturnTrail(),r=(page,matter=null,scope="personal",comparison=null)=>({scope,page,matter,comparison});
+ const list=r("matters"),matter=r("matter","m1"),chat=r("sheilta","m1"),time=r("worktime");
+ assert.equal(trail.navigate(list,matter,{key:"m1",scroll:120}),null);
+ assert.equal(trail.navigate(matter,chat,{key:"matter-sheilta",scroll:45}),null);
+ assert.deepEqual(trail.parent(chat),matter);assert.equal(trail.navigate(chat,chat),null);
+ assert.equal(trail.navigate(chat,matter).key,"matter-sheilta");assert.deepEqual(trail.parent(matter),list);
+ trail.navigate(matter,time,{key:"matter-time",scroll:60});assert.deepEqual(trail.parent(time),matter);
+ assert.equal(trail.navigate(time,matter).scroll,60);assert.equal(trail.navigate(matter,list).scroll,120);
+ assert.equal(trail.parent(list),null);
+ trail.navigate(list,matter,{key:"m1",scroll:10});trail.navigate(matter,r("matter","m1","firm"),{key:"m1"});assert.equal(trail.parent(matter),null);
+ trail.navigate(list,matter,{key:"m1"});trail.navigate(matter,r("inbox"));assert.equal(trail.parent(matter),null);
+ trail.navigate(list,matter,{key:"m1"});trail.clear();assert.equal(trail.parent(matter),null);
+});
