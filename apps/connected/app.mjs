@@ -10,14 +10,14 @@ import {discover,propose,executeReviewed} from "/packages/omnisurface/engine.mjs
 import {createContext} from "/packages/omnisurface/context.mjs";
 const $=id=>document.getElementById(id);
 let ctx=null,active=null,data=null,generation=0,busy=false,readScope=null,stopSkeletons=[],searchAbort=null,pendingIntake=null;
-let disposeCalendar=null,disposeCapture=null,disposeTime=null,disposeExports=[];
+let disposeCalendar=null,disposeCapture=null,disposeTime=null,disposeExports=[],disposePeople=[];
 const deadlineReads=new Set();
 const route={palma_complete_task:"/api/complete-task",palma_request_comparison_in_workspace:"/api/compare"};
 function el(tag,text){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
 function button(t,fn){let b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;}
 function status(t){$("status").textContent=t;}
 async function api(path,p={},signal){const requestGeneration=generation;const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error",signal});if(signal?.aborted)throw new DOMException("Aborted","AbortError");if(!r.ok){if(r.status===401&&path!=="/api/login"&&generation===requestGeneration)clear();throw Error("הבקשה לא אושרה");}return r.json();}
-function stopReads(){disposeTime?.();disposeTime=null;disposeCalendar?.();disposeCalendar=null;for(const dispose of disposeExports)dispose();disposeExports=[];disposeCapture?.();disposeCapture=null;for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
+function stopReads(){for(const dispose of disposePeople)dispose();disposePeople=[];disposeTime?.();disposeTime=null;disposeCalendar?.();disposeCalendar=null;for(const dispose of disposeExports)dispose();disposeExports=[];disposeCapture?.();disposeCapture=null;for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
 function clear(){cancelMotion($("app"));pendingIntake=null;stopReads();generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email","client-name","intake-title"])$(id).value="";}
 async function workspaces(preferred,known){const t=generation;let list=known??await api("/api/workspaces");if(t!==generation||!ctx)return;const select=$("workspace");select.replaceChildren();for(const w of list){let o=el("option",w.name);o.value=w.id;select.append(o);}if(preferred&&list.some(x=>x.id===preferred))select.value=preferred;if(!select.value)throw Error("אין מרחב זמין");await load(select.value);}
 async function load(w){
@@ -43,6 +43,7 @@ async function load(w){
   stopSecondary();scope.close();$("matters").append(el("p","הטעינה נכשלה"),button("נסה שוב",()=>load(w)));$("versions").replaceChildren();status("מרחב אינו זמין");return false;
  }
  data={...primary.value,versions:[]};renderMatters();suggestions();
+ if(["firm","project"].includes(data.workspace.kind))disposePeople.push(peopleDirectory($("team"),{workspace:w,current}));
  disposeTime=mountConnectedTime($("time-live"),{workspace:w,api,current});
  disposeCalendar=mountCalendar($("calendar"),{workspace:w,api,current});
  disposeCapture=mountCapture($("capture"),{workspace:w,workspaceName:$("workspace").selectedOptions[0]?.textContent??"מרחב נבחר",documents:data.resources.filter(r=>r.kind==="document").map(r=>({id:r.id,title:(data.matters.find(m=>m.id===r.matter_id)?.title??"תיק")+" · "+r.title})),api,current});
@@ -184,6 +185,39 @@ function professionalAuditPanel(m){
  return root;
 }
 
+// Connected data only. No directory cache or client-side authorization.
+const roles={owner:"בעלים",admin:"מנהל משרד",lawyer:"עורך דין",staff:"עובד"};
+function peopleDirectory(root,{workspace,matter=null,current}){
+ const heading=el(matter?"h4":"h2",matter?"משתתפים בתיק":"צוות המשרד");
+ const output=el("div"),notice=el("p");notice.setAttribute("role","status");
+ const controller=new AbortController();let cursor=null,working=false;
+ const valid=()=>!controller.signal.aborted&&current()&&root.isConnected;
+ const loadPage=async(reset=false)=>{
+  if(!valid()||working)return;
+  working=true;open.disabled=true;more.disabled=true;
+  if(reset){cursor=null;output.replaceChildren();}
+  notice.textContent="טוען רשימה";
+  try{
+   const r=await api(matter?"/api/matter-people-page":"/api/team-page",{workspace,matter,after:cursor},controller.signal);
+   if(!valid())return;
+   if(r?.workspace!==workspace||r.matter!==matter||!Array.isArray(r.items)||r.items.length>50||!(r.next===null||typeof r.next==="string"))throw Error("Invalid directory");
+   for(const person of r.items){
+    const row=el("div"),identity=el("bdi",person.email||"כתובת לא זמינה");
+    row.className="row-item";row.append(identity,el("span",roles[person.role]||"תפקיד לא ידוע"));
+    if(!matter)row.append(el("span",person.active?"פעיל":"לא פעיל"));
+    if(matter&&person.can_share)row.append(el("span","מורשה לשתף"));
+    output.append(row);
+   }
+   cursor=r.next;more.hidden=cursor===null;
+   notice.textContent=output.childElementCount?"הרשימה נטענה":"אין משתתפים להצגה";
+  }catch{if(valid()){output.replaceChildren();cursor=null;more.hidden=true;notice.textContent="הרשימה אינה זמינה או שאין לך הרשאה להציגה";}}
+  finally{working=false;if(valid()){open.disabled=false;more.disabled=false;}}
+ };
+ const open=button("הצגת הרשימה",()=>loadPage(true)),more=button("טעינת נוספים",()=>loadPage());more.hidden=true;
+ root.replaceChildren(heading,open,notice,output,more);
+ return ()=>{controller.abort();root.replaceChildren();};
+}
+
 function renderMatters(){
  $("matters").replaceChildren(el("h2","תיקים ומשימות"));
  for(const m of data.matters){
@@ -192,7 +226,7 @@ function renderMatters(){
   for(const r of data.resources.filter(r=>r.matter_id===m.id)){let row=el("div");row.className="palma-resource-row";row.append(el("span",r.title),semanticLabel(document,r.kind==="task"?(r.status==="completed"?"success":"review"):"document",r.kind==="task"?(r.status==="completed"?"הושלמה":"משימה"):"מסמך",{pill:true}));if(r.kind==="task"&&r.status!=="completed")row.append(button("סקירה והשלמה",()=>{select("task",r.id);choose("task.complete");}));panel.append(row);}
   const input=el("input");input.maxLength=240;input.placeholder="כותרת סינתטית";input.setAttribute("aria-label","כותרת משימה או מסמך בתיק "+m.title);
   const create=kind=>async()=>{if(!input.value.trim()||busy)return;busy=true;const g=generation;try{await api("/api/create-"+kind,{workspace:active,matter:m.id,title:input.value});if(g===generation)await load(active);}catch{status("יצירת הפריט נכשלה");}finally{busy=false;}};
-  panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));panel.append(deadlinePanel(m),professionalAuditPanel(m));$("matters").append(panel);
+  panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));panel.append(deadlinePanel(m),professionalAuditPanel(m));const people=el("section");panel.append(people);const g=generation,w=active;disposePeople.push(peopleDirectory(people,{workspace:w,matter:m.id,current:()=>ctx!==null&&active===w&&generation===g}));$("matters").append(panel);
  }
 }
 
