@@ -83,7 +83,7 @@ try{
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.equal(await page.locator("#omni-toggle").evaluate(e=>document.activeElement===e),true);
  await commandInput.click();await commandInput.fill("");
- await page.locator(".rail-bottom .sub").click(); // genuinely outside the overlay, without bypassing hit-testing
+ await page.locator("#palma-announcement p").click(); // genuinely outside the overlay, without bypassing hit-testing
  assert.equal(await page.locator("#omni").isVisible(),false);
  await commandInput.click();await page.locator("#attention-alerts").focus();
  assert.equal(await page.locator("#omni").isVisible(),false);
@@ -397,7 +397,7 @@ try{
  await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();assert.equal(await dp.getByRole("checkbox",{name:"סרגל אדפטיבי (ניסוי)"}).count(),0);
  assert.equal(await dp.evaluate(()=>localStorage.getItem("palma-dock-pilot")),null);
  assert.equal(await dp.locator("html").getAttribute("data-dock"),"adaptive");
- await dp.locator('#mobile-nav [data-page="today"]').click();assert.ok((await dp.locator("#demo-status").boundingBox()).height<=24);const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
+ await dp.locator('#mobile-nav [data-page="today"]').click();assert.equal(await dp.locator("#compact-actions").isVisible(),false);assert.ok((await dp.locator("#palma-announcement").boundingBox()).height>=48);const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
  await dp.locator("#dock-grip").click();assert.equal(await dp.locator("#dock-shelf").isVisible(),true);
  const anchorAfter=await dp.locator("#mobile-nav").boundingBox();assert.ok(Math.abs(anchorBefore.y-anchorAfter.y)<1);
  await dp.keyboard.press("Escape");assert.equal(await dp.locator("#dock-shelf").isVisible(),false);
@@ -431,7 +431,7 @@ try{
  assert.equal(await modal.isVisible(),false);
  assert.equal(await dp.locator("#recovery").isVisible(),false);
  assert.equal(await dp.locator("#rewind-quick").isVisible(),true);
- assert.equal(await dp.locator("#rewind-quick").evaluate(e=>e.parentElement.id),"demo-status");
+ assert.equal(await dp.locator("#rewind-quick").evaluate(e=>e.parentElement.id),"compact-actions");
  const qbox=await dp.locator("#rewind-quick").boundingBox(),cdpHold=await dp.context().newCDPSession(dp);const qx=Math.round(qbox.x+qbox.width/2),qy=Math.round(qbox.y+qbox.height/2);await cdpHold.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:qx,y:qy,id:1}]});await dp.locator("#rewind-quick[data-hold=armed]").waitFor();await cdpHold.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await dp.locator("#rewind-dialog").waitFor();assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),1);await dp.locator("#rewind-menu-undo").click();
  assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),0);
  await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();
