@@ -1,5 +1,6 @@
 // Browser test with synthetic HTTP fixtures, not live Supabase authorization evidence.
 import assert from "node:assert/strict";
+import {assertSemanticPillColors} from "../../packages/design-system/semantic-cascade.browser.mjs";
 import {readFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
@@ -43,7 +44,7 @@ try{
   }
   return reply({},404);
  });
- await page.goto("http://127.0.0.1:4173/connected-fixture");
+ await page.goto("http://127.0.0.1:4173/connected-fixture");await assertSemanticPillColors(page);
  await page.locator("#email").fill("test@example.invalid");await page.locator("#password").fill("synthetic");await page.getByRole("button",{name:"התחברות",exact:true}).click();
  await page.getByRole("heading",{name:"תיק ראשי",exact:true}).waitFor();
  const team=page.locator("#team");
