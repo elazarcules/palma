@@ -185,7 +185,7 @@ button[aria-busy=true]{cursor:progress}
 @media(forced-colors:active){.palma-semantic.pill{background:Canvas;color:CanvasText;border-color:CanvasText}}
 
 /* The non-dismissible environment announcement is shared by preview shells. */
-.palma-announcement{position:sticky;inset-block-start:0;z-index:30;min-block-size:var(--palma-announcement-height);display:flex;align-items:center;justify-content:center;gap:8px 16px;padding:3px 16px;background:var(--palma-preview-bg);color:var(--palma-preview-ink);border-block-end:1px solid var(--palma-preview-line);font-size:12px;line-height:1.4}
+.palma-announcement{position:sticky;inset-block-start:0;z-index:30;min-block-size:var(--palma-announcement-min-height);display:flex;align-items:center;justify-content:center;gap:8px 16px;padding:3px 16px;background:var(--palma-preview-bg);color:var(--palma-preview-ink);border-block-end:1px solid var(--palma-preview-line);font-size:12px;line-height:1.4}
 .palma-announcement p{font:inherit;margin:0;min-inline-size:0}
 .palma-announcement a{color:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;display:inline-flex;align-items:center;min-block-size:24px}
 .palma-announcement a:focus-visible{outline-color:currentColor;outline-offset:2px}

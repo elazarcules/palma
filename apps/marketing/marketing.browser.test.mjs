@@ -7,7 +7,7 @@ try{
   const p=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"});const errors=[];p.on("pageerror",e=>errors.push(e.message));
   await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();
   const bar=p.locator("#palma-announcement");assert.equal(await bar.count(),1);assert.equal(await p.locator("#demo-status").count(),0);
-  assert.ok((await bar.boundingBox()).y>=0);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.ok((await bar.boundingBox()).y>=0);assert.ok((await bar.boundingBox()).height<=96,"preview announcement remains compact");await p.waitForTimeout(250);assert.ok((await bar.boundingBox()).height<=96,"no ResizeObserver growth");assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await bar.getByRole("link",{name:"לאתר פאלמה"}).click();await p.waitForURL("**/marketing/");
   assert.equal(await p.locator("h1").innerText(),"המשרד שלך. בדרך שלך.");assert.equal(await p.locator("[data-hero]").getAttribute("data-autoplay"),"false");
   await p.locator("[data-next]").click();assert.ok(await p.locator(".story-track").evaluate(e=>e.scrollLeft>0));

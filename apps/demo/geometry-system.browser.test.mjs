@@ -34,6 +34,7 @@ try{
   assert.ok(await detail.evaluate(e=>e.inert));assert.equal(await detail.getAttribute("aria-hidden"),"true");
   assert.equal(await p.locator(".palma-fluid-agenda .row-item").count(),3);
   const initialHeight=(await focus.boundingBox()).height;
+   const notice=p.locator("#palma-announcement");assert.ok((await notice.boundingBox()).height<=96,"announcement remains compact after full-page capture");
   await toggle.click();assert.equal(await focus.getAttribute("data-attention-mode"),"inspect");assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await detail.evaluate(e=>e.inert),false);
   assert.ok((await focus.boundingBox()).height>initialHeight+35,"same surface grows to show real context");
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
