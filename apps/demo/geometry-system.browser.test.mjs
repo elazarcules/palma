@@ -50,7 +50,7 @@ try{
   await toggle.click();await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).click();
   assert.equal(await p.locator('main[data-page="matter"]').count(),1);assert.equal(await detail.count(),0);
   await go("inbox");assert.equal(await p.locator(".palma-fluid-today").count(),0);
-  assert.ok(await p.locator(".palma-work-list").isVisible());
+  assert.ok(await p.locator(".palma-work-list").isVisible());assert.equal(await p.locator(".palma-work-list").getAttribute("data-section-kind"),"list");assert.ok(await p.locator(".palma-work-list").evaluate(e=>document.getElementById(e.getAttribute("aria-labelledby"))?.textContent==="תיבת קליטה"));
   await go("tools");await p.locator('[data-tool="docs"] button').click();
   const versions=p.locator(".palma-document-list [data-version-id]");
   assert.ok(await versions.count()>=2);
@@ -64,7 +64,7 @@ try{
   await versions.nth(0).locator("input").uncheck();assert.equal(await versions.nth(1).getAttribute("data-selection"),"source");assert.equal(await versions.nth(0).locator(".palma-selection-order").count(),0);assert.equal(await p.locator("#compare-selected").isDisabled(),true);
   await versions.nth(1).locator("input").uncheck();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await go("tools");await p.locator('[data-tool="tasks"] button').click();assert.ok((await p.locator(".palma-section-label").innerText()).includes("פתוחות"));
+  await go("tools");await p.locator('[data-tool="tasks"] button').click();assert.ok((await p.locator(".palma-section-label").innerText()).includes("פתוחות"));assert.ok(await p.locator("#content section[data-section-kind]").evaluateAll(es=>es.every(e=>document.getElementById(e.getAttribute("aria-labelledby"))?.tagName==="H2")));
 
   for(const route of ["matters","people","tools"]){await go(route);assert.ok(await p.locator(".palma-page-heading").isVisible());}
   // Shared route geometry on actual screens, not a static token assertion.
