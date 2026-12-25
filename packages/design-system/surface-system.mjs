@@ -22,3 +22,19 @@ export function pageHeading(root,title,subtitle){
  if(subtitle){const p=doc.createElement("p");p.className="muted";p.textContent=subtitle;head.append(p);}
  root.append(head);return head;
 }
+
+// One section grammar for work lists and reading surfaces; no arbitrary per-route card nesting.
+let sectionSerial=0;
+export function pageSection(root,title,{action=null,summary=null,kind="surface"}={}){
+ const doc=root.ownerDocument,header=doc.createElement("div"),label=doc.createElement("div"),h=doc.createElement("h2"),panel=doc.createElement("section");
+ header.className="section-title palma-template-header";label.className="palma-section-label";
+ h.id="palma-section-"+(++sectionSerial);h.textContent=title;label.append(h);
+ if(summary){const p=doc.createElement("p");p.className="muted";p.textContent=summary;label.append(p);}
+ header.append(label);if(action)header.append(action);
+ panel.className="panel";panel.dataset.sectionKind=kind;panel.setAttribute("aria-labelledby",h.id);
+ if(kind==="list")panel.classList.add("palma-work-list");
+ root.append(header,panel);return panel;
+}
+export function emptyWorkList(panel,message){
+ const p=panel.ownerDocument.createElement("p");p.className="palma-work-empty muted";p.textContent=message;panel.append(p);return p;
+}
