@@ -26,7 +26,7 @@ export function makeDurableIdentity({rpID,origin,rpc}){
 
  function officeTarget(p){
   if(!p||!uuid(p.workspace)||typeof p.email!=="string"||p.email.length>254||
-    !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(p.email.trim())||!["lawyer","staff"].includes(p.role))throw Error("invalid office invite target");
+    !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email.trim())||!["lawyer","staff"].includes(p.role))throw Error("invalid office invite target");
   return {p_workspace:p.workspace,p_email:p.email.trim().toLowerCase(),p_role:p.role};
  }
  async function beginBound(c,t,family){
