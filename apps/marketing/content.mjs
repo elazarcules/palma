@@ -1,3 +1,4 @@
+import {knowledgePages,clusters} from "./knowledge.mjs";
 // Public-facing copy. Capabilities describe the synthetic preview or an explicit design goal.
 export const DOMAINS=Object.freeze({marketing:"https://palma.co.il",app:"https://hi.palma.co.il",demo:"https://demo.palma.co.il"});
 export const FEATURE_STATUS=Object.freeze({matters:"preview",documents:"preview",time:"preview",finance:"preview",sheilta:"preview",export:"planned",integrations:"planned",production:"planned"});
@@ -116,3 +117,6 @@ export const locales={
   ]
  }
 };
+
+export {clusters};
+for(const [lang,l] of Object.entries(locales))l.pages.push(...knowledgePages(lang));

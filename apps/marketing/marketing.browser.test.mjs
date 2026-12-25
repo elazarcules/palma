@@ -23,6 +23,8 @@ try{
   assert.ok(await p.locator(".web-brand .palma-primary-logo").evaluate(e=>getComputedStyle(e).maskImage.includes("palma-logo-primary-en-color.svg")));
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"LTR overflow");
   await p.getByRole("link",{name:"Knowledge",exact:true}).first().click();
+  assert.equal(await p.locator(".knowledge-group").count(),6);
+  assert.equal(await p.locator(".knowledge-library .guide-list li").count(),33);
   await p.getByRole("link",{name:/Four dimensions of legal time/}).click();
   assert.equal(await p.locator("h1").innerText(),"Four dimensions of legal time");
   await p.getByRole("link",{name:"עברית",exact:true}).click();
@@ -34,6 +36,16 @@ try{
  await nojs.goto(base+"/marketing/");assert.equal(await nojs.locator("h1").innerText(),locales.he.heroTitle);
  await nojs.locator(".faq summary").first().click();assert.equal(await nojs.locator(".faq details").first().getAttribute("open"),"");
  assert.ok(await nojs.locator(".hero .cta").isVisible());await nojs.close();
+ const guide=await browser.newPage({viewport:{width:320,height:840},colorScheme:"dark"});
+ await guide.goto(base+"/marketing/guides/matter-intake-checklist/");
+ assert.equal(await guide.locator(".article-checklist li").count(),4);
+ assert.ok(await guide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await guide.locator(".article-toc a").last().click();assert.equal(new URL(guide.url()).hash,"#checklist");
+ await guide.getByRole("link",{name:"English",exact:true}).click();
+ assert.equal(await guide.locator("h1").innerText(),"New legal matter intake checklist");
+ assert.equal(await guide.locator(".article-checklist li").count(),4);
+ assert.ok(await guide.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await guide.close();
  const forced=await browser.newPage({forcedColors:"active",viewport:{width:320,height:800}});
  await forced.goto(base+"/marketing/en/");assert.ok(await forced.locator(".hero .cta").isVisible());assert.ok(await forced.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await forced.close();
 }finally{await browser.close();}
