@@ -9,11 +9,14 @@ jobs:
   rls:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    concurrency:
+      group: palma-db-${{ github.head_ref || github.ref_name }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: '3.8.0'
       - name: Validate unique migration versions
         run: |
           python3 - <<'PY'

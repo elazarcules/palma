@@ -90,4 +90,11 @@ do $$ begin
  if exists(select 1 from public.matters) or exists(select 1 from public.resources) or exists(select 1 from public.document_versions) then raise exception 'Inactive member leaked'; end if;
 end $$;
 reset role;
+update public.memberships set active=true where user_id='a1000000-0000-0000-0000-000000000001';
+insert into palma_private.blocked_sessions(session_id,actor,incident_ref) values ('a9000000-0000-0000-0000-000000000001','a1000000-0000-0000-0000-000000000001','synthetic scope regression');
+set local role authenticated;
+do $ begin
+ if exists(select 1 from public.matters) or exists(select 1 from public.resources) or exists(select 1 from public.document_versions) then raise exception 'Blocked session leaked'; end if;
+end $;
+reset role;
 rollback;
