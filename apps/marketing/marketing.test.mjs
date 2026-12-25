@@ -27,3 +27,19 @@ test("supplied brand vector and license integrity",()=>{
   assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),sha,name);
  }
 });
+
+test("editorial site uses paired substantive routes and no auto-rotating hero",()=>{
+ assert.equal(locales.he.pages.length,12);
+ for(const [lang,l] of Object.entries(locales)){
+  const home=renderPage(lang,l.pages[0]);
+  assert.ok(home.includes(l.heroTitle));assert.ok(home.includes(l.specimen.caption));
+  assert.equal((home.match(/<details>/g)||[]).length,l.faqs.length);
+  assert.ok(!home.includes("data-hero"));assert.ok(!home.includes("Hi, Palma"));
+  const routes=new Set(l.pages.map(p=>p.slug));
+  for(const item of [...l.capabilities,...l.journeys])assert.ok(routes.has(item[2]),item[2]);
+  for(const p of l.pages){
+   assert.ok(!renderPage(lang,p).includes("<script"),p.slug);
+   assert.ok(!renderPage(lang,p).includes("Hi, Palma"),p.slug);
+  }
+ }
+});
