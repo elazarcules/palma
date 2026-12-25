@@ -73,9 +73,60 @@ do $$ begin
  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+-- Explicit privileged setup of negative fixtures, never production issuance.
+insert into palma_private.office_invitations(id,workspace_id,inviter,recipient_email,requested_role,token_hash,expires_at)
+select ('b2000000-0000-0000-0000-00000000000'||n)::uuid,(select v::uuid from fx where k='w'),
+ 'b1000000-0000-0000-0000-000000000001','invite-other@example.invalid','staff',
+ extensions.digest(repeat(n::text,64),'sha256'),case when n=2 then clock_timestamp()-interval '1 second' else clock_timestamp()+interval '1 day' end
+from generate_series(1,3)n;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b1000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"b1000000-0000-0000-0000-000000000001","session_id":"b9000000-0000-0000-0000-000000000001"}',true);
+do $$ begin
+ if not public.palma_revoke_office_invite((select v::uuid from fx where k='w'),'b2000000-0000-0000-0000-000000000001') then raise exception 'Revocation failed'; end if;
+ if public.palma_revoke_office_invite((select v::uuid from fx where k='w'),'b2000000-0000-0000-0000-000000000001') then raise exception 'Duplicate revoke'; end if;
+end $$;
+reset role;
+update public.memberships set active=false where workspace_id=(select v::uuid from fx where k='w') and user_id='b1000000-0000-0000-0000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','b1000000-0000-0000-0000-000000000003',true);
+select set_config('request.jwt.claims','{"sub":"b1000000-0000-0000-0000-000000000003","session_id":"b9000000-0000-0000-0000-000000000003"}',true);
+do $$ begin
+ for n in 1..3 loop
+  begin
+   perform public.palma_accept_office_invite(repeat(n::text,64));
+   raise exception 'Revoked/expired/inactive inviter accepted';
+  exception when insufficient_privilege then null; end;
+ end loop;
+end $$;
+reset role;
+update public.memberships set active=true where workspace_id=(select v::uuid from fx where k='w') and user_id='b1000000-0000-0000-0000-000000000001';
+insert into public.memberships(workspace_id,user_id,role,active) values((select v::uuid from fx where k='w'),'b1000000-0000-0000-0000-000000000003','staff',false);
+set local role authenticated;
+do $$ begin
+ begin
+  perform public.palma_accept_office_invite(repeat('3',64));
+  raise exception 'Disabled membership reactivated';
+ exception when insufficient_privilege then null; end;
+ begin
+  perform public.palma_accept_office_invite(repeat('1',64));
+  raise exception 'Revoked token accepted';
+ exception when insufficient_privilege then null; end;
+ begin
+  perform public.palma_accept_office_invite(repeat('2',64));
+  raise exception 'Expired token accepted';
+ exception when insufficient_privilege then null; end;
+ begin
+  perform 1 from palma_private.office_invitations;
+  raise exception 'Invitation secret store directly readable';
+ exception when insufficient_privilege then null; end;
+end $$;
+reset role;
 do $$ begin
  if (select count(*) from palma_private.audit_events where action in ('office.invitation.created','office.invitation.accepted'))<>2 then raise exception 'Audit mismatch'; end if;
  if (select count(*) from palma_private.office_invitations where state='accepted')<>1 then raise exception 'Invitation state mismatch'; end if;
+ if (select count(*) from palma_private.audit_events where action='office.invitation.revoked')<>1 then raise exception 'Revoke audit mismatch'; end if;
+ if exists(select 1 from public.memberships where user_id='b1000000-0000-0000-0000-000000000003' and active) then raise exception 'Disabled member became active'; end if;
 end $$;
 rollback;
 \echo 'Office invite assertions passed'
