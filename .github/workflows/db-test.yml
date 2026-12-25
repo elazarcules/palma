@@ -37,6 +37,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/rls.sql
       - name: Compare set-based read scopes and record synthetic query timings
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/read-scope-scale.sql
+      - name: Run office invitation SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/team-invitations.sql
       - name: Run document SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/documents.sql
       - name: Run step-up SQL assertions (fail closed)
