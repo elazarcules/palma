@@ -124,6 +124,15 @@ try{
  assert.equal(await page.locator(".workspace-layout").evaluate(e=>getComputedStyle(e).maxInlineSize),"1480px");
  assert.ok((await page.locator("#content").innerText()).includes("1,950,000"));
  await desktop.getByRole("button",{name:"משימות",exact:true}).click();
+ // SSE-03: disclosure is independent of task completion and keeps original review.
+ const taskCard=page.locator(".palma-task-card").first(),taskToggle=taskCard.getByRole("button",{name:/^פרטים ·/});
+ assert.equal(await taskCard.getAttribute("data-surface-family"),"card");
+ const completedBefore=await page.getByText("הושלמה",{exact:true}).count();
+ await taskToggle.press("Enter");
+ assert.equal(await taskToggle.getAttribute("aria-expanded"),"true");
+ assert.equal(await taskCard.locator(".palma-card-disclosure").getAttribute("aria-hidden"),"false");
+ assert.equal(await page.getByText("הושלמה",{exact:true}).count(),completedBefore);
+ await taskToggle.press("Escape");assert.equal(await taskToggle.getAttribute("aria-expanded"),"false");
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
  await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
@@ -143,11 +152,11 @@ try{
  const quickRewind=page.locator("#rewind-quick");await quickRewind.click({button:"right"});await page.locator("#rewind-dialog").waitFor();assert.equal(await page.locator("#rewind-menu-undo").isDisabled(),true);assert.equal(await page.locator("#rewind-menu-redo").isEnabled(),true);await page.locator("#rewind-menu-redo").click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
- await page.locator(".row-item").filter({hasText:"היסטוריית פעולות"}).getByRole("button",{name:"פתיחה"}).click();
+ await page.locator('[data-tool="history"] button').click();
  await page.getByRole("heading",{name:"היסטוריית פעולות",exact:true}).waitFor();
  await page.locator("#content").getByRole("button",{name:"ביטול פעולה אחרונה",exact:true}).click();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
- await page.locator(".row-item").filter({hasText:"הגדרות חוויה"}).getByRole("button",{name:"פתיחה"}).click();
+ await page.locator('[data-tool="settings"] button').click();
  const touch=page.getByRole("switch",{name:"משוב הפטי",exact:true});
  const sound=page.getByRole("switch",{name:"צלילי ממשק",exact:true});
  assert.equal(await touch.isChecked(),true);
@@ -197,10 +206,70 @@ try{
  assert.equal(await page.locator("#workspace-control").getAttribute("data-kind"),"personal");
  await desktop.getByRole("button",{name:"נכנס",exact:true}).click();
  await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).click();
+ const intakeReview=page.locator(".palma-action-dialog[open]");
+ assert.equal(await intakeReview.getAttribute("data-surface-family"),"intake");
+ await intakeReview.getByRole("button",{name:"הרחבת משטח"}).click();
+ assert.equal(await page.locator("main").getAttribute("data-page"),"inbox");
+ await page.keyboard.press("Escape");assert.equal(await intakeReview.count(),0);
+ assert.equal(await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).count(),1);
+ await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).click();
+ await intakeReview.getByRole("button",{name:"אישור קליטה בדמו",exact:true}).click();
  await page.getByText("טיוטה שנקלטה מהתיבה (דמה)",{exact:true}).waitFor();
+ await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
+ // SSE-02: one in-flow expanded card; original direct-open action stays separate.
+ const cards=page.locator(".palma-matter-card"),firstCard=cards.first(),firstToggle=firstCard.getByRole("button",{name:/^פרטים ·/}),firstDetail=firstCard.locator(".palma-card-disclosure");
+ assert.ok(await cards.count()>0);assert.equal(await firstCard.getAttribute("data-motion-level"),"L2");
+ assert.equal(await firstDetail.getAttribute("aria-hidden"),"true");
+ await firstToggle.press("Enter");assert.equal(await firstToggle.getAttribute("aria-expanded"),"true");
+ assert.equal(await firstDetail.getAttribute("aria-hidden"),"false");
+ assert.equal(await firstDetail.evaluate(e=>e.inert),false);
+ assert.equal(await page.locator('main').getAttribute("data-page"),"matters");
+ if(await cards.count()>1){
+  const second=cards.nth(1),secondToggle=second.getByRole("button",{name:/^פרטים ·/});
+  await secondToggle.press("Enter");assert.equal(await firstToggle.getAttribute("aria-expanded"),"false");
+  assert.equal(await secondToggle.getAttribute("aria-expanded"),"true");await secondToggle.press("Escape");
+  assert.equal(await secondToggle.getAttribute("aria-expanded"),"false");
+ }
+ await firstToggle.press("Enter");assert.equal(await firstToggle.getAttribute("aria-expanded"),"true");
+ await firstToggle.press("Escape");assert.equal(await firstToggle.getAttribute("aria-expanded"),"false");
+ assert.equal(await firstToggle.evaluate(e=>document.activeElement===e),true);
+ await firstToggle.press("Enter");await firstCard.getByRole("button",{name:"פתיחה",exact:true}).click();
+ assert.equal(await page.locator(".palma-matter-card").count(),0);
+ await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
+ assert.equal(await page.locator('.palma-matter-card[data-expanded=true]').count(),0);
+ await page.locator(".palma-matter-card").first().getByRole("button",{name:/^פרטים ·/}).press("Enter");
+ await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=firm]").click();
+ assert.equal(await page.locator('.palma-matter-card[data-expanded=true]').count(),0);
+ await page.locator("#workspace").click();await page.locator("#workspace-dialog [data-workspace=personal]").click();
+ await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
+ await page.locator(".palma-matter-card").first().getByRole("button",{name:/^פרטים ·/}).press("Enter");
+ await page.locator("#workspace").click();await page.locator("#settings-toggle").click();await page.locator("#privacy").click();
+ assert.equal(await page.locator(".palma-matter-card").count(),0);
+ await page.locator("#resume").click();await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
+ assert.equal(await page.locator('.palma-matter-card[data-expanded=true]').count(),0);
+ // SSE-03: contacts with and without related matters, one shared group.
+ await desktop.getByRole("button",{name:"אנשים",exact:true}).click();
+ const personCards=page.locator(".palma-person-card"),personFirst=personCards.first(),personLast=personCards.last();
+ assert.ok(await personCards.count()>=3);
+ const personToggle=personFirst.getByRole("button",{name:/^פרטים ·/});
+ await personToggle.press("Enter");assert.equal(await personToggle.getAttribute("aria-expanded"),"true");
+ const lastToggle=personLast.getByRole("button",{name:/^פרטים ·/});
+ await lastToggle.press("Enter");assert.equal(await personToggle.getAttribute("aria-expanded"),"false");
+ assert.equal(await personLast.getByRole("button",{name:"תיק קשור",exact:true}).count(),0);
+ assert.ok((await personLast.locator(".palma-card-disclosure").innerText()).includes("אין תיק משויך"));
+ await personFirst.getByRole("button",{name:"תיק קשור",exact:true}).click();
+ assert.equal(await page.locator("main").getAttribute("data-page"),"matter");
+ assert.equal(await page.locator(".palma-person-card").count(),0);
  await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  await page.getByRole("button",{name:"תיק חדש",exact:true}).click();
  await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
+ const creationReview=page.locator(".palma-action-dialog[open]");
+ assert.equal(await creationReview.getAttribute("data-surface-family"),"creation");
+ await creationReview.getByRole("button",{name:"ביטול",exact:true}).click();
+ assert.equal(await creationReview.count(),0);
+ assert.equal(await page.locator("main").getAttribute("data-page"),"create");
+ await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
+ await creationReview.getByRole("button",{name:"אישור יצירת תיק דמה",exact:true}).click();
  await page.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
  await page.locator("#omni-toggle").click();
  await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
@@ -490,7 +559,7 @@ try{
  const tp=await browser.newPage({viewport:{width:320,height:740},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
  tp.on("pageerror",e=>errors.push(e.message));await tp.goto("http://127.0.0.1:4173/");
  await tp.locator("#mobile-nav button[data-page=tools]").click();
- await tp.locator(".row-item").filter({hasText:"זמן ומועדים"}).getByRole("button",{name:"פתיחה"}).click();
+ await tp.locator('[data-tool="time"] button').click();
  const picker=tp.getByRole("region",{name:"בורר זמן הקשרי"});
  await picker.getByText("קיימת התנגשות ביומן, כולל מרווחי הכנה.").waitFor();
  await picker.getByRole("button",{name:"11:00",exact:true}).click();
@@ -667,8 +736,22 @@ try{
  await finance.getByRole("button",{name:"הכנסות וגבייה",exact:true}).click();
  await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"}).click();
  await finance.getByRole("heading",{name:"תצוגת אשף — הכנת חשבונית",exact:true}).waitFor();
- assert.equal(await finance.locator("input,form").count(),0);
- await finance.getByRole("button",{name:"סגירת המחשה"}).click();
+ const actionDialog=finance.locator(".palma-action-dialog"),draftInput=actionDialog.getByLabel("סכום דוגמה (₪)");
+ assert.equal(await actionDialog.evaluate(e=>e.open),true);
+ assert.equal(await actionDialog.getAttribute("data-surface-family"),"finance");
+ const reviewDraft=actionDialog.getByRole("button",{name:"סקירת טיוטה"});
+ assert.equal(await reviewDraft.isDisabled(),true);await draftInput.fill("12.345");assert.equal(await reviewDraft.isDisabled(),true);await draftInput.fill("123.45");
+ await actionDialog.getByRole("button",{name:"הרחבת משטח"}).click();assert.equal(await draftInput.inputValue(),"123.45");assert.equal(await actionDialog.getAttribute("data-surface-mode"),"expanded");
+ await actionDialog.getByRole("button",{name:"סגירת המחשה"}).click();assert.equal(await actionDialog.evaluate(e=>e.open),false);
+ await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"}).click();
+ assert.equal(await draftInput.inputValue(),"123.45");await reviewDraft.click();
+ assert.equal(await actionDialog.locator(".pf-draft-amount").textContent(),"123.45 ₪");
+ await actionDialog.getByLabel("תרחיש בדיקה").selectOption("unknown");await actionDialog.getByRole("button",{name:"הצגת תוצאה מדומה"}).click();
+ assert.ok((await actionDialog.locator(".pf-draft-result").textContent()).includes("אין ניסיון חוזר אוטומטי"));
+ assert.equal(await actionDialog.getByRole("button",{name:"הצגת תוצאה מדומה"}).count(),0);
+ await fp.keyboard.press("Escape");assert.equal(await actionDialog.evaluate(e=>e.open),false);
+ await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"בקשת תשלום",exact:true})}).getByRole("button",{name:"המחשה"}).click();
+ assert.equal(await draftInput.inputValue(),"");await actionDialog.getByRole("button",{name:"סגירת המחשה"}).click();
  await finance.getByRole("button",{name:"הוצאות",exact:true}).click();
  await finance.getByRole("heading",{name:"קליטת הוצאה",exact:true}).waitFor();
  await finance.getByRole("button",{name:"דוחות ותקופות",exact:true}).click();
@@ -678,8 +761,12 @@ try{
  await fp.locator("#resume").click();
  await fp.setViewportSize({width:320,height:740});
  await fp.locator("#mobile-nav [data-page=tools]").click();
- await fp.locator(".row-item").filter({has:fp.getByRole("heading",{name:"כספים · תצוגת דוגמה",exact:true})}).getByRole("button",{name:"פתיחה",exact:true}).click();
+ await fp.locator('[data-tool="finance"] button').click();
  await finance.getByRole("heading",{name:"נגבה החודש",exact:true}).waitFor();
+ await finance.getByRole("button",{name:"הכנסות וגבייה",exact:true}).click();
+ await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"}).click();
+ assert.equal(await draftInput.inputValue(),"");const mobileSheet=await actionDialog.boundingBox();assert.ok(mobileSheet.width<=320&&mobileSheet.y+mobileSheet.height<=741);
+ await draftInput.fill("42.00");await reviewDraft.click();await fp.keyboard.press("Escape");
  assert.equal(await fp.locator("#mobile-nav button[data-page]").count(),5);
  assert.ok(await fp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await fp.close();assert.deepEqual(errors,[]);
@@ -704,6 +791,91 @@ try{
  for(const width of [320,390,768,1024,1440]){await lab.setViewportSize({width,height:800});assert.ok(await lab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
  await lab.locator("#reduce").uncheck();await lab.emulateMedia({reducedMotion:"reduce"});
  assert.equal(await lab.locator('[data-variant=b] .bar').first().evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ await lab.emulateMedia({reducedMotion:"no-preference"});await lab.goto("http://127.0.0.1:4173/motion-lab-02.html");
+ await lab.locator("#journey").selectOption("invoice");await lab.locator("#speed").selectOption("slow");await lab.locator("#next").click();
+ const batchA=lab.locator('[data-variant=a] .batch-surface'),batchB=lab.locator('[data-variant=b] .batch-surface');
+ assert.equal(await batchA.evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ assert.ok((await batchB.evaluate(e=>getComputedStyle(e).transitionDuration)).includes("0.8s"));
+ const money=lab.locator('[data-variant=b] .batch-money input');await money.fill("12.345");assert.equal(await lab.locator("#next").isDisabled(),true);await money.fill("123.45");
+ await lab.locator("#next").click();assert.equal(await money.inputValue(),"123.45");await lab.locator("#outcome").selectOption("unknown");await lab.locator("#next").click();
+ assert.equal(await lab.locator('[data-variant=b] .batch-stage').getAttribute("data-kind"),"unknown");
+ assert.ok((await lab.locator('[data-variant=b] .batch-description').textContent()).includes("נדרש בירור"));
+ await lab.locator("#previous").click();assert.equal(await money.inputValue(),"123.45");
+ await lab.locator("#reduce").check();assert.equal(await batchB.evaluate(e=>getComputedStyle(e).transitionDuration),"0s");
+ await lab.locator("#journey").selectOption("identity");await lab.locator("#outcome").selectOption("failure");await lab.locator("#next").click();await lab.locator("#next").click();await lab.locator("#next").click();
+ assert.equal(await lab.locator('[data-variant=b] .batch-stage').getAttribute("data-step"),"0");
+ for(const width of [320,390,768,1024,1440]){await lab.setViewportSize({width,height:800});assert.ok(await lab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+ // Batch 02.1: detent changes geometry only, even with a dirty draft.
+ await lab.setViewportSize({width:1440,height:900});await lab.locator("#journey").selectOption("invoice");
+ await lab.locator("#next").click();await money.fill("765.43");
+ const stageB=lab.locator('[data-variant=b] .batch-stage'),stageA=lab.locator('[data-variant=a] .batch-stage'),handle=stageB.locator(".batch-handle");
+ const compact=await batchB.boundingBox();await handle.press("Enter");
+ assert.equal(await handle.getAttribute("aria-expanded"),"true");assert.equal(await stageA.getAttribute("data-expanded"),"true");
+ assert.ok((await batchB.boundingBox()).height>compact.height);
+ assert.equal(await stageB.getAttribute("data-step"),"1");assert.equal(await money.inputValue(),"765.43");
+ await handle.press("Enter");assert.equal(await stageB.getAttribute("data-expanded"),"false");
+ await lab.locator("#reduce").uncheck();await lab.locator("#speed").selectOption("normal");
+ await handle.scrollIntoViewIfNeeded();const box=await handle.boundingBox();const x=box.x+box.width/2,y=box.y+box.height/2;
+ await lab.mouse.move(x,y);await lab.mouse.down();await lab.mouse.move(x,y-100,{steps:6});
+ assert.equal(await stageB.getAttribute("data-dragging"),"true");await lab.mouse.up();
+ assert.equal(await stageB.getAttribute("data-expanded"),"true");assert.equal(await stageB.getAttribute("data-dragging"),null);
+ assert.equal(await stageB.getAttribute("data-step"),"1");assert.equal(await money.inputValue(),"765.43");
+ // Horizontal movement never commits a detent or an action.
+ await lab.locator("#reduce").check();await handle.scrollIntoViewIfNeeded();const hbox=await handle.boundingBox();
+ await lab.mouse.move(hbox.x+hbox.width/2,hbox.y+hbox.height/2);await lab.mouse.down();await lab.mouse.move(hbox.x+hbox.width/2+100,hbox.y+hbox.height/2+5,{steps:5});await lab.mouse.up();
+ assert.equal(await stageB.getAttribute("data-expanded"),"true");
+ assert.equal(await stageB.getAttribute("data-step"),"1");
+ // Batch 02.2: real anchor geometry; a single live form moves and retains state.
+ await lab.locator("#journey").selectOption("invoice");await lab.locator("#width").selectOption("phone");
+ const source=stageB.locator(".batch-anchor"),returnButton=stageB.locator(".batch-return");
+ async function sameAnchor(){
+  const a=await source.boundingBox(),b=await batchB.boundingBox();
+  for(const k of ["x","y","width","height"])assert.ok(Math.abs(a[k]-b[k])<=2,"source geometry "+k);
+ }
+ await sameAnchor();
+ const surfaceNode=await batchB.elementHandle();
+ await lab.locator("#next").click();await money.fill("918.27");
+ await returnButton.press("Enter");await sameAnchor();
+ assert.equal(await stageB.getAttribute("data-step"),"1");
+ assert.equal(await money.inputValue(),"918.27");
+ assert.equal(await lab.evaluate(e=>e===document.querySelector('[data-variant=b] .batch-surface'),surfaceNode),true);
+ await returnButton.press("Enter");assert.equal(await stageB.getAttribute("data-docked"),"false");
+ await money.focus();await money.press("Escape");assert.equal(await stageB.getAttribute("data-docked"),"true");
+ assert.equal(await returnButton.evaluate(e=>document.activeElement===e),true);await sameAnchor();
+ await lab.locator("#direction").selectOption("ltr");await lab.locator("#width").selectOption("wide");await sameAnchor();
+ await lab.locator("#direction").selectOption("rtl");await sameAnchor();
+ // Interrupt a CSS geometry transition without replacing the node or mutating the draft.
+ await lab.locator("#reduce").uncheck();await lab.locator("#speed").selectOption("slow");
+ await returnButton.press("Enter");await returnButton.press("Enter");
+ await lab.locator("#reduce").check();await sameAnchor();
+ assert.equal(await money.inputValue(),"918.27");assert.equal(await stageB.getAttribute("data-step"),"1");
+ // Shared engine profile adoption, no business mutation on visual controls.
+ assert.equal(await stageB.getAttribute("data-surface-family"),"finance");
+ assert.equal(await stageB.getAttribute("data-surface-adapter"),"context");
+ assert.equal(await stageB.getAttribute("data-motion-level"),"L2");
+ assert.equal(await stageB.getAttribute("data-anchor-valid"),"true");
+ await lab.locator("#journey").selectOption("identity");
+ assert.equal(await stageB.getAttribute("data-motion-level"),"L3");
+ assert.equal(await stageB.getAttribute("data-anchor-valid"),"false");
+ assert.equal(await handle.isVisible(),false);
+ await lab.locator("#journey").selectOption("card");
+ assert.equal(await stageB.getAttribute("data-surface-family"),"card");
+ assert.equal(await stageB.getAttribute("data-surface-mode"),"docked");
+ await sameAnchor();
+ // Evidence from actual rendered synthetic UI, captured only by CI.
+ if(process.env.PALMA_FLUID_EVIDENCE){
+  const {mkdir}=await import("node:fs/promises");const dir=process.env.PALMA_FLUID_EVIDENCE;await mkdir(dir,{recursive:true});
+  for(const width of [390,1440]){
+   await lab.setViewportSize({width,height:900});await lab.locator("#width").selectOption(width===390?"phone":"wide");
+   for(const theme of ["light","dark"]){await lab.locator("#theme").selectOption(theme);
+    for(const journey of ["identity","card","invoice","payment","sheilta"]){
+     await lab.locator("#journey").selectOption(journey);await lab.locator("#next").click();
+     if(journey!=="identity")await stageB.locator(".batch-handle").press("Enter");
+     await lab.screenshot({path:dir+"/lab02-"+width+"-"+theme+"-"+journey+".png",fullPage:true,animations:"disabled"});
+    }
+   }
+  }
+ }
  assert.deepEqual(labExternal,[]);await lab.close();assert.deepEqual(errors,[]);
  console.log("Browser smoke tests passed: comparison, tasks, inbox, matter creation, workspace isolation, privacy, dark and responsive widths");
 }finally{await browser.close();}

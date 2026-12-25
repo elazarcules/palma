@@ -1,3 +1,4 @@
+import {surfaceDuration} from "./surface-behavior.mjs";
 // Visual-only utilities. Never delay ready content or capture old sensitive frames.
 export function skeleton(root,{label="טוען מידע",delay=120}={}){
  const doc=root.ownerDocument;root.setAttribute("aria-busy","true");let active=true,node;
@@ -5,18 +6,17 @@ export function skeleton(root,{label="טוען מידע",delay=120}={}){
  return ()=>{if(!active)return;active=false;clearTimeout(timer);node?.remove();root.removeAttribute("aria-busy");};
 }
 const reduced=()=>globalThis.document?.documentElement?.dataset.motion==="reduce"||(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches??true);
+const glideTargets=new WeakMap();
 export function glide(nav,{animate=true}={}){
  const selected=nav.querySelector('[aria-current="page"]');let mark=nav.querySelector(".palma-glide-marker");
  if(!mark){mark=nav.ownerDocument.createElement("span");mark.className="palma-glide-marker";mark.setAttribute("aria-hidden","true");nav.prepend(mark);}
- if(!selected||!nav.getClientRects().length){mark.hidden=true;return;}
+ if(!selected||!nav.getClientRects().length){mark.hidden=true;cancelMotion(mark);glideTargets.delete(nav);return;}
  const prev=mark.hidden?null:mark.getBoundingClientRect(),base=nav.getBoundingClientRect(),target=selected.getBoundingClientRect();
- cancelMotion(mark);mark.hidden=false;const x=target.left-base.left,y=target.top-base.top;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
- if(animate&&!reduced()&&prev?.width&&mark.animate&&Math.max(Math.abs(prev.left-target.left),Math.abs(prev.top-target.top),Math.abs(prev.width-target.width),Math.abs(prev.height-target.height))>1){
-  const dx=prev.left-base.left,dy=prev.top-base.top;
-  // Retarget from the actually displayed marker, not the previous tab's nominal position.
-  // Size changes affect only this isolated decorative marker; never scale tab text.
-  animateVisual(mark,[{transform:"translate("+dx+"px,"+dy+"px)",width:prev.width+"px",height:prev.height+"px"},{transform:mark.style.transform,width:mark.style.width,height:mark.style.height}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});
- }
+ const x=target.left-base.left,y=target.top-base.top,prior=glideTargets.get(nav),changed=prior?.selected!==selected;
+ const next={selected,x,y,w:target.width,h:target.height};
+ if(!mark.hidden&&prior&&Object.keys(next).every(k=>k==="selected"?next[k]===prior[k]:Math.abs(next[k]-prior[k])<.5)){if(!animate)cancelMotion(mark);return;}
+ glideTargets.set(nav,next);cancelMotion(mark);mark.hidden=false;mark.style.width=target.width+"px";mark.style.height=target.height+"px";mark.style.transform="translate("+x+"px,"+y+"px)";
+ if(changed&&animate&&!reduced()&&prev?.width&&mark.animate&&Math.max(Math.abs(prev.left-target.left),Math.abs(prev.top-target.top),Math.abs(prev.width-target.width),Math.abs(prev.height-target.height))>1){const dx=prev.left-base.left,dy=prev.top-base.top;animateVisual(mark,[{transform:"translate("+dx+"px,"+dy+"px)",width:prev.width+"px",height:prev.height+"px"},{transform:mark.style.transform,width:mark.style.width,height:mark.style.height}],{duration:nav.dataset?.surfaceFamily?surfaceDuration(nav,240):240,easing:"cubic-bezier(.2,.8,.2,1)"});}
 }
 export function reveal(root,{animate=true}={}){return motionEnter(root,"page",{animate});}
 export function cancelMotion(root){try{for(const a of root?.getAnimations?.({subtree:true})??[]){try{a.cancel();}catch{ /* visual cleanup is best effort */ }}}catch{ /* unsupported animation enumeration */ }}
@@ -55,7 +55,7 @@ export function motionEnter(node,kind="context",{animate=true}={}){
  const recipe=FLOW_RECIPES[kind],doc=node.ownerDocument,win=doc?.defaultView;
  if(!recipe||!animate||!node.isConnected||doc.hidden||node.closest("[hidden]")||!node.getClientRects().length||!node.animate||!win||doc.documentElement.dataset.motion==="reduce"||win.matchMedia("(prefers-reduced-motion: reduce)").matches)return null;
  const style=win.getComputedStyle(node),raw=style.getPropertyValue(recipe.token).trim(),n=parseFloat(raw),ms=Number.isFinite(n)&&n>0?(raw.endsWith("ms")?n:raw.endsWith("s")?n*1000:recipe.ms):recipe.ms;
- const a=animateVisual(node,[{opacity:.86,transform:recipe.offset?"translateY("+recipe.offset+"px)":"none"},{opacity:1,transform:"none"}],{duration:Math.min(ms,360),easing:style.getPropertyValue("--palma-motion-ease").trim()||"cubic-bezier(.2,.8,.2,1)"});
+ const a=animateVisual(node,[{opacity:.86,transform:recipe.offset?"translateY("+recipe.offset+"px)":"none"},{opacity:1,transform:"none"}],{duration:node.dataset?.surfaceFamily?surfaceDuration(node,Math.min(ms,360)):Math.min(ms,360),easing:style.getPropertyValue("--palma-motion-ease").trim()||"cubic-bezier(.2,.8,.2,1)"});
  if(!a)return null;localMotion.set(node,a);const release=()=>{if(localMotion.get(node)===a)localMotion.delete(node);};a.addEventListener("finish",release,{once:true});a.addEventListener("cancel",release,{once:true});return a;
 }
 

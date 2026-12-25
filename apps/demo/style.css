@@ -4,6 +4,7 @@
 @import url("./packages/design-system/materials.css");
 @import url("./packages/design-system/privacy.css");
 @import url("./packages/design-system/brand.css");
+@import url("./packages/design-system/focus.css");
 .shell{display:grid;grid-template-columns:var(--palma-rail) minmax(0,1fr);min-height:100dvh} .rail{display:flex;flex-direction:column;gap:14px;padding:24px 15px;border-inline-end:1px solid var(--line);background:var(--chrome);position:sticky;top:0;height:100dvh} .brand{display:flex;align-items:center;justify-content:flex-start;width:48px;height:48px;color:var(--brand-ink);text-decoration:none}.sub,.kicker,.muted,.demo-note,label{color:var(--muted);font-size:13px}.rail-bottom{margin-top:auto;display:grid;gap:12px}.rail nav{display:grid;gap:5px}.nav-button{display:flex;align-items:center;text-align:right;gap:12px;border:0;background:transparent}.nav-button svg{flex:none;width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nav-button[aria-current=page]{background:var(--soft);color:var(--accent);font-weight:700} header{display:flex;justify-content:space-between;align-items:end;padding:12px 24px;background:var(--chrome);border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}header label{display:block;margin:0 0 4px}.header-actions{display:flex;gap:6px;flex-wrap:wrap}.header-actions button[aria-pressed=true]{background:var(--soft);color:var(--accent)}.workspace-layout{max-width:var(--palma-content);margin:auto;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px;padding:24px} main{min-width:0;outline-offset:4px}.demo-note{padding:0 0 14px;font-size:12px;border-bottom:1px solid var(--line);margin-bottom:22px}.kicker{font-size:11px} h1{font-size:clamp(24px,3vw,32px);margin:0 0 8px;line-height:1.2} h2{font-size:18px;margin:0 0 12px;line-height:1.4} h3{font-size:16px;margin:0 0 6px} p{line-height:1.65;margin:6px 0 14px;overflow-wrap:anywhere}.section-title{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:24px 0 10px}.section-title h2{margin:0}.panel,.omni-panel{border:1px solid var(--line);background:var(--surface);border-radius:var(--palma-card-radius);padding:20px;box-shadow:var(--shadow);min-width:0}.panel+.panel{margin-top:12px}.row-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.row-item:last-child{border-bottom:0}.row-main{flex:1;min-width:100px}.row-main p{margin:4px 0 0}.pill{font-size:12px;color:var(--accent);background:var(--soft);border-radius:8px;padding:5px 8px;display:inline-block}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0}.metric{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:14px;text-align:right}.metric strong{font-size:26px;display:block}.metric span{font-size:13px;color:var(--muted)}.omni-panel{position:sticky;top:16px}.omni-heading h2{margin-top:6px} #query{width:100%;font-size:16px}.suggestions{display:grid;gap:5px;margin-top:10px}.suggestions button{text-align:right;border:0;padding:10px;white-space:normal}.suggestions small{display:block;font-size:12px;color:var(--muted);margin-top:3px}#review:not(:empty){border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.doc-choice{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);min-height:48px;cursor:pointer;flex:1}.doc-choice input{min-height:22px;width:22px;accent-color:var(--accent);flex:none}.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.change-side{border-radius:10px;padding:10px;background:var(--quiet);overflow-wrap:anywhere}.old{color:var(--remove);text-decoration:line-through}.new{color:var(--add)} .change-side small{display:block;color:var(--muted);margin-bottom:4px}.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--accent);font-weight:700;flex:none}.bottom-nav{display:none}.skip,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.skip:focus{width:auto;height:auto;clip-path:none;top:4px;right:4px;z-index:10;background:var(--surface);padding:8px}[hidden]{display:none!important} @media(max-width:1120px){.workspace-layout{grid-template-columns:minmax(0,1fr);gap:18px}.omni-panel{position:static}} @media(max-width:700px){.shell{display:block}.rail{height:auto;position:static;padding:12px 16px;border:0;border-bottom:1px solid var(--line);gap:2px}.rail nav,.rail-bottom,.rail>.sub{display:none} header{padding:12px 16px;gap:8px}.header-actions{gap:4px}.header-actions button{font-size:13px;padding:8px}.workspace-layout{padding:16px 14px 96px;gap:18px}.bottom-nav .nav-button{flex-direction:column;justify-content:center;gap:4px;padding:6px 2px;font-size:11px;min-width:0;min-height:54px}.bottom-nav .nav-button svg{width:20px;height:20px}.panel,.omni-panel{padding:14px}.metrics{gap:5px}.metric{padding:10px 8px}.metric strong{font-size:22px}.metric span{font-size:11px}.compare{grid-template-columns:1fr}.row-item button{font-size:14px}.demo-note{margin-bottom:16px}} 
 /* Layout-specific rules; shared semantic colors and controls live in design-system. */
 .rail>.sub{display:none}
@@ -831,6 +832,106 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-chat-composer:focus-within{box-shadow:inset 0 1px 0 var(--opt-rim)}
 @media(max-width:700px){.palma-time-picker .time-calendar{padding:var(--palma-space-1)}.time-month-grid{gap:2px}}
 @media(forced-colors:active){.pf-nav .nav-button[aria-current=page],.time-month-grid button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}.pf-nav .palma-glide-marker{display:none}.palma-chat-composer:focus-within{box-shadow:none}}
+
+/* SSE-03: shared dense list cards keep the list rhythm and expand in normal flow.
+   No text scale, fixed card height, duplicate content or global motion. */
+#content .palma-inline-card-list .palma-inline-card{min-inline-size:0;border-block-end:1px solid var(--hairline)}
+#content .palma-inline-card-list .palma-inline-card:last-child{border-block-end:0}
+#content .palma-inline-card>.row-item{border-block-end:0}
+.palma-inline-card-actions{display:flex;gap:var(--palma-space-1);align-items:center;justify-content:flex-end;flex-wrap:wrap;flex:none;max-inline-size:48%}
+.palma-inline-card-actions button{min-block-size:var(--palma-target);min-inline-size:var(--palma-target);padding-inline:var(--palma-space-2);white-space:normal;overflow-wrap:anywhere}
+.palma-card-disclosure{display:grid;grid-template-rows:0fr;min-inline-size:0;visibility:hidden;transition:grid-template-rows var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease)}
+.palma-inline-card[data-expanded=true] .palma-card-disclosure{grid-template-rows:1fr;visibility:visible}
+.palma-card-disclosure-clip{overflow:hidden;min-block-size:0;min-inline-size:0}
+.palma-inline-card-facts{padding:var(--palma-space-3);margin-block-end:var(--palma-space-3);background:var(--quiet);border:1px solid var(--hairline);border-radius:var(--palma-radius)}
+.palma-inline-card-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:var(--palma-space-3);margin:0}
+.palma-inline-card-facts dt{font-size:13px;color:var(--muted)}
+.palma-inline-card-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere}
+@media(max-width:420px){#content .palma-inline-card>.row-item{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-2)}.palma-inline-card-actions{max-inline-size:100%;justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.palma-card-disclosure{transition:none!important}}
+:root[data-motion=reduce] .palma-card-disclosure{transition:none!important}
+@media(forced-colors:active){.palma-inline-card-facts{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+/* SSE-03c: one explicit proposal inside the existing conversation flow. */
+.palma-chat-proposal{display:grid;gap:var(--palma-space-2);min-inline-size:0;padding:var(--palma-space-3);border:1px solid var(--hairline);border-radius:var(--palma-radius);background:var(--paper)}
+.palma-chat-proposal h3,.palma-chat-proposal p{margin:0;overflow-wrap:anywhere}
+.palma-chat-proposal button{min-block-size:var(--palma-target);justify-self:start;max-inline-size:100%;white-space:normal}
+@media(forced-colors:active){.palma-chat-proposal{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+#content .palma-inline-card>.row-item{padding-block:var(--palma-space-2)}
+@media(max-width:420px){
+ #content .palma-person-card>.row-item{grid-template-columns:36px minmax(0,1fr);align-items:center}
+ #content .palma-person-card>.row-item>.avatar{grid-column:1;grid-row:1;align-self:start}
+ #content .palma-person-card>.row-item>.row-main{grid-column:2;grid-row:1}
+ #content .palma-person-card>.row-item>.palma-inline-card-actions{grid-column:2;grid-row:2}
+ #content .palma-inline-card>.row-item{gap:var(--palma-space-1)}
+}
+.sheilta-example-options{display:grid;gap:var(--palma-space-1);min-inline-size:0}
+.sheilta-example-options button{min-block-size:var(--palma-target);border:1px solid var(--hairline);background:var(--paper);text-align:start;padding-inline:var(--palma-space-3)}
+.sheilta-example-options button[aria-pressed=true]{border-color:var(--accent);outline:1px solid var(--accent);color:var(--ink)}
+.sheilta-body>.sheilta-example-start{justify-self:start;min-block-size:var(--palma-target)}
+.palma-chat-hints button{font-size:13px;min-inline-size:var(--palma-target);padding-inline:var(--palma-space-2)}
+@media(forced-colors:active){.sheilta-example-options button{background:Canvas;color:CanvasText}.sheilta-example-options button[aria-pressed=true]{outline:2px solid Highlight}}
+
+
+/* SSE-08a/b — stable shell, semantic headers/actions and conversation primitives. */
+.palma-heading-symbol,.rhythm-display,.palma-action-symbol{inline-size:24px;block-size:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+:root[data-protection=normal] #content .palma-page-heading h1{display:flex;align-items:center;gap:var(--palma-space-2);min-inline-size:0;font-size:clamp(1.25rem,2.1vw,1.75rem)}
+.palma-heading-label{min-inline-size:0;overflow-wrap:anywhere}
+.palma-heading-symbol,.rhythm-display{color:var(--accent)}
+#rhythm-heading .rhythm-display{inline-size:28px;block-size:28px;stroke:currentColor}
+button[data-action-kind],.palma-tile-action{display:inline-flex;align-items:center;justify-content:center;gap:var(--palma-space-2);min-block-size:var(--palma-target);min-inline-size:var(--palma-target);border-radius:var(--palma-radius);font-weight:550}
+button[data-action-kind=secondary],a.palma-tile-action{border:1px solid var(--field);color:var(--ink);background:var(--paper)}
+button[data-action-kind=tertiary]{border:1px solid var(--hairline);color:var(--ink);background:transparent}
+button[data-action-kind] svg{inline-size:20px;block-size:20px}
+button[data-action-kind]:focus-visible,a.palma-tile-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+button[data-action-kind]:disabled{opacity:.5}
+@media(max-width:700px){
+ :root[data-dock=adaptive] #adaptive-dock{max-height:none;gap:0}
+ :root[data-dock=adaptive] #dock-surface{position:relative;overflow:visible;flex:none}
+ :root[data-dock=adaptive] :is(#dock-shelf,#dock-focus,#dock-accessory){position:absolute;inset-inline:0;inset-block-end:calc(100% + 4px);max-block-size:max(0px,calc(var(--dock-available,100dvh) - var(--dock-base,116px) - 20px));overflow:auto;overscroll-behavior:contain;pointer-events:auto;background:var(--elevated);border:1px solid var(--line);border-radius:var(--palma-card-radius)}
+ :root[data-dock=adaptive] #dock-focus:has(.omni-panel[hidden]),:root[data-dock=adaptive] #dock-accessory:has(.palma-recovery[hidden]){display:none}
+ :root[data-dock=adaptive] #dock-grip{inline-size:64px;flex:none}
+ :root[data-dock=adaptive] #mobile-nav .nav-button{block-size:56px;min-block-size:56px;overflow:hidden}
+ :root[data-dock=adaptive] #mobile-nav .nav-button span{max-inline-size:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .dock-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .dock-quick-grid button{min-block-size:72px}
+}
+#attention-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);block-size:min(720px,calc(100dvh - 24px));overflow:hidden}
+#attention-content{min-block-size:0;overflow:auto;overscroll-behavior:contain}
+#attention-dialog[data-view=thread] #attention-content{display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden}
+#attention-dialog[data-view=thread] .palma-dm-thread{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-block-size:0}
+#attention-dialog[data-view=thread] .palma-dm-log{max-block-size:none;min-block-size:0;overscroll-behavior:contain}
+.palma-dm-bubble{border:none;max-inline-size:88%;padding:var(--palma-space-2) var(--palma-space-3)}
+.palma-message-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2)}
+.palma-conversation-input{display:flex;align-items:end;gap:var(--palma-space-1);min-inline-size:0}
+.palma-conversation-input textarea{flex:1;min-inline-size:0;min-block-size:48px;max-block-size:128px;resize:none}
+.palma-conversation-input button{flex:none;inline-size:48px;block-size:48px;padding:0}
+.palma-dm-composer{border-block-start:1px solid var(--hairline);padding-block-start:var(--palma-space-2)}
+.palma-attachment-panel[hidden],.palma-chat-hints[hidden]{display:none!important}
+@media(max-width:700px){#attention-dialog[open][data-channel=messages]{block-size:var(--dock-available,100dvh);max-block-size:var(--dock-available,100dvh);inset-block-start:auto;inset-block-end:var(--dock-keyboard,0px);margin:0;width:100%;max-width:100%;border-radius:0}#attention-dialog[open][data-channel=alerts]{block-size:70dvh}}
+@media(forced-colors:active){button[data-action-kind],a.palma-tile-action{background:ButtonFace;color:ButtonText;border-color:ButtonText}}
+
+/* A fixed shell does not inherit page entry transforms. Keep attachment
+   and reply controls in the composer and permit natural scrolling at tiny heights. */
+[dir=rtl] .palma-tile-action [data-symbol=chevron]{transform:scaleX(-1)}
+#attention-dialog[data-view=thread] .palma-dm-composer{min-block-size:0;max-block-size:100%;overflow:auto}
+#attention-dialog[data-view=thread] .palma-dm-composer [role=status]:empty{display:none}
+.palma-dm-bubble .palma-message-meta button{padding:0;inline-size:48px}
+@media(max-height:360px){#attention-dialog[open][data-view=thread]{overflow:auto;display:block}#attention-dialog[data-view=thread] #attention-content{overflow:visible;display:block}#attention-dialog[data-view=thread] .palma-dm-log{max-block-size:32dvh}}
+
+.palma-attachment-chip{display:flex;align-items:center;gap:var(--palma-space-2);padding:var(--palma-space-1) var(--palma-space-2);border:1px solid var(--hairline);border-radius:var(--palma-radius);min-inline-size:0;background:var(--quiet)}.palma-attachment-chip[hidden]{display:none}.palma-attachment-chip>span{flex:1;min-inline-size:0;overflow-wrap:anywhere}.palma-attachment-chip>svg{inline-size:20px;block-size:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7}.palma-attachment-chip button{flex:none;inline-size:48px;padding:0}
+
+/* SSE-08c: one default question input in Sheilta. Command search is still
+   explicitly available from the conversation header or Ctrl/Cmd+K. */
+.palma-chat-title-row{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);min-inline-size:0}
+.palma-chat-title-row button{flex:none;inline-size:48px;padding:0}
+:root[data-command-mode=conversation] #omni-toggle{color:var(--ink)}
+@media(min-width:701px){
+ :root[data-command-mode=conversation] #desktop-query-slot,:root[data-command-mode=conversation] .desktop-command-field>.desktop-shortcut{display:none}
+ :root[data-command-mode=conversation] #desktop-command .omni-dock{flex:1;inline-size:auto;justify-content:flex-start;padding-inline:var(--palma-space-2)}
+ :root[data-command-mode=conversation] #desktop-command .omni-dock span{display:block}
+}
 
 /* FL-04/07 continuity cue: geometry only; never contains a source frame or text. */
 .palma-continuity-cue{

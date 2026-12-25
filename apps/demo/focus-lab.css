@@ -1,0 +1,7 @@
+.focus-lab{max-inline-size:900px;margin-inline:auto;padding:24px;display:grid;gap:16px}.focus-lab h1,.focus-lab p{margin:0}.focus-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px}.focus-controls label{display:grid;gap:4px}.focus-lab select{min-block-size:48px;max-inline-size:100%}.focus-lab pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;font-size:12px}.focus-lab #lab-status{margin-block:12px}.focus-background{display:grid;gap:12px}
+@media(min-width:701px){
+ :root[data-focus-variant=a] .palma-action-dialog[data-attention-mode=execute]{block-size:auto;overflow:auto}
+ :root:is([data-focus-variant=a],[data-focus-variant=b]) .palma-action-dialog[data-attention-mode=execute] .palma-action-panel{block-size:auto;display:flex;flex-direction:column}
+ :root:is([data-focus-variant=a],[data-focus-variant=b]) .palma-action-dialog[data-attention-mode=execute] .palma-action-content{align-content:start;overflow:visible}
+ :root:is([data-focus-variant=a],[data-focus-variant=b]) .palma-action-dialog[data-attention-mode=execute]{overflow:auto}
+}
