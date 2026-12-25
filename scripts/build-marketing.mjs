@@ -4,9 +4,11 @@ import {locales} from "../apps/marketing/content.mjs";
 import {renderPage,pagePath,sitemap} from "../apps/marketing/render.mjs";
 const root=new URL("../",import.meta.url);
 export async function buildMarketing({output=new URL("dist-marketing/",root),preview=true}={}){
+ // Editorial release gate: static preview is allowed; production publication requires review.
+ if(!preview&&Object.values(locales).some(l=>l.pages.some(p=>p.editorialStatus==="draft")))throw Error("Editorial review required before public build");
  await mkdir(new URL("assets/",output),{recursive:true});
  for(const name of ["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","brand.css","wordmark-he.svg","wordmark-en.svg","palma-logo-primary-he-color.svg","palma-logo-primary-en-color.svg","RUBIK-OFL-LICENSE.txt"])await copyFile(new URL("packages/design-system/"+name,root),new URL("assets/"+name,output));
- for(const name of ["marketing.css","hero.mjs"])await copyFile(new URL("apps/marketing/"+name,root),new URL("assets/"+name,output));
+ for(const name of ["marketing.css"])await copyFile(new URL("apps/marketing/"+name,root),new URL("assets/"+name,output));
  for(const [lang,l] of Object.entries(locales))for(const page of l.pages){
   const dir=new URL(pagePath(lang,page.slug),output);await mkdir(dir,{recursive:true});await writeFile(new URL("index.html",dir),renderPage(lang,page,{preview}));
  }
