@@ -3,7 +3,7 @@
 Approved brand: Palma / פאלמה; welcome identity Hi, Palma. Marketing domain palma.co.il, product hi.palma.co.il, proposed demo demo.palma.co.il. No DNS or production release performed.
 
 ## Shared design coverage
-coverage.mjs is the route contract inventory, not a completed visual audit. Every existing route gets its family and kind metadata; protected content uses the reading profile. Existing Surface, Flow, semantic icons, geometry, motion levels and native control contracts remain authoritative. Future PRs must test each listed journey, both themes, focus, reduced motion, forced colors and 320/390/768/1440 widths. Connected remains a separate adaptation.
+coverage.mjs is the route contract inventory, not a completed visual audit. Every existing route gets its width, attention, family and kind from one contract. Surface System consumes it directly; protected content uses the reading profile. Existing Surface, Flow, semantic icons, geometry, motion levels and native control contracts remain authoritative. Future PRs must test each listed journey, both themes, focus, reduced motion, forced colors and 320/390/768/1440 widths. Connected remains a separate adaptation.
 
 ## Preview announcement
 One non-dismissible global environment bar; actual height updates shell sticky offsets. General demo suffixes removed from common actions, but operation-specific limitations (no real sending, legal deadline calculation, tax invoice, persistent drafts or authentication) remain. The undo control retains a dedicated compact slot. The link resolves to the real preview marketing site from both root and immutable entry. No preview notices in production marketing builds.
