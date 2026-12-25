@@ -11,3 +11,9 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--palma-role-inflow:#82C6FF;--palma-role-outflow:#FFB765;--palma-role-success:#87D5BB;--palma-role-warning:#F6D06B;--palma-role-danger:#F3A3B1;--palma-role-info:#9AC8FF;--palma-role-review:#CBB1FF;--palma-role-neutral:#ADADAD;}}
 
 :root{--palma-shell-standard:1040px;--palma-shell-work:1200px;--palma-shell-review:1480px;--palma-shell-gutter:24px;--palma-shell-gutter-small:16px;--palma-panel-padding:16px;--palma-panel-padding-small:12px;--palma-auth-width:384px;--palma-dialog-wide:760px;--palma-role-appointment:var(--palma-role-info);--palma-role-deadline:var(--palma-role-danger);--palma-role-factual:var(--palma-role-review);--palma-role-authority:var(--palma-role-warning);--palma-role-work:var(--palma-role-neutral);--palma-role-human:var(--palma-role-neutral);--palma-role-assistant:var(--palma-role-review);--palma-role-document:var(--palma-role-info);}
+
+/* Environment identity is distinct from success, finance and security status. */
+:root{--palma-preview-bg:#E4EEE9;--palma-preview-ink:#234A3D;--palma-preview-line:#B2C8BE;--palma-announcement-min-height:34px;--palma-announcement-height:var(--palma-announcement-min-height);--palma-editorial-width:1240px;--palma-editorial-reading:740px;--palma-editorial-gap:clamp(32px,6vw,84px)}
+:root[data-theme=dark]{--palma-preview-bg:#21372E;--palma-preview-ink:#D5E9DF;--palma-preview-line:#486B5B}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--palma-preview-bg:#21372E;--palma-preview-ink:#D5E9DF;--palma-preview-line:#486B5B}}
+@media(max-width:700px){:root{--palma-announcement-min-height:48px}}

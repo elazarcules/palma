@@ -35,6 +35,7 @@ try{
   assert.ok(await detail.evaluate(e=>e.inert));assert.equal(await detail.getAttribute("aria-hidden"),"true");
   assert.equal(await p.locator(".palma-fluid-agenda .row-item").count(),3);
   const initialHeight=(await focus.boundingBox()).height;
+   const notice=p.locator("#palma-announcement");assert.ok((await notice.boundingBox()).height<=96,"announcement remains compact after full-page capture");
   await toggle.click();assert.equal(await focus.getAttribute("data-attention-mode"),"inspect");assert.equal(await toggle.getAttribute("aria-expanded"),"true");assert.equal(await detail.evaluate(e=>e.inert),false);
   assert.ok((await focus.boundingBox()).height>initialHeight+35,"same surface grows to show real context");
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -214,7 +215,7 @@ try{
  assert.equal(await spatial.evaluate(()=>document.activeElement?.closest("[data-continuity-key]")?.dataset.continuityKey),key);
  // Nested journey and conflicting draft are safe in reduced-motion mode as well.
  await spatial.locator("#content [data-continuity-key] [data-continuity-focus]").first().click();
- await spatial.getByRole("button",{name:"שאילתא · דמה",exact:true}).click();
+ await spatial.getByRole("button",{name:"שאילתא",exact:true}).click();
  await field.fill("טיוטה קיימת");
  const composerIdentity=await field.elementHandle();
  await spatial.getByRole("button",{name:"חיפוש פעולות",exact:true}).click();await spatial.locator("#query").fill("שאלה חדשה");
@@ -289,7 +290,7 @@ try{
  assert.equal(await cal.getByRole("button",{name:"הצגת טיוטה בלבד"}).isEnabled(),true);
  await goFallback("tools");await fallback.locator('[data-tool="sheilta"] button').click();
  const chat=fallback.locator(".palma-sheilta-chat"),input=chat.getByRole("textbox",{name:"שאלה לשאילתא"});
- await input.fill("משימות פתוחות");await chat.getByRole("button",{name:"בדיקה בדמו"}).click();const prior=await chat.locator(".palma-chat-answer").first().elementHandle();
- await input.fill("הצג מסמכים");await chat.getByRole("button",{name:"בדיקה בדמו"}).click();assert.equal(await chat.locator(".palma-chat-answer").count(),2);assert.ok(await prior.evaluate(e=>e.isConnected));
+ await input.fill("משימות פתוחות");await chat.getByRole("button",{name:"שליחה לשאילתא"}).click();const prior=await chat.locator(".palma-chat-answer").first().elementHandle();
+ await input.fill("הצג מסמכים");await chat.getByRole("button",{name:"שליחה לשאילתא"}).click();assert.equal(await chat.locator(".palma-chat-answer").count(),2);assert.ok(await prior.evaluate(e=>e.isConnected));
  assert.equal(await input.inputValue(),"");assert.deepEqual(fallbackErrors,[]);await fallback.close();
 }finally{await browser.close();}

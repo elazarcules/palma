@@ -50,6 +50,11 @@ insert into fixture select 'taskgrant',grant_id::text from g union all select 't
 with g as materialized (select * from public.palma_test_invite((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='doc'),'guest@example.invalid','read'))
 insert into fixture select 'readgrant',grant_id::text from g union all select 'readtoken',invitation_token from g;
 
+-- Directory access follows the distinct workspace and matter scopes.
+do $$ begin
+ if (select count(*) from public.palma_team_page((select v::uuid from fixture where k='firm')))<>1 then raise exception 'Owner directory mismatch'; end if;
+ if (select count(*) from public.palma_matter_people_page((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='matter')))<>1 then raise exception 'Participant directory mismatch'; end if;
+end $$;
 -- Alice can see her own matter and three resources. No direct writes.
 do $$ begin
  if (select count(*) from public.resources)<>3 then raise exception 'owner resource read failed'; end if;
@@ -73,6 +78,13 @@ do $$ begin
   raise exception 'wrong recipient accepted';
  exception when insufficient_privilege then null; end;
 end $$;
+do $$ begin
+ if (select count(*) from public.palma_team_page((select v::uuid from fixture where k='firm')))<>2 then raise exception 'Admin directory mismatch'; end if;
+ begin
+  perform public.palma_matter_people_page((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='matter'));
+  raise exception 'Admin obtained restricted participant directory';
+ exception when insufficient_privilege then null; end;
+end $$;
 insert into fixture values('bobpersonal',public.palma_bootstrap_personal()::text);
 do $$ begin
  if exists(select 1 from public.workspaces where id=(select v::uuid from fixture where k='personal')) then raise exception 'cross workspace leak'; end if;
@@ -89,6 +101,14 @@ do $$ begin
  perform public.palma_accept_invite((select v from fixture where k='readtoken'));
  if (select count(*) from public.resources)<>1 then raise exception 'object grant scope'; end if;
  if exists(select 1 from public.matters) or exists(select 1 from public.workspaces) then raise exception 'parent scope leaked'; end if;
+ begin
+  perform public.palma_team_page((select v::uuid from fixture where k='firm'));
+  raise exception 'Guest obtained team directory';
+ exception when insufficient_privilege then null; end;
+ begin
+  perform public.palma_matter_people_page((select v::uuid from fixture where k='firm'),(select v::uuid from fixture where k='matter'));
+  raise exception 'Guest obtained participant directory';
+ exception when insufficient_privilege then null; end;
  begin
   perform public.palma_accept_invite((select v from fixture where k='readtoken'));
   raise exception 'token reused';

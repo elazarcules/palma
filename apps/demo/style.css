@@ -997,3 +997,12 @@ button[data-action-kind]:disabled{opacity:.5}
  .palma-chat-history-list button:disabled{border-inline-start-color:Highlight}
  .palma-chat-hints button,.palma-dm-bubble button.quiet{border:1px solid ButtonText;color:ButtonText}
 }
+
+/* Preview shell geometry. ResizeObserver measures the actual banner for wrapping and zoom. */
+:root[data-environment=preview]{scroll-padding-top:calc(var(--palma-announcement-height) + 76px)}
+:root[data-environment=preview] .shell{min-height:calc(100dvh - var(--palma-announcement-height))}
+:root[data-environment=preview] .shell>.rail{top:var(--palma-announcement-height);height:calc(100dvh - var(--palma-announcement-height));overflow-y:auto}
+:root[data-environment=preview] .compact-header{inset-block-start:var(--palma-announcement-height)}
+:root[data-environment=preview] .matter-context{inset-block-start:calc(88px + var(--palma-announcement-height));max-block-size:calc(100dvh - 104px - var(--palma-announcement-height))}
+.palma-compact-actions{display:flex;justify-content:flex-end;margin-block-end:6px}
+.palma-compact-actions:not(:has(button:not([hidden]))){display:none}

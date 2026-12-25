@@ -83,7 +83,7 @@ try{
  assert.equal(await page.locator("#omni").isVisible(),false);
  assert.equal(await page.locator("#omni-toggle").evaluate(e=>document.activeElement===e),true);
  await commandInput.click();await commandInput.fill("");
- await page.locator(".rail-bottom .sub").click(); // genuinely outside the overlay, without bypassing hit-testing
+ await page.locator("#palma-announcement p").click(); // genuinely outside the overlay, without bypassing hit-testing
  assert.equal(await page.locator("#omni").isVisible(),false);
  await commandInput.click();await page.locator("#attention-alerts").focus();
  assert.equal(await page.locator("#omni").isVisible(),false);
@@ -118,7 +118,7 @@ try{
  await page.getByRole("checkbox",{name:"הסכם — גרסה 3"}).check();
  await page.getByRole("checkbox",{name:"הסכם — גרסה 4"}).check();
  await page.getByRole("button",{name:"השווה את הנבחרים"}).click();
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await page.getByRole("heading",{name:"3 שינויים",exact:true}).waitFor();
  assert.ok((await page.locator(".workspace-layout").boundingBox()).width>1100,"comparison uses available desktop width");
  assert.equal(await page.locator(".workspace-layout").evaluate(e=>getComputedStyle(e).maxInlineSize),"1480px");
@@ -134,7 +134,7 @@ try{
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),completedBefore);
  await taskToggle.press("Escape");assert.equal(await taskToggle.getAttribute("aria-expanded"),"false");
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
  assert.equal(await initialNav.evaluate(e=>e.isConnected),true);
  const recovery=page.locator("#recovery");
@@ -174,17 +174,17 @@ try{
  await page.getByRole("checkbox",{name:/המתנה לאישור מפורש/}).check();
  await desktop.getByRole("button",{name:"משימות",exact:true}).click();
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await recovery.getByText("ממתינה לאישור מפורש",{exact:true}).waitFor();
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),0);
  await recovery.getByRole("button",{name:"ביטול",exact:true}).click();
  assert.equal(await recovery.isVisible(),false);
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),0);
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await recovery.getByRole("button",{name:"בצע עכשיו",exact:true}).click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await recovery.getByText("ממתינה לאישור מפורש",{exact:true}).waitFor();
  await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
  await page.locator("#lock").click();
@@ -213,7 +213,7 @@ try{
  await page.keyboard.press("Escape");assert.equal(await intakeReview.count(),0);
  assert.equal(await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).count(),1);
  await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).click();
- await intakeReview.getByRole("button",{name:"אישור קליטה בדמו",exact:true}).click();
+ await intakeReview.getByRole("button",{name:"אישור קליטה",exact:true}).click();
  await page.getByText("טיוטה שנקלטה מהתיבה (דמה)",{exact:true}).waitFor();
  await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  // SSE-02: one in-flow expanded card; original direct-open action stays separate.
@@ -262,14 +262,14 @@ try{
  assert.equal(await page.locator(".palma-person-card").count(),0);
  await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  await page.getByRole("button",{name:"תיק חדש",exact:true}).click();
- await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
+ await page.getByRole("button",{name:"צור תיק",exact:true}).click();
  const creationReview=page.locator(".palma-action-dialog[open]");
  assert.equal(await creationReview.getAttribute("data-surface-family"),"creation");
  await creationReview.getByRole("button",{name:"ביטול",exact:true}).click();
  assert.equal(await creationReview.count(),0);
  assert.equal(await page.locator("main").getAttribute("data-page"),"create");
- await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
- await creationReview.getByRole("button",{name:"אישור יצירת תיק דמה",exact:true}).click();
+ await page.getByRole("button",{name:"צור תיק",exact:true}).click();
+ await creationReview.getByRole("button",{name:"אישור יצירת תיק",exact:true}).click();
  await page.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
  await page.locator("#omni-toggle").click();
  await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
@@ -364,7 +364,7 @@ try{
  assert.equal(await mobileReview.locator("#focus-review").evaluate(e=>e.scrollTop),0);assert.equal(await mobileReview.locator("#suggestions").isVisible(),false);
  assert.equal(await reviewTitle.evaluate(e=>document.activeElement===e),true);
  const panelBounds=await mobileReview.locator("#focus-review").boundingBox(),titleBounds=await reviewTitle.boundingBox();assert.ok(titleBounds.y>=panelBounds.y&&titleBounds.y+titleBounds.height<=panelBounds.y+panelBounds.height);
- await mobileReview.getByRole("button",{name:"אישור וביצוע בדמו"}).click();await mobileReview.getByText("הושלמה",{exact:true}).waitFor();await mobileReview.close();
+ await mobileReview.getByRole("button",{name:"אישור וביצוע"}).click();await mobileReview.getByText("הושלמה",{exact:true}).waitFor();await mobileReview.close();
  // Regression: actual scrolling on a long route, then fixed bottom navigation.
  const scrollNav=await browser.newPage({viewport:{width:390,height:600},isMobile:true,hasTouch:true,colorScheme:"dark"});
  scrollNav.on("pageerror",e=>errors.push(e.message));
@@ -397,7 +397,7 @@ try{
  await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();assert.equal(await dp.getByRole("checkbox",{name:"סרגל אדפטיבי (ניסוי)"}).count(),0);
  assert.equal(await dp.evaluate(()=>localStorage.getItem("palma-dock-pilot")),null);
  assert.equal(await dp.locator("html").getAttribute("data-dock"),"adaptive");
- await dp.locator('#mobile-nav [data-page="today"]').click();assert.ok((await dp.locator("#demo-status").boundingBox()).height<=24);const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
+ await dp.locator('#mobile-nav [data-page="today"]').click();assert.equal(await dp.locator("#compact-actions").isVisible(),false);assert.ok((await dp.locator("#palma-announcement").boundingBox()).height>=48);const anchorBefore=await dp.locator("#mobile-nav").boundingBox();
  await dp.locator("#dock-grip").click();assert.equal(await dp.locator("#dock-shelf").isVisible(),true);
  const anchorAfter=await dp.locator("#mobile-nav").boundingBox();assert.ok(Math.abs(anchorBefore.y-anchorAfter.y)<1);
  await dp.keyboard.press("Escape");assert.equal(await dp.locator("#dock-shelf").isVisible(),false);
@@ -426,23 +426,23 @@ try{
  assert.equal(await reviewOrigin.evaluate(e=>document.activeElement===e),true);
  await reviewOrigin.click();await modal.getByRole("button",{name:"חזרה ללא ביצוע"}).click();
  assert.equal(await reviewOrigin.isVisible(),true);
- await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע"}).click();
  await dp.getByText("הושלמה",{exact:true}).waitFor();
  assert.equal(await modal.isVisible(),false);
  assert.equal(await dp.locator("#recovery").isVisible(),false);
  assert.equal(await dp.locator("#rewind-quick").isVisible(),true);
- assert.equal(await dp.locator("#rewind-quick").evaluate(e=>e.parentElement.id),"demo-status");
+ assert.equal(await dp.locator("#rewind-quick").evaluate(e=>e.parentElement.id),"compact-actions");
  const qbox=await dp.locator("#rewind-quick").boundingBox(),cdpHold=await dp.context().newCDPSession(dp);const qx=Math.round(qbox.x+qbox.width/2),qy=Math.round(qbox.y+qbox.height/2);await cdpHold.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:qx,y:qy,id:1}]});await dp.locator("#rewind-quick[data-hold=armed]").waitFor();await cdpHold.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await dp.locator("#rewind-dialog").waitFor();assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),1);await dp.locator("#rewind-menu-undo").click();
  assert.equal(await dp.getByText("הושלמה",{exact:true}).count(),0);
  await dp.locator("#dock-grip").click();await dp.locator("#dock-shelf").getByRole("button",{name:"הגדרות",exact:true}).click();
  await dp.getByRole("checkbox",{name:/השהיית השלמת משימה/}).check();
  await dp.getByRole("checkbox",{name:/המתנה לאישור מפורש/}).check();
  await dp.locator('#mobile-nav [data-page="today"]').click();await reviewOrigin.click();
- await modal.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await modal.getByRole("button",{name:"אישור וביצוע"}).click();
  assert.equal(await modal.isVisible(),false);
  await dp.locator("#recovery").getByRole("button",{name:"ביטול",exact:true}).click();
  assert.equal(await reviewOrigin.isVisible(),true);
- await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע"}).click();
  await dp.locator("#recovery").getByRole("button",{name:"בצע עכשיו",exact:true}).click();
  await dp.getByText("הושלמה",{exact:true}).waitFor();
  await dp.close();assert.deepEqual(errors,[]);

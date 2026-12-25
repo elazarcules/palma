@@ -155,6 +155,13 @@ async function dispatch(req,res,p,d){
  if(p==="/api/workspaces")return query(s,"workspaces",{select:"id,name,kind",order:"created_at.asc",limit:"50"});
  if(p==="/api/create-workspace")return rpc(s,"palma_create_workspace",{p_name:text(d.name,160),p_kind:"firm"});
  const w=uuid(d.workspace);
+ if(p==="/api/team-page"||p==="/api/matter-people-page"){
+  const after=d.after==null?null:uuid(d.after);
+  const result=p==="/api/team-page"?await rpc(s,"palma_team_page",{p_workspace:w,p_after:after}):await rpc(s,"palma_matter_people_page",{p_workspace:w,p_matter:uuid(d.matter),p_after:after});
+  if(!Array.isArray(result)||result.length>51)fail(502);
+  const items=result.slice(0,50);
+  return {workspace:w,matter:p==="/api/team-page"?null:d.matter,items,next:result.length>50?items.at(-1).user_id:null};
+ }
  if(p==="/api/time-snapshot")return rpc(s,"palma_time_snapshot",{p_workspace:w});
  if(p==="/api/time-drafts")return rpc(s,"palma_time_drafts",{p_workspace:w});
  if(p==="/api/time-command"){
