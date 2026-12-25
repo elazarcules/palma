@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {assertSemanticPillColors} from "../../packages/design-system/semantic-cascade.browser.mjs";
 import {mkdir,writeFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
@@ -9,7 +10,7 @@ try{
   const p=await browser.newPage({viewport:{width,height:900},colorScheme:scheme,reducedMotion:"reduce"});const errors=[];p.on("pageerror",e=>errors.push(e.message));
   await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();const nav=width<700?"#mobile-nav":"#desktop-nav";
   const go=async name=>{await p.locator(nav+' [data-page="'+name+'"]').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" overflow at "+width);};
-  await go("today");assert.equal(await p.locator("#main").getAttribute("data-attention-mode"),"browse");
+  await go("today");await assertSemanticPillColors(p);assert.equal(await p.locator("#main").getAttribute("data-attention-mode"),"browse");
   const board=p.locator(".palma-fluid-today"),focus=board.locator(".palma-fluid-focus"),dial=board.locator(".palma-time-dial");
   assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);
   assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());

@@ -181,5 +181,5 @@ button[aria-busy=true]{cursor:progress}
 .palma-semantic[data-role=human]{--palma-semantic-ink:var(--palma-role-human)}
 .palma-semantic[data-role=assistant]{--palma-semantic-ink:var(--palma-role-assistant)}
 .palma-semantic[data-role=document]{--palma-semantic-ink:var(--palma-role-document)}
-.palma-semantic.pill{display:inline-flex;align-items:center;gap:var(--palma-space-1);background:var(--paper);border:1px solid currentColor;font-size:12px;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}.palma-semantic.pill .palma-semantic-symbol{inline-size:16px;block-size:16px}.palma-semantic-label>span{min-inline-size:0}
+.palma-semantic.pill{color:var(--palma-semantic-ink);display:inline-flex;align-items:center;gap:var(--palma-space-1);background:var(--paper);border:1px solid currentColor;font-size:12px;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}.palma-semantic.pill .palma-semantic-symbol{inline-size:16px;block-size:16px}.palma-semantic-label>span{min-inline-size:0}
 @media(forced-colors:active){.palma-semantic.pill{background:Canvas;color:CanvasText;border-color:CanvasText}}

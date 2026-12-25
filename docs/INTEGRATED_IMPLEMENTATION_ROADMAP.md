@@ -44,3 +44,9 @@ Stages indicate dependencies, not a ban on safe parallel groundwork. Each stage 
 
 ## Owner decisions and remaining review gates
 Product owner approved the engineering directions above on 2026-12-23. Specific numerical SLOs, notification policies, authentication provider and risk matrix, secure offline implementation scope, approved legal translation reviewers, accounting/signature provider and legal classification, and phase-6 sequencing remain implementation or specialist gates. Candidate numbers are test hypotheses until verified. Repository administration and licensing are tracked separately; this documentation does not change settings or grant any license. Existing permissions and production restrictions remain in force. No private review content is included here.
+
+
+## Connected-first implementation gate (2026-12-25)
+- Prioritize scoped read performance, authorized team management, shared connected/demo screens, reliable shell behavior and cross-matter verified deadlines. No new decorative motion or standalone demo-only product expansion before connected integration acceptance; maintain existing accessibility and functional feedback.
+- A demo-only result is not a connected release gate. Shared component changes must have actual browser cascade checks, and connected workflow acceptance must distinguish mocked HTTP fixtures from live database evidence.
+- Keep private review material out of public repository artifacts. Brand asset replacement and deployment require the established repository visibility and hosting decision to be enforced.
