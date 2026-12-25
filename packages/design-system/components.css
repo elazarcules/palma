@@ -183,3 +183,11 @@ button[aria-busy=true]{cursor:progress}
 .palma-semantic[data-role=document]{--palma-semantic-ink:var(--palma-role-document)}
 .palma-semantic.pill{display:inline-flex;align-items:center;gap:var(--palma-space-1);background:var(--paper);border:1px solid currentColor;font-size:12px;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}.palma-semantic.pill .palma-semantic-symbol{inline-size:16px;block-size:16px}.palma-semantic-label>span{min-inline-size:0}
 @media(forced-colors:active){.palma-semantic.pill{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+/* The non-dismissible environment announcement is shared by preview shells. */
+.palma-announcement{position:sticky;inset-block-start:0;z-index:30;min-block-size:var(--palma-announcement-height);display:flex;align-items:center;justify-content:center;gap:8px 16px;padding:3px 16px;background:var(--palma-preview-bg);color:var(--palma-preview-ink);border-block-end:1px solid var(--palma-preview-line);font-size:12px;line-height:1.4}
+.palma-announcement p{font:inherit;margin:0;min-inline-size:0}
+.palma-announcement a{color:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;display:inline-flex;align-items:center;min-block-size:24px}
+.palma-announcement a:focus-visible{outline-color:currentColor;outline-offset:2px}
+@media(max-width:700px){.palma-announcement{justify-content:space-between;padding:0 12px;gap:8px}.palma-announcement a{min-block-size:48px;flex-shrink:0}}
+@media(forced-colors:active){.palma-announcement{background:Canvas;color:CanvasText;border-color:CanvasText}.palma-announcement a{color:LinkText}}

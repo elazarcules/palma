@@ -17,7 +17,7 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  assert.equal(await question.inputValue(),"משימות פתוחות");assert.ok(await originalQuestion.evaluate(e=>e.isConnected));
  await r.getByRole("button",{name:"חיפוש פעולות",exact:true}).click();await page.locator("#query").fill("הצג מסמכים");await page.locator("#omni-sheilta").click();assert.equal(await question.inputValue(),"משימות פתוחות");assert.equal(await page.locator("#query").inputValue(),"הצג מסמכים");assert.ok(await page.locator("#omni").isVisible());await page.keyboard.press("Escape");
  assert.equal(await r.locator(".palma-chat-question").count(),0);
- await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
+ await r.getByRole("button",{name:"שליחה לשאילתא",exact:true}).click();
  assert.equal(await r.locator(".palma-chat-question").count(),1);
  await r.locator(".palma-chat-history summary").click();
  assert.ok(await r.locator(".palma-chat-history-list").getByText("משימות פתוחות",{exact:true}).isVisible());
@@ -27,7 +27,7 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
 
  // Chat → explicit structured draft; no auto-open, no duplicate question or transfer.
  await question.fill("הכן טיוטת חשבונית");
- await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
+ await r.getByRole("button",{name:"שליחה לשאילתא",exact:true}).click();
  const action=r.locator(".palma-action-dialog"),proposal=r.locator(".palma-chat-proposal").first();
  assert.equal(await action.evaluate(e=>e.open),false);assert.equal(await r.locator(".palma-chat-question").count(),2);
  await proposal.getByRole("button",{name:"פתיחת טופס דמה"}).click();
@@ -38,7 +38,7 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
  await proposal.getByRole("button",{name:"פתיחת טופס דמה"}).click();assert.equal(await amount.inputValue(),"81.23");
  await action.getByRole("button",{name:"סקירת טיוטה"}).click();assert.equal(await action.locator(".pf-draft-amount").textContent(),"81.23 ₪");
  await page.keyboard.press("Escape");assert.equal(await action.evaluate(e=>e.open),false);
- await question.fill("הכן טיוטת חשבונית");await r.getByRole("button",{name:"בדיקה בדמו",exact:true}).click();
+ await question.fill("הכן טיוטת חשבונית");await r.getByRole("button",{name:"שליחה לשאילתא",exact:true}).click();
  await r.locator(".palma-chat-proposal").last().getByRole("button",{name:"פתיחת טופס דמה"}).click();assert.equal(await amount.inputValue(),"");
  await action.getByRole("button",{name:"סגירת המחשה"}).click();
  assert.equal(await r.locator(".sheilta-body > textarea").count(),0);

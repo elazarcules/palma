@@ -118,7 +118,7 @@ try{
  await page.getByRole("checkbox",{name:"הסכם — גרסה 3"}).check();
  await page.getByRole("checkbox",{name:"הסכם — גרסה 4"}).check();
  await page.getByRole("button",{name:"השווה את הנבחרים"}).click();
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await page.getByRole("heading",{name:"3 שינויים",exact:true}).waitFor();
  assert.ok((await page.locator(".workspace-layout").boundingBox()).width>1100,"comparison uses available desktop width");
  assert.equal(await page.locator(".workspace-layout").evaluate(e=>getComputedStyle(e).maxInlineSize),"1480px");
@@ -134,7 +134,7 @@ try{
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),completedBefore);
  await taskToggle.press("Escape");assert.equal(await taskToggle.getAttribute("aria-expanded"),"false");
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
  assert.equal(await initialNav.evaluate(e=>e.isConnected),true);
  const recovery=page.locator("#recovery");
@@ -174,17 +174,17 @@ try{
  await page.getByRole("checkbox",{name:/המתנה לאישור מפורש/}).check();
  await desktop.getByRole("button",{name:"משימות",exact:true}).click();
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await recovery.getByText("ממתינה לאישור מפורש",{exact:true}).waitFor();
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),0);
  await recovery.getByRole("button",{name:"ביטול",exact:true}).click();
  assert.equal(await recovery.isVisible(),false);
  assert.equal(await page.getByText("הושלמה",{exact:true}).count(),0);
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await recovery.getByRole("button",{name:"בצע עכשיו",exact:true}).click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
- await page.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await recovery.getByText("ממתינה לאישור מפורש",{exact:true}).waitFor();
  await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
  await page.locator("#lock").click();
@@ -213,7 +213,7 @@ try{
  await page.keyboard.press("Escape");assert.equal(await intakeReview.count(),0);
  assert.equal(await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).count(),1);
  await page.getByRole("button",{name:"קליטה ושיוך",exact:true}).click();
- await intakeReview.getByRole("button",{name:"אישור קליטה בדמו",exact:true}).click();
+ await intakeReview.getByRole("button",{name:"אישור קליטה",exact:true}).click();
  await page.getByText("טיוטה שנקלטה מהתיבה (דמה)",{exact:true}).waitFor();
  await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  // SSE-02: one in-flow expanded card; original direct-open action stays separate.
@@ -262,14 +262,14 @@ try{
  assert.equal(await page.locator(".palma-person-card").count(),0);
  await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  await page.getByRole("button",{name:"תיק חדש",exact:true}).click();
- await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
+ await page.getByRole("button",{name:"צור תיק",exact:true}).click();
  const creationReview=page.locator(".palma-action-dialog[open]");
  assert.equal(await creationReview.getAttribute("data-surface-family"),"creation");
  await creationReview.getByRole("button",{name:"ביטול",exact:true}).click();
  assert.equal(await creationReview.count(),0);
  assert.equal(await page.locator("main").getAttribute("data-page"),"create");
- await page.getByRole("button",{name:"צור תיק דמה",exact:true}).click();
- await creationReview.getByRole("button",{name:"אישור יצירת תיק דמה",exact:true}).click();
+ await page.getByRole("button",{name:"צור תיק",exact:true}).click();
+ await creationReview.getByRole("button",{name:"אישור יצירת תיק",exact:true}).click();
  await page.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
  await page.locator("#omni-toggle").click();
  await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
@@ -364,7 +364,7 @@ try{
  assert.equal(await mobileReview.locator("#focus-review").evaluate(e=>e.scrollTop),0);assert.equal(await mobileReview.locator("#suggestions").isVisible(),false);
  assert.equal(await reviewTitle.evaluate(e=>document.activeElement===e),true);
  const panelBounds=await mobileReview.locator("#focus-review").boundingBox(),titleBounds=await reviewTitle.boundingBox();assert.ok(titleBounds.y>=panelBounds.y&&titleBounds.y+titleBounds.height<=panelBounds.y+panelBounds.height);
- await mobileReview.getByRole("button",{name:"אישור וביצוע בדמו"}).click();await mobileReview.getByText("הושלמה",{exact:true}).waitFor();await mobileReview.close();
+ await mobileReview.getByRole("button",{name:"אישור וביצוע"}).click();await mobileReview.getByText("הושלמה",{exact:true}).waitFor();await mobileReview.close();
  // Regression: actual scrolling on a long route, then fixed bottom navigation.
  const scrollNav=await browser.newPage({viewport:{width:390,height:600},isMobile:true,hasTouch:true,colorScheme:"dark"});
  scrollNav.on("pageerror",e=>errors.push(e.message));
@@ -426,7 +426,7 @@ try{
  assert.equal(await reviewOrigin.evaluate(e=>document.activeElement===e),true);
  await reviewOrigin.click();await modal.getByRole("button",{name:"חזרה ללא ביצוע"}).click();
  assert.equal(await reviewOrigin.isVisible(),true);
- await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע"}).click();
  await dp.getByText("הושלמה",{exact:true}).waitFor();
  assert.equal(await modal.isVisible(),false);
  assert.equal(await dp.locator("#recovery").isVisible(),false);
@@ -438,11 +438,11 @@ try{
  await dp.getByRole("checkbox",{name:/השהיית השלמת משימה/}).check();
  await dp.getByRole("checkbox",{name:/המתנה לאישור מפורש/}).check();
  await dp.locator('#mobile-nav [data-page="today"]').click();await reviewOrigin.click();
- await modal.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await modal.getByRole("button",{name:"אישור וביצוע"}).click();
  assert.equal(await modal.isVisible(),false);
  await dp.locator("#recovery").getByRole("button",{name:"ביטול",exact:true}).click();
  assert.equal(await reviewOrigin.isVisible(),true);
- await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע בדמו"}).click();
+ await reviewOrigin.click();await modal.getByRole("button",{name:"אישור וביצוע"}).click();
  await dp.locator("#recovery").getByRole("button",{name:"בצע עכשיו",exact:true}).click();
  await dp.getByText("הושלמה",{exact:true}).waitFor();
  await dp.close();assert.deepEqual(errors,[]);

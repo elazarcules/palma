@@ -1,3 +1,5 @@
+import {measureAnnouncement} from "./packages/design-system/announcement.mjs";
+import {routeContract} from "./packages/design-system/coverage.mjs";
 import {applySurface,pageHeading,pageSection,emptyWorkList} from "./packages/design-system/surface-system.mjs";
 import {applyBehaviorProfile,applyAttentionProfile} from "./packages/design-system/surface-behavior.mjs";
 import {mountFinanceComposer} from "./packages/design-system/finance-composer.mjs";
@@ -252,11 +254,11 @@ function choose(id){
     if(result.status!=="accepted")throw Error("not accepted");
     if(id==="task.complete"&&result.value!==true){closeFocusReview({invalidate:true});say("המשימה כבר הושלמה");return;}
     if(id==="task.complete")rewind.record(workspaceKey,taskId);
-    openPage(id==="document.compare"?"comparison":"tasks",null,id==="document.compare"?result.value:null,id==="document.compare"?{origin:confirm,returnKey:result.value}:{});say("פעולת דמה בוצעה");sense.emit("success",{userInitiated,confirmed:true});
-    if(id==="task.complete")say("המשימה הושלמה בדמו. אפשר לבטל באמצעות החץ בכותרת או בהיסטוריה.");
+    openPage(id==="document.compare"?"comparison":"tasks",null,id==="document.compare"?result.value:null,id==="document.compare"?{origin:confirm,returnKey:result.value}:{});say("הפעולה בוצעה בסביבת ההתנסות");sense.emit("success",{userInitiated,confirmed:true});
+    if(id==="task.complete")say("המשימה הושלמה. אפשר לבטל באמצעות החץ בכותרת או בהיסטוריה.");
    }catch{if(ctx.accepts(ticket)){if(out.isConnected&&!out.closest("[hidden]")){const error=outcomeText("הפעולה לא הושלמה.","error");error.setAttribute("role","alert");out.append(error);}say("הפעולה לא הושלמה. ניתן לנסות שוב.");}}
    finally{busy=false;confirm.disabled=false;confirm.removeAttribute("aria-busy");$("focus-review-cancel").disabled=false;updateRewind();}
-  };const confirm=btn("אישור וביצוע בדמו",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&!document.hidden&&key===workspaceKey&&ctx.accepts(ticket),run:()=>perform(false)})){sense.emit("commit",{userInitiated:true});closeFocusReview({invalidate:false});showPending();}return;}perform();},"primary");
+  };const confirm=btn("אישור וביצוע",()=>{if(grace.active()||busy||!ctx.accepts(ticket))return;if(id==="task.complete"&&ACTIONS[id].grace&&prefs.grace){if(grace.start({ms:prefs.manual?null:prefs.seconds*1000,guard:()=>safe()&&!document.hidden&&key===workspaceKey&&ctx.accepts(ticket),run:()=>perform(false)})){sense.emit("commit",{userInitiated:true});closeFocusReview({invalidate:false});showPending();}return;}perform();},"primary");
   out.append(confirm);if(dockMounted){openFocusReview(title,origin);return;}const panel=$("omni");panel.scrollTop=0;const bounds=panel.getBoundingClientRect();if(bounds.top<0||bounds.top>=innerHeight)panel.scrollIntoView({block:"start",behavior:"instant"});title.focus({preventScroll:true});panel.scrollTop=0;$("dock-focus").scrollTop=0;motionEnter(out,"menu");return;
  }
  if(r.type==="step-up-route"){out.append(el("h3","שיתוף מאומת"),el("p","שיתוף חיצוני מצריך אימות מוגבר בצד השרת. לא מתבצע בדמו."));return;}
@@ -381,11 +383,11 @@ function renderMatterWorkspace(root,data,m){
  },"quiet");
  context.addEventListener("keydown",e=>{if(e.key==="Escape"&&!context.hidden&&valid()){e.stopPropagation();toggle.click();toggle.focus({preventScroll:true});}});
  toggle.id="matter-context-toggle";toggle.setAttribute("aria-controls",context.id);toggle.setAttribute("aria-expanded","false");
- const sheiltaAction=btn("שאילתא · דמה",()=>{if(valid())openPage("sheilta",m.id,null,{origin:sheiltaAction,returnKey:"matter-sheilta",target:".palma-chat-composer",kind:"bloom",focusComposer:true});},"quiet");sheiltaAction.dataset.continuityKey="matter-sheilta";toolbar.append(btn("כל התיקים",()=>openPage("matters"),"quiet"),toggle,sheiltaAction);
+ const sheiltaAction=btn("שאילתא",()=>{if(valid())openPage("sheilta",m.id,null,{origin:sheiltaAction,returnKey:"matter-sheilta",target:".palma-chat-composer",kind:"bloom",focusComposer:true});},"quiet");sheiltaAction.dataset.continuityKey="matter-sheilta";toolbar.append(btn("כל התיקים",()=>openPage("matters"),"quiet"),toggle,sheiltaAction);
  heading(root,m.title,m.number+" · "+m.type+" · "+m.person);root.append(toolbar);
  const timeAction=btn("מדידת עבודה בתיק",()=>{if(!valid())return;worktimePreferred=m.id;openPage("worktime",null,null,{origin:timeAction,returnKey:"matter-time"});},"quiet");timeAction.dataset.continuityKey="matter-time";work.append(timeAction);
  docsList(work,docs);taskList(work,tasks);captureMatterActions(section(work,"צילום וייצוא"),m,data);
- const fp=section(work,"כספים · תצוגת דוגמה");row(fp,"מצב כלכלי","מקום שמור לשכר טרחה, עבודה, הוצאות וגבייה. אין נתונים משויכים לתיק.",btn("פתיחת תצוגת כספים",()=>{if(valid())openPage("finance");},"quiet"));
+ const fp=section(work,"כספים");row(fp,"מצב כלכלי","מקום שמור לשכר טרחה, עבודה, הוצאות וגבייה. אין נתונים משויכים לתיק.",btn("פתיחת תצוגת כספים",()=>{if(valid())openPage("finance");},"quiet"));
  layout.append(work,context);root.append(layout);updateDocumentSelection();
 }
 function renderContent(){
@@ -395,7 +397,7 @@ function renderContent(){
  disposeFinance?.();disposeFinance=null;
  disposeActionReview?.();disposeActionReview=null;
  disposeWorktime?.();disposeWorktime=null;disposeSheilta?.();disposeSheilta=null;
- const root=$("content");applySurface($("main"),page,{protected:!safe()});root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);const preferences=btn("הגדרות חוויה",()=>openPage("settings"),"quiet");preferences.id="protected-settings";p.append(preferences);root.append(p);return;}
+ const root=$("content");applySurface($("main"),page,{protected:!safe()});const contract=routeContract(page);$("main").dataset.routeKind=safe()?(contract?.kind??"reading"):"protected";$("main").dataset.routeFamily=safe()?(contract?.family??"reading"):"reading";root.replaceChildren();if(page==="settings"){settings(root);return;}if(!safe()){const locked=ctx.snapshot().locked,p=el("section",undefined,"panel protected-panel");p.append(icon(locked?"lock":"privacy"),el("h1",locked?"סביבת העבודה נעולה":"מצב פרטיות"),el("p",locked?"נדרש לפתוח את סביבת העבודה. בדמו אין אימות אמיתי.":"המידע מוסתר מהתצוגה. אפשר לחזור לעבודה בכל עת.","muted"));if(!locked){const scaffold=el("div",undefined,"privacy-scaffold");scaffold.setAttribute("aria-hidden","true");for(let i=0;i<3;i++){const row=el("div",undefined,"privacy-redacted-row");row.append(createMosaic(document),createMosaic(document));scaffold.append(row);}p.append(scaffold);}const resume=btn(locked?"פתיחה בהדגמה":"חזרה לעבודה",()=>setProtection(locked?"lock":"privacy"),"primary");resume.id="resume";p.append(resume);const preferences=btn("הגדרות חוויה",()=>openPage("settings"),"quiet");preferences.id="protected-settings";p.append(preferences);root.append(p);return;}
  const data=model.read(key);
  if(page==="sheilta"){const scope=key,m=matterId;if(m!==null&&!data.matters.some(x=>x.id===m)){openPage("matters");return;}const allowed=()=>safe()&&key===scope&&page==="sheilta"&&matterId===m;disposeSheilta=mountSheilta(root,{store:sheilta,scope,matter:m,data,allowed,exit:m?()=>openPage("matter",m):null,chat:host=>{const draft=sheiltaHandoff?.scope===scope&&sheiltaHandoff.matter===m?sheiltaHandoff.text:"";sheiltaHandoff=null;return mountChat(host,{mountComposer:mountFinanceComposer,store:communication,scope,matter:m,data,allowed,semanticLabel,draft,openCommands:openGlobalCommands,onArrival:node=>{if(allowed())motionEnter(node,"context");},openThread:next=>{if(allowed())openPage("sheilta",next);}});}});return;}
  if(page==="finance"){const scope=key;heading(root,"כספים");const view=mountFinancePreview(root,{allowed:()=>safe()&&key===scope&&page==="finance"});disposeFinance=()=>view.dispose();return;}
@@ -494,7 +496,7 @@ function renderContent(){
   const review=mountActionReview(root,{family:"intake",allowed,idPrefix:"intake-review"});disposeActionReview=()=>review.destroy();
   for(const i of data.inbox){
    const matter=data.matters.find(m=>m.id===i.matter);
-   const trigger=btn("קליטה ושיוך",()=>{if(!allowed()||!matter)return;review.open(trigger,{heading:"סקירת קליטת מסמך",notice:"מסמך דמה קיים בלבד. אין העלאה, שליחה או OCR.",fields:[["מסמך",i.title],["מקור",i.source],["תיק יעד",matter.title+" · "+matter.number]],confirmLabel:"אישור קליטה בדמו",commit:()=>{
+   const trigger=btn("קליטה ושיוך",()=>{if(!allowed()||!matter)return;review.open(trigger,{heading:"סקירת קליטת מסמך",notice:"מסמך דמה קיים בלבד. אין העלאה, שליחה או OCR.",fields:[["מסמך",i.title],["מקור",i.source],["תיק יעד",matter.title+" · "+matter.number]],confirmLabel:"אישור קליטה",commit:()=>{
     if(!allowed())return null;const fresh=model.read(scope),item=fresh.inbox.find(x=>x.id===i.id);
     if(!item||item.read||item.matter!==matter.id||!fresh.matters.some(m=>m.id===matter.id)||!model.capture(scope,item.id))return null;
     return ()=>{openPage("matter",matter.id);say("מסמך דמה נקלט");};
@@ -508,7 +510,7 @@ function renderContent(){
   heading(root,"פתיחת תיק","כדי לשמור על דמו בטוח, התיק החדש נוצר מנתונים סינתטיים בלבד.");
   const scope=key,allowed=()=>safe()&&key===scope&&page==="create"&&root.isConnected;
   const p=section(root,"תיק חדש"),review=mountActionReview(root,{family:"creation",allowed,idPrefix:"creation-review"});disposeActionReview=()=>review.destroy();
-  const trigger=btn("צור תיק דמה",()=>{if(!allowed())return;review.open(trigger,{heading:"סקירת פתיחת תיק",notice:"ההדגמה יוצרת תיק כללי בלבד. לא נרשמים פרטים אישיים או נתונים משפטיים אמיתיים.",fields:[["סוג תיק","כללי"],["לקוח","טרם שויך"],["מרחב",WORKSPACE_NAMES[scope]]],confirmLabel:"אישור יצירת תיק דמה",commit:()=>{
+  const trigger=btn("צור תיק",()=>{if(!allowed())return;review.open(trigger,{heading:"סקירת פתיחת תיק",notice:"ההדגמה יוצרת תיק כללי בלבד. לא נרשמים פרטים אישיים או נתונים משפטיים אמיתיים.",fields:[["סוג תיק","כללי"],["לקוח","טרם שויך"],["מרחב",WORKSPACE_NAMES[scope]]],confirmLabel:"אישור יצירת תיק",commit:()=>{
    if(!allowed())return null;const m=model.createMatter(scope);return ()=>openPage("matter",m.id);
   }});},"primary");
   p.append(el("p","ייווצר תיק כללי במרחב הנוכחי בלבד."),trigger);return;
@@ -823,7 +825,7 @@ function drawAttention(detailId=null){
   title.textContent=r.title;const scope=key;mountConversation(root,{semanticLabel,scope,seed:r,store:communication,data:model.read(scope),allowed:()=>safe()&&!document.hidden&&key===scope&&attentionScope===scope&&attentionChannel==="messages"&&$("attention-dialog").open,back:()=>{drawAttention();title.focus();},onArrival:node=>{if(safe()&&attentionScope===scope)motionEnter(node,"context");},openDocument:d=>{closeAttention(false);openPage("matter",d.matter);}});
   attention.read(key,channel,r.id);updateAttention();title.focus();return;
  }
- root.append(el("p",channel==="messages"?"שיחות במרחב הנוכחי · דמה":"התראות מקצועיות במרחב הנוכחי","muted"));
+ root.append(el("p",channel==="messages"?"שיחות במרחב הנוכחי":"התראות מקצועיות במרחב הנוכחי","muted"));
  if(!rows.length)root.append(el("p","אין פריטים להצגה."));
  for(const r of rows){
   const item=el("article",undefined,"palma-attention-item"),body=el("div",undefined,"palma-attention-body"),head=el("h3",r.title);
@@ -853,7 +855,7 @@ function updateRewind(){
  const b=$("rewind-quick"),permitted=safe()&&!document.hidden&&!busy&&!grace.active();
  const state=permitted?rewind.state(key):{undo:0,redo:0},direction=state.undo?"undo":state.redo?"redo":null;
  const focused=document.activeElement===b;
- if(dockMedia.matches&&compactRewind.matches){if(b.parentNode!==$("demo-status"))$("demo-status").append(b);}
+ if(dockMedia.matches&&compactRewind.matches){if(b.parentNode!==$("compact-actions"))$("compact-actions").append(b);}
  else if(b.parentNode!==$("attention-alerts").parentNode||b!==$("attention-alerts").parentNode.lastElementChild)$("attention-alerts").parentNode.append(b);
  b.hidden=!direction;b.disabled=!direction;
  const label=direction==="redo"?"ביצוע מחדש של פעולה אחרונה":"ביטול פעולה אחרונה";
@@ -914,3 +916,5 @@ if(!document.hidden)showBrand();
 function renderRhythmHeading(){const h=$("rhythm-heading");if(!h)return;let svg=h.querySelector("svg"),label=h.querySelector(".palma-heading-label");if(!svg||!label){svg=icon("today");label=el("span",undefined,"palma-heading-label");h.replaceChildren(svg,label);}svg.classList.add("rhythm-display");drawCelestial(svg,currentRhythm,{size:28,variant:"display"});label.textContent=currentRhythm.title;}
 function refreshRhythm(){if(document.hidden)return;const next=rhythm();if(next.period===currentRhythm.period&&next.phase===currentRhythm.phase)return;currentRhythm=next;for(const id of ["desktop-nav","mobile-nav"])renderNav(id,id==="mobile-nav"?mobile:undefined);renderRhythmHeading();}
 setInterval(refreshRhythm,30000);document.addEventListener("visibilitychange",refreshRhythm);
+
+measureAnnouncement(document);

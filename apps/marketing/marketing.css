@@ -1,0 +1,30 @@
+@import url("./tokens.css");
+@import url("./components.css");
+:root{--web-gutter:clamp(18px,4vw,56px)}
+body{font-family:system-ui,Arial,sans-serif;line-height:1.6}
+a{color:inherit;text-underline-offset:4px}
+.skip{position:absolute;inset-inline-start:12px;inset-block-start:0;transform:translateY(-150%);z-index:100;background:var(--paper);padding:12px}.skip:focus{transform:none}
+.web-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;max-inline-size:var(--palma-editorial-width);margin:auto;padding:12px var(--web-gutter);border-block-end:1px solid var(--hairline)}
+.web-header a{min-block-size:48px;display:inline-flex;align-items:center;text-decoration:none;font-size:14px}.web-header a:hover,.web-header a[aria-current=page]{text-decoration:underline}
+.web-brand{gap:8px;font-weight:700;font-size:21px!important}.web-header nav{display:flex;gap:4px 22px;flex-wrap:wrap;margin-inline-end:auto}.header-demo{color:var(--accent);font-weight:650}
+main{max-inline-size:var(--palma-editorial-width);margin:auto;padding:0 var(--web-gutter)}
+.hero{display:grid;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr);align-items:center;gap:clamp(24px,4vw,64px);padding-block:var(--palma-editorial-gap)}
+.hero-copy{min-inline-size:0}.eyebrow{font-size:13px;color:var(--muted);margin:0 0 20px}
+h1{font-size:clamp(38px,6vw,76px);line-height:1.06;letter-spacing:-.025em;margin:0 0 22px;text-wrap:balance;font-weight:650}
+h2{font-size:clamp(22px,3vw,36px);line-height:1.25;margin:0 0 12px;font-weight:600;text-wrap:balance}
+.lead{font-size:clamp(17px,2vw,22px);color:var(--muted);max-inline-size:38ch;margin:0 0 24px}
+.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+.cta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 22px;background:var(--accent);color:var(--on-accent);border-radius:var(--palma-radius);font-weight:650;text-decoration:none}
+.cta:hover{background:var(--accent-hover)}.hero-stories{min-inline-size:0}
+.story-track{display:flex;position:relative;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;gap:12px;scrollbar-width:thin;padding-block-end:6px}
+.story{scroll-snap-align:start;flex:0 0 77%;min-inline-size:0;min-block-size:clamp(290px,36vw,430px);display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,3vw,30px);background:var(--paper);border:1px solid var(--hairline);border-radius:var(--palma-card-radius)}
+.story[data-story=firm]{background:#DDE9DF;color:#234A3D}.story[data-story=time]{background:#D9E5EA;color:#294650}.story[data-story=open]{background:#E7DFC9;color:#504932}
+.story svg{inline-size:100%;max-block-size:235px;margin:auto}.story h2{font-size:clamp(21px,2.6vw,31px)}.story p{margin:0;line-height:1.45}.story-controls{display:flex;gap:8px;margin-block-start:12px;justify-content:center}.story-controls[hidden]{display:none}.story-controls button{min-inline-size:48px}
+.article-intro{padding-block:var(--palma-editorial-gap);max-inline-size:var(--palma-editorial-reading)}.article-intro h1{margin-block-start:18px}
+.editorial{max-inline-size:var(--palma-editorial-reading);margin-inline:auto}
+.editorial-section{border-block-start:1px solid var(--hairline);padding-block:clamp(24px,4vw,48px)}.editorial-section p,.related p{font-size:17px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.related{padding-block:var(--palma-editorial-gap)}.related ul{list-style:none;margin:0;padding:0}.related li{padding:20px 0;border-block-start:1px solid var(--hairline)}.related a{font-size:20px;font-weight:600}
+.closing{padding-block:var(--palma-editorial-gap);border-block-start:1px solid var(--hairline)}
+footer{max-inline-size:var(--palma-editorial-width);margin:auto;padding:24px var(--web-gutter);display:flex;flex-wrap:wrap;gap:16px;border-block-start:1px solid var(--hairline);font-size:14px;color:var(--muted)}footer p{margin:0;margin-inline-end:auto}
+@media(max-width:760px){.web-header{gap:4px 16px}.web-header nav{order:3;flex:1 0 100%;gap:4px 16px}.header-demo{margin-inline-start:auto}.hero{grid-template-columns:minmax(0,1fr)}.story{flex-basis:84%;min-block-size:300px}.hero h1{max-inline-size:12ch}}
+@media(forced-colors:active){.story{background:Canvas!important;color:CanvasText!important;border-color:CanvasText}.cta{border:1px solid ButtonText}}

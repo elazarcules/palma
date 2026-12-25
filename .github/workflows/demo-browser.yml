@@ -7,6 +7,8 @@ on:
       - 'packages/omnisurface/**'
       - 'packages/design-system/**'
       - 'scripts/build-demo.mjs'
+      - 'scripts/build-marketing.mjs'
+      - 'apps/marketing/**'
       - '.github/workflows/demo-browser.yml'
   push:
     branches: [main, testing]
@@ -22,6 +24,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test apps/connected/evidence-reader.test.mjs packages/design-system/attention-policy.test.mjs apps/demo/motion-lab-02-model.test.mjs packages/design-system/surface-behavior.test.mjs packages/design-system/focus-governance.test.mjs packages/design-system/finance-draft.test.mjs packages/design-system/identity-preview.test.mjs
+      - run: node --test apps/marketing/marketing.test.mjs
       - run: node scripts/build-demo.mjs
       - name: Install pinned test-only browser runner
         run: |
@@ -50,6 +53,7 @@ jobs:
           node --test packages/design-system/geometry-color.test.mjs apps/demo/experience-44.test.mjs
           node apps/demo/experience-44.browser.test.mjs
           node apps/demo/geometry-system.browser.test.mjs
+          node apps/marketing/marketing.browser.test.mjs
           node apps/demo/focus-lab.browser.test.mjs
           node apps/demo/shell-stability.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
