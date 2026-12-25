@@ -16,7 +16,7 @@ const files=new Map([
  ["/calendar.mjs",["calendar.mjs","text/javascript; charset=utf-8"]],
  ["/capture.css",["capture.css","text/css; charset=utf-8"]],
  ["/style.css",["../demo/style.css","text/css; charset=utf-8"]],
- ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","cascade.mjs","attention-policy.mjs","time-live.mjs","worktime.mjs","semantic.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
+ ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","brand.css","materials.css","privacy.css","focus.css","wordmark-he.svg","wordmark-en.svg","palma-logo-primary-he-color.svg","palma-logo-primary-en-color.svg","flow.css","flow.mjs","cascade.mjs","attention-policy.mjs","time-live.mjs","worktime.mjs","semantic.mjs"].map(p=>["/packages/design-system/"+p,["../../packages/design-system/"+p,p.endsWith(".css")?"text/css; charset=utf-8":p.endsWith(".mjs")?"text/javascript; charset=utf-8":"image/svg+xml"]]),
  ["/packages/omnisurface/engine.mjs",["../../packages/omnisurface/engine.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/registry.mjs",["../../packages/omnisurface/registry.mjs","text/javascript; charset=utf-8"]],
  ["/packages/omnisurface/context.mjs",["../../packages/omnisurface/context.mjs","text/javascript; charset=utf-8"]]

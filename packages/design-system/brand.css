@@ -1,5 +1,5 @@
 /* Original fixed-vector bilingual letterforms. No webfont request or glyph substitution. */
-.palma-wordmark{display:block;flex:none;width:72px;height:24px;background:var(--brand-ink);mask:url("./wordmark-he.svg") center/contain no-repeat;-webkit-mask:url("./wordmark-he.svg") center/contain no-repeat}
+.palma-wordmark{display:block;flex:none;width:72px;height:24px;background:var(--accent);mask:url("./wordmark-he.svg") center/contain no-repeat;-webkit-mask:url("./wordmark-he.svg") center/contain no-repeat}
 .palma-wordmark:lang(en){mask-image:url("./wordmark-en.svg");-webkit-mask-image:url("./wordmark-en.svg")}
 .palma-brand-preview{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;overflow:hidden;isolation:isolate;color:var(--brand-ink)}
 .brand-preview-mark{width:24px;height:24px;flex:none;background:var(--accent);mask:url("./mark-24.svg") center/contain no-repeat;-webkit-mask:url("./mark-24.svg") center/contain no-repeat}
@@ -21,3 +21,8 @@ html[data-boot=loading] .shell,html[data-boot=failed] .shell,html[data-boot=load
 @media(prefers-reduced-motion:reduce){.palma-growth-finish{display:none!important}}
 :root[data-motion=reduce] .palma-growth-finish{display:none!important}
 @media(forced-colors:active){.palma-growth{color:CanvasText}.palma-growth-screen,.palma-growth-finish{background:Canvas}.palma-growth-stack p{color:CanvasText}}
+
+/* Primary lockup: integrated palm, no second symbol. */
+.palma-primary-logo{display:inline-block;inline-size:clamp(80px,42vw,180px);aspect-ratio:303.17/131.67;background:var(--accent);mask:url("./palma-logo-primary-he-color.svg") center/contain no-repeat;-webkit-mask:url("./palma-logo-primary-he-color.svg") center/contain no-repeat;vertical-align:middle}
+.palma-primary-logo:lang(en){aspect-ratio:295.71/131.93;mask-image:url("./palma-logo-primary-en-color.svg");-webkit-mask-image:url("./palma-logo-primary-en-color.svg")}
+@media(forced-colors:active){.palma-primary-logo{forced-color-adjust:none;background:CanvasText}}
