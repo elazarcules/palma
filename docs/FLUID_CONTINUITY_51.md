@@ -32,3 +32,10 @@ The bounded in-memory return trail holds at most four exact, scoped route edges.
 Magic Box transfers a question into the existing Sheilta composer without remounting it when the user is already there. A different existing unsent draft is preserved; the new question remains in Magic Box with visible feedback. No automatic submission. The draft and route history remain local demo state only.
 
 Additional gates: contour geometry without transform scaling, bounded nested return identity, focus restoration across multiple routes, draft conflict, original time entry focus, viewport resize cancellation, and reduced motion. The source is a geometry-only carrier, not a screenshot or a full shared-element morph. Actual visual quality, device frame timing, the remaining Craft/Intelligence journeys and production persistence still require their own acceptance.
+
+
+## Craft expansion — 2026-12-25
+
+Applies the Palma Craft Gate beyond Today: shared pageSection in Surface System emits labeled sections, one list profile and an explicit empty-list helper. Inbox, matters, tasks, people, document versions, recent comparisons and time categories use the same list grammar. Comparison changes group exact before/after text into individual reading articles, without changing source or review semantics. DM preserves existing message nodes and invokes optional Flow only for a newly committed local message. Sheilta's suggested questions cannot overwrite a different unsent draft. Reading answers, conversation history and secondary tool icons use quieter materials and shared spacing. Existing approval, authorization, branding and demo notices remain intact.
+
+Browser coverage checks section labels, draft protection and retained message identity. This is a code/behavior craft pass, not a completed pixel-by-pixel audit of all 17 routes. Connected persistence, device performance and user visual acceptance remain separate gates.
