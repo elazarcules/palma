@@ -831,3 +831,68 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-chat-composer:focus-within{box-shadow:inset 0 1px 0 var(--opt-rim)}
 @media(max-width:700px){.palma-time-picker .time-calendar{padding:var(--palma-space-1)}.time-month-grid{gap:2px}}
 @media(forced-colors:active){.pf-nav .nav-button[aria-current=page],.time-month-grid button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}.pf-nav .palma-glide-marker{display:none}.palma-chat-composer:focus-within{box-shadow:none}}
+
+/* FL-04/07 continuity cue: geometry only; never contains a source frame or text. */
+.palma-continuity-cue{
+ position:fixed;z-index:80;pointer-events:none;transform-origin:top left;
+ box-sizing:border-box;border:1px solid var(--accent);border-radius:var(--palma-radius);
+ background:color-mix(in srgb,var(--accent) 4%,transparent);contain:strict;
+}
+:root[data-protection]:not([data-protection=normal]) .palma-continuity-cue{display:none!important}
+:root[data-motion=reduce] .palma-continuity-cue{display:none!important}
+@media(prefers-reduced-motion:reduce){.palma-continuity-cue{display:none!important}}
+@media(forced-colors:active){.palma-continuity-cue{display:none!important}}
+
+/* Craft pass: one primary action, flat reading surfaces and quieter secondary controls.
+   The brand accent, shared dimensions, and legal status semantics remain unchanged. */
+:root[data-protection=normal] #content .palma-fluid-focus-actions .quiet{
+ border-color:transparent;justify-content:center;background:transparent;
+}
+:root[data-protection=normal] #content .palma-fluid-focus-actions .quiet:focus-visible{
+ outline:2px solid var(--on-accent);outline-offset:2px;
+}
+.palma-fluid-focus h2{max-inline-size:34ch;line-height:1.24}
+.palma-fluid-focus .palma-fluid-kicker{font-weight:500}
+.palma-fluid-focus .palma-fluid-context-inner{border:0;border-radius:var(--palma-radius);gap:var(--palma-space-2)}
+.palma-fluid-agenda-head .palma-section-label{flex:1;min-inline-size:90px}
+.palma-fluid-agenda-head .palma-section-label p{font-size:12px}
+.palma-fluid-agenda .palma-fluid-row-mark[data-role]{background:transparent;border-radius:0}
+:root[data-protection=normal]:not([data-optical=baseline]) #content .palma-fluid-agenda.panel{box-shadow:none}
+#content .palma-work-list .row-item>button.quiet{border-color:transparent}
+#content .palma-work-list .row-item>button:focus-visible{outline-offset:-2px}
+@media(hover:hover) and (pointer:fine){
+ :root[data-protection=normal] #content .palma-fluid-focus-actions .quiet:hover{text-decoration:underline;text-underline-offset:3px}
+ #content .palma-work-list .row-item:hover{background:var(--quiet)}
+}
+@media(forced-colors:active){
+ :root[data-protection=normal] #content .palma-fluid-focus-actions .quiet{border:1px solid ButtonText;color:ButtonText;background:ButtonFace}
+ :root[data-protection=normal] #content .palma-fluid-focus-actions .quiet:focus-visible{outline-color:Highlight}
+ .palma-fluid-agenda .palma-fluid-row-mark[data-role]{color:CanvasText;background:Canvas}
+}
+
+/* Craft 5.2: shared reading/list grammar and quiet conversational surfaces. */
+#content .palma-work-empty{padding-block:var(--palma-space-4);margin:0;line-height:1.5}
+#content .palma-comparison-change{min-inline-size:0;display:grid;gap:var(--palma-space-2);padding-block:var(--palma-space-4);border-block-end:1px solid var(--hairline)}
+#content .palma-comparison-change:first-child{padding-block-start:0}
+#content .palma-comparison-change:last-child{border-block-end:0;padding-block-end:0}
+#content .palma-comparison-change :is(h3,p){margin:0;overflow-wrap:anywhere}
+#content .palma-comparison-change .compare{gap:var(--palma-space-3)}
+#content .palma-comparison-change .change-side{min-inline-size:0;padding:var(--palma-space-3);border-radius:var(--palma-radius)}
+.palma-dm-bubble{border:0;gap:var(--palma-space-2)}
+.palma-dm-bubble button.quiet{border-color:transparent;text-align:start;justify-self:start}
+.palma-chat-answer{border:0;background:transparent;padding-inline:0;inline-size:100%;line-height:1.6}
+.palma-chat-answer ul{padding-inline-start:var(--palma-space-5)}
+.palma-chat-history-list button{border:0;border-block-end:1px solid var(--hairline);border-radius:0;padding-block:var(--palma-space-2)}
+.palma-chat-history-list button:disabled{border-inline-start:2px solid var(--accent)}
+.palma-chat-hints button{background:transparent;border-color:transparent;color:var(--muted)}
+.palma-dm-composer [role=status]:empty,.palma-chat-composer [role=status]:empty{display:none}
+#content .palma-tool-card:not([data-tool=sheilta]) .palma-living-icon{padding:0;inline-size:24px;block-size:24px;background:transparent;border-radius:0}
+#content .palma-tool-card:not([data-tool=sheilta])>.palma-tile-action{border-color:transparent}
+@media(hover:hover) and (pointer:fine){
+ .palma-chat-hints button:hover,.palma-chat-history-list button:not(:disabled):hover{background:var(--quiet);color:var(--ink)}
+}
+@media(forced-colors:active){
+ .palma-dm-bubble,.palma-chat-question{border:1px solid CanvasText}
+ .palma-chat-history-list button:disabled{border-inline-start-color:Highlight}
+ .palma-chat-hints button,.palma-dm-bubble button.quiet{border:1px solid ButtonText;color:ButtonText}
+}

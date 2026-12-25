@@ -14,6 +14,13 @@ try{
   assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);
   assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());
   assert.equal(await p.locator(".palma-fluid-links .row-item").count(),2);
+  // Craft gate: real context and task counts are placed in their respective work regions.
+  assert.equal(await focus.locator(".palma-fluid-kicker svg").count(),0);
+  assert.ok((await p.locator(".palma-fluid-agenda-head .palma-section-label p").innerText()).includes("פתוח"));
+  assert.equal(await p.locator("#content>.palma-page-heading p").count(),0);
+  assert.ok(await focus.locator("#fluid-focus-toggle").evaluate(e=>e.getBoundingClientRect().height>=48));
+  assert.equal(await p.locator(".palma-fluid-agenda .palma-fluid-row-mark").first().evaluate(e=>getComputedStyle(e).backgroundColor),"rgba(0, 0, 0, 0)");
+
   const fb=await focus.boundingBox(),db=await dial.boundingBox();
   if(width>=1440){assert.ok(Math.abs(fb.y-db.y)<2,"wide focus and timer share a stable top edge");assert.ok(db.height<=fb.height,"timer remains compact rather than stretching to the task height");}
   else assert.ok(fb.y+fb.height<=db.y+1,"narrow focus precedes timer");
@@ -43,7 +50,7 @@ try{
   await toggle.click();await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).click();
   assert.equal(await p.locator('main[data-page="matter"]').count(),1);assert.equal(await detail.count(),0);
   await go("inbox");assert.equal(await p.locator(".palma-fluid-today").count(),0);
-  assert.ok(await p.locator(".palma-work-list").isVisible());
+  assert.ok(await p.locator(".palma-work-list").isVisible());assert.equal(await p.locator(".palma-work-list").getAttribute("data-section-kind"),"list");assert.ok(await p.locator(".palma-work-list").evaluate(e=>document.getElementById(e.getAttribute("aria-labelledby"))?.textContent==="תיבת קליטה"));
   await go("tools");await p.locator('[data-tool="docs"] button').click();
   const versions=p.locator(".palma-document-list [data-version-id]");
   assert.ok(await versions.count()>=2);
@@ -57,7 +64,7 @@ try{
   await versions.nth(0).locator("input").uncheck();assert.equal(await versions.nth(1).getAttribute("data-selection"),"source");assert.equal(await versions.nth(0).locator(".palma-selection-order").count(),0);assert.equal(await p.locator("#compare-selected").isDisabled(),true);
   await versions.nth(1).locator("input").uncheck();
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await go("tools");await p.locator('[data-tool="tasks"] button').click();assert.ok((await p.locator(".palma-section-label").innerText()).includes("פתוחות"));
+  await go("tools");await p.locator('[data-tool="tasks"] button').click();assert.ok((await p.locator(".palma-section-label").innerText()).includes("פתוחות"));assert.ok(await p.locator("#content section[data-section-kind]").evaluateAll(es=>es.every(e=>document.getElementById(e.getAttribute("aria-labelledby"))?.tagName==="H2")));
 
   for(const route of ["matters","people","tools"]){await go(route);assert.ok(await p.locator(".palma-page-heading").isVisible());}
   // Shared route geometry on actual screens, not a static token assertion.
@@ -126,6 +133,59 @@ try{
  await poll(()=>sheet.evaluate(e=>!e.getAnimations().length));
  await journey.emulateMedia({reducedMotion:"reduce"});await route("inbox").evaluate(e=>e.click());assert.equal((await motionState()).length,0);
  assert.deepEqual(journeyErrors,[]);await journey.close();
+
+
+ // FL-5.1: destination state is immediate; continuity has no source DOM or content.
+ const spatial=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"dark",reducedMotion:"no-preference"});
+ const spatialErrors=[];spatial.on("pageerror",e=>spatialErrors.push(e.message));
+ await spatial.goto("http://127.0.0.1:4173/");await spatial.locator('html[data-boot="ready"]').waitFor();
+ await spatial.locator('#desktop-nav [data-page="matters"]').click();
+ await poll(()=>spatial.locator("#content").evaluate(e=>!e.getAnimations({subtree:true}).length));
+ const first=spatial.locator("#content [data-continuity-key]").first(),key=await first.getAttribute("data-continuity-key");
+ const opened=await first.locator("button").evaluate(b=>{b.click();const cue=document.querySelector(".palma-continuity-cue");return {page:document.querySelector("#main").dataset.page,cue:!!cue,inert:cue?.inert,hidden:cue?.getAttribute("aria-hidden"),text:cue?.textContent,children:cue?.childElementCount};});
+ assert.deepEqual(opened,{page:"matter",cue:true,inert:true,hidden:"true",text:"",children:0});
+ await spatial.getByRole("button",{name:"כל התיקים",exact:true}).click();
+ assert.equal(await spatial.locator("#main").getAttribute("data-page"),"matters");
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.closest("[data-continuity-key]")?.dataset.continuityKey),key);
+ await poll(()=>spatial.locator(".palma-continuity-cue").count().then(n=>n===0));
+ await spatial.locator("#query").click();await spatial.locator("#query").fill("משימות פתוחות");
+ await spatial.locator("#omni-sheilta").click();
+ assert.equal(await spatial.locator("#main").getAttribute("data-page"),"sheilta");
+ const field=spatial.locator(".palma-chat-composer textarea");
+ assert.equal(await field.inputValue(),"משימות פתוחות");assert.ok(await field.evaluate(e=>e===document.activeElement));
+ await spatial.emulateMedia({reducedMotion:"reduce"});
+ await spatial.locator('#desktop-nav [data-page="matters"]').click();
+ await spatial.locator("#content [data-continuity-key] button").first().click();
+ assert.equal(await spatial.locator(".palma-continuity-cue").count(),0);
+ await spatial.getByRole("button",{name:"כל התיקים",exact:true}).click();
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.closest("[data-continuity-key]")?.dataset.continuityKey),key);
+ // Nested journey and conflicting draft are safe in reduced-motion mode as well.
+ await spatial.locator("#content [data-continuity-key] button").first().click();
+ await spatial.getByRole("button",{name:"שאילתא · דמה",exact:true}).click();
+ await field.fill("טיוטה קיימת");
+ const composerIdentity=await field.elementHandle();
+ await spatial.locator("#query").click();await spatial.locator("#query").fill("שאלה חדשה");
+ await spatial.locator("#omni-sheilta").click();
+ assert.equal(await field.inputValue(),"טיוטה קיימת");assert.equal(await spatial.locator("#query").inputValue(),"שאלה חדשה");
+ assert.ok((await spatial.locator("#review").innerText()).includes("כבר קיימת טיוטה"));
+ await field.fill("");await spatial.locator("#query").click();assert.equal(await spatial.locator("#query").inputValue(),"שאלה חדשה");await spatial.locator("#omni-sheilta").click();
+ assert.equal(await field.inputValue(),"שאלה חדשה");assert.ok(await composerIdentity.evaluate(e=>e.isConnected));
+ await spatial.getByRole("button",{name:"חזרה לתיק",exact:true}).click();
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.dataset.continuityKey),"matter-sheilta");
+ await spatial.getByRole("button",{name:"מדידת עבודה בתיק",exact:true}).click();
+ await spatial.getByRole("button",{name:"חזרה לפאלמה",exact:true}).click();
+ assert.equal(await spatial.locator("#main").getAttribute("data-page"),"matter");
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.dataset.continuityKey),"matter-time");
+ await spatial.getByRole("button",{name:"כל התיקים",exact:true}).click();
+ assert.equal(await spatial.evaluate(()=>document.activeElement?.closest("[data-continuity-key]")?.dataset.continuityKey),key);
+ await spatial.emulateMedia({reducedMotion:"no-preference"});
+ await poll(()=>spatial.locator("#content").evaluate(e=>!e.getAnimations({subtree:true}).length));
+ const geometry=await spatial.locator("#content [data-continuity-key] button").first().evaluate(b=>{b.click();const a=document.querySelector(".palma-continuity-cue")?.getAnimations()[0];return a?.effect.getKeyframes().map(k=>({width:k.width,transform:k.transform,opacity:k.opacity}));});
+ assert.ok(geometry?.length===3&&geometry.every(k=>k.transform===undefined));assert.notEqual(geometry[0].width,geometry[1].width);
+ await spatial.evaluate(()=>{window.__palmaTestResizeObserved=false;window.addEventListener("resize",()=>{window.__palmaTestResizeObserved=true;},{once:true});});
+ await spatial.setViewportSize({width:390,height:844});await poll(()=>spatial.evaluate(()=>window.__palmaTestResizeObserved===true));assert.equal(await spatial.locator(".palma-continuity-cue").count(),0,"continuity must cancel when resize event is delivered");
+ assert.ok(await spatial.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ assert.deepEqual(spatialErrors,[]);await spatial.close();
 
  // FL resilience: real state and keyboard controls survive a throwing motion API.
  const fallback=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"dark",reducedMotion:"no-preference"});
