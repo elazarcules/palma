@@ -1,7 +1,7 @@
 // Run against a disposable LOCAL Supabase stack only. Admin key is fixture-only.
 import assert from "node:assert/strict";
 import {execFileSync,spawn} from "node:child_process";
-import {randomBytes} from "node:crypto";
+import {randomBytes,randomUUID} from "node:crypto";
 const info=execFileSync("supabase",["status","-o","env"],{encoding:"utf8"});
 function val(k){const match=info.match(new RegExp("^"+k+"=(.*)$","m"));if(!match)throw Error("Missing local key "+k);return match[1].trim().replace(/^"|"$/g,"");}
 const anon=val("ANON_KEY"),admin=val("SERVICE_ROLE_KEY"),origin="http://127.0.0.1:4174";
@@ -35,6 +35,18 @@ try{
  const stop=await call("/api/worktime-command",{...args,command:"stop",revision:1,request:"aa000000-0000-4000-8000-000000000073"},a.cookie);
  assert.equal(stop.status,200);assert.equal(stop.data.status,"applied");assert.equal(stop.data.state,"idle");
  const again=await call("/api/worktime-state",{workspace:w},a.cookie);assert.equal(again.data.activity.revision,2);
+ // Race the two API generations using a common actor lock: exactly one activity can start.
+ const mixed=await Promise.all([call("/api/time-command",{workspace:w,session:null,operation:randomUUID(),command:"start",revision:0},a.cookie),call("/api/worktime-command",{...args,revision:2,request:randomUUID()},a.cookie)]);
+ assert.ok(mixed.every(r=>r.status===200));
+ if(mixed[0].data.status==="committed"){
+  assert.equal(mixed[1].data.status,"other_activity");
+  assert.equal((await call("/api/worktime-state",{workspace:w},a.cookie)).data.other_activity,true);
+  assert.equal((await call("/api/time-command",{workspace:w,session:mixed[0].data.session,operation:randomUUID(),command:"finish",revision:1},a.cookie)).data.status,"committed");
+ }else{
+  assert.equal(mixed[0].data.status,"conflict");assert.equal(mixed[1].data.status,"applied");
+  const blocked=(await call("/api/time-snapshot",{workspace:w},a.cookie)).data;assert.equal(blocked.state,"blocked");assert.equal(blocked.session,undefined);
+  assert.equal((await call("/api/worktime-command",{...args,command:"stop",revision:3,request:randomUUID()},a.cookie)).data.status,"applied");
+ }
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/worktime-state",{workspace:w},a.cookie)).status,401);
  console.log("Worktime local HTTP smoke: concurrent start, replay, stop, scope and logout");

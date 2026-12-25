@@ -13,10 +13,12 @@ select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000071'
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000071","session_id":"90000000-0000-0000-0000-000000000071"}',true);
 insert into wtfixture values('w',public.palma_create_workspace('Worktime fixture','firm')),('other',public.palma_create_workspace('Other fixture','firm'));
 do $$
-declare w uuid:=(select v from wtfixture where k='w'); other uuid:=(select v from wtfixture where k='other'); req uuid:=gen_random_uuid(); r jsonb; s jsonb;
+declare w uuid:=(select v from wtfixture where k='w'); other uuid:=(select v from wtfixture where k='other'); req uuid:=gen_random_uuid(); r jsonb; s jsonb; legacy_id uuid;
 begin
  r:=public.palma_worktime_command(w,'activity','start',0,req);
  if r->>'status'<>'applied' or r->>'revision'<>'1' then raise exception 'start failed %',r;end if;
+ s:=public.palma_time_snapshot(w);if s->>'state'<>'blocked' or s ? 'session' then raise exception 'legacy projection leaked or allowed second activity';end if;
+ r:=public.palma_time_command(other,null,gen_random_uuid(),'start',0);if r->>'status'<>'conflict' then raise exception 'legacy start bypassed worktime';end if;
  r:=public.palma_worktime_command(w,'activity','start',0,req);
  if r->>'replayed'<>'true' then raise exception 'retry failed';end if;
  begin perform public.palma_worktime_command(w,'activity','pause',0,req);raise exception 'request mismatch accepted';exception when invalid_parameter_value then null;end;
@@ -41,6 +43,12 @@ begin
  if r->>'status'<>'applied' then raise exception 'stop failed';end if;
  s:=public.palma_worktime_sessions(w,clock_timestamp()-interval '1 hour',clock_timestamp()+interval '1 hour');
  if jsonb_array_length(s->'items')<>2 then raise exception 'session ledger mismatch %',s;end if;
+ r:=public.palma_time_command(other,null,gen_random_uuid(),'start',0);if r->>'status'<>'committed' then raise exception 'legacy start after release failed %',r;end if;legacy_id:=(r->>'session')::uuid;
+ s:=public.palma_worktime_state(w);if s->>'other_activity'<>'true' then raise exception 'legacy activity was not visible as generic block';end if;
+ r:=public.palma_worktime_command(w,'activity','start',4,gen_random_uuid());if r->>'status'<>'other_activity' then raise exception 'worktime start bypassed legacy';end if;
+ r:=public.palma_time_command(other,legacy_id,gen_random_uuid(),'finish',1);if r->>'status'<>'committed' then raise exception 'legacy finish failed';end if;
+ r:=public.palma_worktime_command(w,'activity','start',4,gen_random_uuid());if r->>'status'<>'applied' then raise exception 'worktime did not release legacy block';end if;
+ r:=public.palma_worktime_command(w,'activity','stop',5,gen_random_uuid());if r->>'status'<>'applied' then raise exception 'worktime cleanup failed';end if;
  begin perform 1 from palma_private.worktime_clocks;raise exception 'direct table read';exception when insufficient_privilege then null;end;
 end $$;
 reset role;

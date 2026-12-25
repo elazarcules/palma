@@ -53,7 +53,8 @@ begin
  into result from (values('attendance'),('activity')) k(kind)
  left join palma_private.worktime_clocks c on c.workspace_id=p_workspace and c.actor_id=u and c.kind=k.kind;
  return result||jsonb_build_object('server_at',statement_timestamp(),'other_activity',
- exists(select 1 from palma_private.worktime_clocks c where c.actor_id=u and c.workspace_id<>p_workspace and c.kind='activity' and c.state<>'idle'));
+ (exists(select 1 from palma_private.worktime_clocks c where c.actor_id=u and c.workspace_id<>p_workspace and c.kind='activity' and c.state<>'idle')
+ or exists(select 1 from palma_private.time_sessions s where s.actor=u and s.state<>'stopped')));
 end $$;
 
 create function public.palma_worktime_command(p_workspace uuid,p_kind text,p_command text,p_expected_revision bigint,p_request uuid,p_matter uuid default null)
@@ -66,7 +67,7 @@ begin
  or (p_matter is not null and (p_kind<>'activity' or p_command<>'start'))
  then raise exception 'Invalid worktime command' using errcode='22023';end if;
  -- Actor-wide lock makes two-device activity starts atomic across workspaces.
- perform pg_advisory_xact_lock(hashtextextended('palma.worktime:'||u::text,0));
+ perform pg_advisory_xact_lock(hashtextextended('palma.time.v1:'||u::text,0));
  perform 1 from public.memberships m where m.workspace_id=p_workspace and m.user_id=u and m.active for share;
  if not found or palma_private.calendar_actor(p_workspace) is distinct from u then raise exception 'Access denied' using errcode='42501';end if;
  if p_matter is not null and not palma_private.is_participant(p_workspace,p_matter) then raise exception 'Access denied' using errcode='42501';end if;
@@ -83,7 +84,8 @@ begin
  elsif (p_command='start' and c.state<>'idle') or (p_command='pause' and c.state<>'running') or
   (p_command='resume' and c.state<>'paused') or (p_command='stop' and c.state='idle') then
   result:=jsonb_build_object('status','invalid_transition','revision',c.revision);
- elsif p_kind='activity' and p_command='start' and exists(select 1 from palma_private.worktime_clocks x where x.actor_id=u and x.kind='activity' and x.state<>'idle') then
+ elsif p_kind='activity' and p_command='start' and (exists(select 1 from palma_private.worktime_clocks x where x.actor_id=u and x.kind='activity' and x.state<>'idle')
+ or exists(select 1 from palma_private.time_sessions s where s.actor=u and s.state<>'stopped')) then
   result:=jsonb_build_object('status','other_activity','revision',c.revision);
  else
   t:=clock_timestamp();
@@ -130,3 +132,76 @@ begin
 end $$;
 revoke all on function public.palma_worktime_state(uuid),public.palma_worktime_command(uuid,text,text,bigint,uuid,uuid),public.palma_worktime_sessions(uuid,timestamptz,timestamptz) from public,anon,authenticated;
 grant execute on function public.palma_worktime_state(uuid),public.palma_worktime_command(uuid,text,text,bigint,uuid,uuid),public.palma_worktime_sessions(uuid,timestamptz,timestamptz) to authenticated;
+
+-- Transitional interlock. Keep existing receipts and historical rows immutable; both start paths take the same actor-wide lock.
+create or replace function public.palma_time_snapshot(p_workspace uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare u uuid:=palma_private.actor(); v bigint; s palma_private.time_sessions%rowtype; t timestamptz;
+begin
+ if u is null or not palma_private.is_member(p_workspace) then raise exception 'Access denied' using errcode='42501'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('palma.time.v1:'||u::text,0));
+ if palma_private.actor() is distinct from u or not palma_private.is_member(p_workspace) then raise exception 'Access denied' using errcode='42501'; end if;
+ select revision into v from palma_private.time_cursor where actor=u;
+ select * into s from palma_private.time_sessions where actor=u and state<>'stopped';
+ t:=clock_timestamp();
+ if s.id is null then
+  if exists(select 1 from palma_private.worktime_clocks x where x.actor_id=u and x.kind='activity' and x.state<>'idle') then return jsonb_build_object('state','blocked','revision',coalesce(v,0),'server_now',t); end if;
+  return jsonb_build_object('state','idle','revision',coalesce(v,0),'server_now',t);
+ end if;
+ if s.workspace_id<>p_workspace then return jsonb_build_object('state','blocked','revision',v,'server_now',t); end if;
+ if t<s.updated_at then return jsonb_build_object('state','unavailable','revision',v,'server_now',t); end if;
+ return jsonb_build_object('state',s.state,'revision',v,'session',s.id,'accumulated_ms',s.accumulated_ms,'anchor',s.anchor,'server_now',t);
+end $$;
+
+-- Actor-wide serialization; expected revision also guards a stale idle/start intent.
+-- A repeated operation returns its original receipt, never a new transition.
+create or replace function public.palma_time_command(p_workspace uuid,p_session uuid,p_operation uuid,p_command text,p_expected_revision bigint) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare u uuid:=palma_private.actor(); v bigint; s palma_private.time_sessions%rowtype; prior palma_private.time_operations%rowtype;
+ t timestamptz; result jsonb; delta bigint:=0;
+begin
+ if u is null or not palma_private.is_member(p_workspace) then raise exception 'Access denied' using errcode='42501'; end if;
+ if p_operation is null or p_expected_revision is null or p_expected_revision<0 or p_command is null
+ or p_command not in ('start','pause','resume','finish') or ((p_command='start') is distinct from (p_session is null))
+ then raise exception 'Invalid timer command' using errcode='22023'; end if;
+ perform pg_advisory_xact_lock(hashtextextended('palma.time.v1:'||u::text,0));
+ if palma_private.actor() is distinct from u or not palma_private.is_member(p_workspace) then raise exception 'Access denied' using errcode='42501'; end if;
+ select * into prior from palma_private.time_operations where actor=u and operation_id=p_operation;
+ if found then
+  if prior.workspace_id<>p_workspace or prior.command<>p_command or prior.expected_revision<>p_expected_revision
+   or (p_command<>'start' and prior.session_id<>p_session) then raise exception 'Operation mismatch' using errcode='22023'; end if;
+  return prior.result||jsonb_build_object('replayed',true);
+ end if;
+ insert into palma_private.time_cursor(actor) values(u) on conflict do nothing;
+ select revision into v from palma_private.time_cursor where actor=u;
+ if v<>p_expected_revision then return jsonb_build_object('status','conflict'); end if;
+ select * into s from palma_private.time_sessions where actor=u and state<>'stopped';
+ t:=clock_timestamp();
+ if p_command='start' then
+  if s.id is not null or exists(select 1 from palma_private.worktime_clocks x where x.actor_id=u and x.kind='activity' and x.state<>'idle') then return jsonb_build_object('status','conflict'); end if;
+  insert into palma_private.time_sessions(actor,workspace_id,state,anchor,started_at,updated_at)
+   values(u,p_workspace,'running',t,t,t) returning * into s;
+ else
+  if s.id is null or s.workspace_id<>p_workspace or s.id<>p_session then return jsonb_build_object('status','conflict'); end if;
+  if t<s.updated_at then return jsonb_build_object('status','clock_unavailable'); end if;
+  if (p_command='pause' and s.state<>'running') or (p_command='resume' and s.state<>'paused') then
+   return jsonb_build_object('status','conflict');
+  end if;
+  if s.state='running' then delta:=floor(extract(epoch from (t-s.anchor))*1000)::bigint; end if;
+  update palma_private.time_sessions set
+   state=case p_command when 'pause' then 'paused' when 'resume' then 'running' else 'stopped' end,
+   accumulated_ms=s.accumulated_ms+delta,
+   anchor=case when p_command='resume' then t else null end,
+   stopped_at=case when p_command='finish' then t else null end,updated_at=t
+   where id=s.id returning * into s;
+ end if;
+ update palma_private.time_cursor set revision=v+1 where actor=u returning revision into v;
+ -- The closed positive-duration session IS the immutable draft source. No money or second copy.
+ result:=jsonb_build_object('status','committed','operation',p_operation,'session',s.id,'revision',v,
+  'state',s.state,'accumulated_ms',s.accumulated_ms,'anchor',s.anchor,'server_now',t,
+  'draft',case when s.state='stopped' and s.accumulated_ms>0 then s.id else null end,'replayed',false);
+ insert into palma_private.time_operations(actor,operation_id,workspace_id,session_id,command,expected_revision,result,occurred_at)
+  values(u,p_operation,p_workspace,s.id,p_command,p_expected_revision,result,t);
+ return result;
+end $$;
+

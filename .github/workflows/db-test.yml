@@ -2,7 +2,7 @@ name: Palma database security tests
 on:
   pull_request:
   push:
-    branches: [main, 'foundation/**']
+    branches: [main, testing, 'foundation/**']
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,18 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      - name: Validate unique migration versions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import defaultdict
+          versions = defaultdict(list)
+          for path in sorted(Path("supabase/migrations").glob("*.sql")):
+              versions[path.name.split("_", 1)[0]].append(path.name)
+          collisions = {v: files for v, files in versions.items() if len(files) > 1}
+          if collisions:
+              raise SystemExit(f"Duplicate migration versions: {collisions}")
+          PY
       - name: Start disposable local stack
         run: supabase start
       - name: Reapply migrations
@@ -58,8 +70,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/audit-explorer-policy.sql
       - name: Run native audit intake SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/native-audit-intake.sql
-      - name: Run worktime clock SQL assertions
-        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/worktime-clocks.sql
+      - name: Run claim evidence review SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/claim-evidence-review.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -71,7 +83,13 @@ jobs:
         run: node tests/deadlines-http.mjs
       - name: Run concurrent calendar HTTP smoke
         run: node tests/calendar-http.mjs
-      - name: Run concurrent worktime HTTP smoke
+      - name: Run Palma Time privilege and revocation assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/time-ledger.sql
+      - name: Run concurrent Palma Time HTTP smoke
+        run: node tests/time-http.mjs
+      - name: Run worktime clock and cross-ledger SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/worktime-clocks.sql
+      - name: Run concurrent worktime and mixed-clock HTTP smoke
         run: node tests/worktime-http.mjs
       - name: Stop local stack
         if: always()

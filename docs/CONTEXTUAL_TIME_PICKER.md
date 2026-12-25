@@ -58,3 +58,10 @@ Database/API only, local synthetic data. Default private, same-workspace directe
 
 ## Related worktime track
 [Palma Time](PALMA_TIME_WORK_AND_BILLING.md) extends the calendar's planned/actual view with separate attendance, work activity and billing ledgers. Scheduled events are not proof of attendance or chargeable work. Worktime reminders consume authorized availability context, never change source deadlines or expose private activity on free/busy. Calendar work continues independently of billing.
+
+## P1.2b.2a — consent management and selected-window preview
+Connected local calendar exposes a subordinate shared availability panel: query the current selected UTC start/end with both buffers; show known busy, no busy in checked scope, unknown and partial coverage separately. Clear preview on time/participant change, scope change, hidden/closed panel or 30-second expiry; no cached confidential projection. Known no busy is not total availability. Explicit grant and revocation confirmation, bounded 1–30 day expiry, owner list and fresh server reads. Fixture user IDs are entered manually; no real directory or identity lookup, no invitations, no scheduling on behalf of another, no automatic booking from availability, no external calendar/holiday claim. Personal calendar write still revalidates only the personal calendar; group booking and exclusive resource checks are separate future work. Browser fixture exercises consent, revocation, buffered query, unknown and scope isolation; SQL security evidence remains the existing availability tests. Production/device/accessibility review required.
+
+
+## Date Anchor extension (2026-12-23)
+See [Palma Time — Date Anchor](DATE_ANCHOR.md) for typed date fields, localized presentation and authorized source-linked calendar projections. This extends rather than replaces CT semantics; implementation and acceptance pending.

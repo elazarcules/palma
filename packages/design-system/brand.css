@@ -5,3 +5,19 @@
 .brand-preview-mark{width:24px;height:24px;flex:none;background:var(--accent);mask:url("./mark-24.svg") center/contain no-repeat;-webkit-mask:url("./mark-24.svg") center/contain no-repeat}
 .palma-brand-preview .palma-wordmark{width:64px;height:23px}
 @media(forced-colors:active){.palma-wordmark,.brand-preview-mark{forced-color-adjust:none;background:CanvasText}}
+
+/* MOT-10 · Palma Growth — branded fallback when skeleton geometry is unknown.
+   Waiting geometry is indeterminate, one-shot, and never resolves the crown. */
+.palma-growth[hidden]{display:none!important}
+.palma-growth{color:var(--accent);text-align:center}
+.palma-growth-screen,.palma-growth-finish{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--canvas);padding:24px}
+.palma-growth-stack{display:grid;justify-items:center;align-content:center;gap:16px;max-inline-size: min(100%, 28rem)}
+.palma-growth-stack p{margin:0;font-size:14px;line-height:1.6;color:var(--muted)}
+.palma-growth-mark{inline-size:88px;block-size:88px;display:block;overflow:visible;flex:none}
+.palma-growth-finish{pointer-events:none;user-select:none}
+.palma-growth-finish .palma-growth-stack p{visibility:hidden}
+.palma-growth[data-phase=failed] .palma-growth-mark{display:none}
+html[data-boot=loading] .shell,html[data-boot=failed] .shell,html[data-boot=loading] .skip,html[data-boot=failed] .skip{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.palma-growth-finish{display:none!important}}
+:root[data-motion=reduce] .palma-growth-finish{display:none!important}
+@media(forced-colors:active){.palma-growth{color:CanvasText}.palma-growth-screen,.palma-growth-finish{background:Canvas}.palma-growth-stack p{color:CanvasText}}

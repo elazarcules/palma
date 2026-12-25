@@ -3,9 +3,10 @@ import {createHash} from "node:crypto";
 const root=new URL("../",import.meta.url);
 const dist=new URL("dist/",root);
 const sources=[
- ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","sense.mjs","rewind.mjs","rhythm.mjs","materials.css","privacy.css","privacy.mjs","capture-audit.mjs","brand.css","wordmark-he.svg","wordmark-en.svg","appearance.mjs","dock.mjs","elastic-reveal.mjs","time-context.mjs","time-picker.mjs"].map(p=>["packages/design-system/"+p,"packages/design-system/"+p]),
- ...["style.css","app.mjs","model.mjs","boot.js"].map(p=>["apps/demo/"+p,p]),
- ...["context.mjs","engine.mjs","registry.mjs"].map(p=>["packages/omnisurface/"+p,"packages/omnisurface/"+p])
+ ...["tokens.css","components.css","mark-24.svg","mark-32.svg","favicon.svg","flow.css","flow.mjs","sense.mjs","rewind.mjs","rhythm.mjs","materials.css","privacy.css","privacy.mjs","capture-audit.mjs","brand.css","wordmark-he.svg","wordmark-en.svg","appearance.mjs","dock.mjs","elastic-reveal.mjs","time-context.mjs","time-picker.mjs","worktime.mjs","worktime-view.mjs","pull-ladder.mjs","attention.mjs","attention-policy.mjs","finance-preview.mjs","semantic.mjs","surface-system.mjs"].map(p=>["packages/design-system/"+p,"packages/design-system/"+p]),
+ ...["style.css","app.mjs","model.mjs","boot.js","welcome.html","welcome.mjs","welcome.css","sheilta-core.mjs","sheilta-view.mjs","experience-44.mjs","motion-lab.html","motion-lab.css","motion-lab.mjs"].map(p=>["apps/demo/"+p,p]),
+ ...["context.mjs","engine.mjs","registry.mjs"].map(p=>["packages/omnisurface/"+p,"packages/omnisurface/"+p]),
+ ...["runtime.mjs","catalogs.mjs"].map(p=>["packages/language/"+p,"packages/language/"+p])
 ];
 const html=await readFile(new URL("apps/demo/index.html",root),"utf8");
 const hash=createHash("sha256").update("palma-release-v1\0").update(html);
@@ -13,7 +14,7 @@ for(const [src,dest] of sources)hash.update("\0"+dest+"\0").update(await readFil
 const release=hash.digest("hex").slice(0,24),prefix="releases/"+release+"/";
 await rm(dist,{recursive:true,force:true});
 for(const dir of ["",prefix]){
- for(const sub of ["packages/omnisurface/","packages/design-system/"])await mkdir(new URL(dir+sub,dist),{recursive:true});
+ for(const sub of ["packages/omnisurface/","packages/design-system/","packages/language/"])await mkdir(new URL(dir+sub,dist),{recursive:true});
  for(const [src,dest] of sources)await copyFile(new URL(src,root),new URL(dir+dest,dist));
 }
 // Root aliases remain for legacy links and existing tests. A new entry point

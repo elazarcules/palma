@@ -67,3 +67,83 @@ test("contextual time: date validity, boundary overlap, buffers, unknown and sou
  assert.equal(assess({time:"23:45",duration:60}).canPreview,false);
  assert.equal(monthDays("2028-02-01").filter(Boolean).length,29);assert.equal(shiftMonth("2027-12-31",1),"2028-01-01");
 });
+
+test("Fluid route rhythm is bounded, directional and never delays content",async()=>{
+ const {routeMotionPlan}=await import("./flow.mjs");
+ assert.deepEqual(routeMotionPlan(0,1),[]);
+ const a=routeMotionPlan(12,1),b=routeMotionPlan(4,-1);
+ assert.equal(a.length,4);assert.deepEqual(a.map(x=>x.delay),[0,24,48,72]);
+ assert.ok(a.every(x=>x.duration+x.delay<=320));
+ assert.equal(a[0].x,-b[0].x);assert.equal(a[0].y,0);
+ assert.ok(a.every(x=>Object.isFrozen(x)));
+});
+test("Fluid drag remains continuous, directional, reversible and bounded",async()=>{
+ const {surfaceDrag}=await import("./flow.mjs");
+ assert.equal(surfaceDrag(0,0,false).axis,"pending");
+ assert.equal(surfaceDrag(20,8,false).axis,"cancel");
+ assert.equal(surfaceDrag(0,20,false).offset,0);
+ assert.ok(surfaceDrag(0,-50,false).offset<0);
+ assert.ok(surfaceDrag(0,80,true).offset>surfaceDrag(0,40,true).offset);
+ assert.equal(surfaceDrag(0,72,true).commit,true);
+ assert.equal(surfaceDrag(0,71,true).commit,false);
+ assert.equal(surfaceDrag(0,0,true).commit,false);
+ assert.ok(surfaceDrag(0,500,true).offset<=140);
+});
+
+test("one surface registry covers all demo routes without viewport-dependent business logic",async()=>{
+ const {surfaceProfile,SURFACE_ROUTES}=await import("./surface-system.mjs");
+ assert.deepEqual(Object.keys(SURFACE_ROUTES).sort(),["today","inbox","matters","matter","docs","comparison","tasks","people","time","finance","tools","worktime","sheilta","history","help","create","settings"].sort());
+ assert.equal(surfaceProfile("today"),"standard");assert.equal(surfaceProfile("matter"),"work");assert.equal(surfaceProfile("comparison"),"review");assert.equal(surfaceProfile("sheilta"),"work");
+ assert.equal(surfaceProfile("comparison",{protected:true}),"protected");assert.equal(surfaceProfile("matter",{context:true}),"review");
+ assert.equal(surfaceProfile("unrecognized"),"standard");assert.ok(Object.isFrozen(SURFACE_ROUTES));
+});
+
+test("Motion is optional: unsupported, throwing, protected, hidden and invalid geometry remain static",async()=>{
+ const {animateVisual,motionEnter,morphSurface,cancelMotion}=await import("./flow.mjs");
+ const doc={hidden:false,documentElement:{dataset:{protection:"normal"}},defaultView:{matchMedia:()=>({matches:false}),getComputedStyle:()=>({getPropertyValue:()=>""})}};
+ const node={ownerDocument:doc,isConnected:true,closest:()=>null,getClientRects:()=>[{}],animate(){throw Error("unsupported");},getAnimations(){throw Error("unsupported enumeration");}};
+ assert.equal(animateVisual(node,[{},{}],{duration:240}),null);assert.equal(motionEnter(node,"context"),null);assert.doesNotThrow(()=>cancelMotion(node));
+ const rect={x:0,y:0,width:100,height:100};assert.equal(morphSurface(node,rect,rect),null);
+ let count=0;node.animate=()=>{count++;return {addEventListener(){},cancel(){}};};
+ assert.equal(morphSurface(node,{...rect,x:NaN},rect),null);assert.equal(morphSurface(node,{...rect,width:0},rect),null);
+ doc.documentElement.dataset.protection="locked";assert.equal(motionEnter(node),null);assert.equal(animateVisual(node,[{},{}],{}),null);
+ doc.documentElement.dataset.protection="normal";doc.hidden=true;assert.equal(animateVisual(node,[{},{}],{}),null);
+ doc.hidden=false;doc.documentElement.dataset.motion="reduce";assert.equal(animateVisual(node,[{},{}],{}),null);
+ doc.documentElement.dataset.motion="full";node.isConnected=false;assert.equal(animateVisual(node,[{},{}],{}),null);assert.equal(count,0);
+ node.isConnected=true;assert.ok(animateVisual(node,[{},{}],{duration:180}));assert.equal(count,1);
+ delete node.animate;assert.equal(animateVisual(node,[{},{}],{}),null);
+});
+
+test("Continuity geometry clips to the visible viewport and rejects invalid anchors",async()=>{
+ const {visibleGeometry,CONTINUITY_RECIPES}=await import("./flow.mjs");
+ assert.deepEqual(visibleGeometry({x:-20,y:30,width:100,height:90},80,100),{x:0,y:30,width:80,height:70});
+ assert.equal(visibleGeometry({x:100,y:0,width:10,height:20},80,100),null);
+ assert.equal(visibleGeometry({x:0,y:0,width:0,height:20},80,100),null);
+ assert.equal(visibleGeometry({x:NaN,y:0,width:100,height:20},80,100),null);
+ assert.equal(visibleGeometry(null,80,100),null);
+ assert.equal(visibleGeometry({x:0,y:0,width:100,height:20},0,100),null);
+ assert.ok(Object.values(CONTINUITY_RECIPES).every(x=>Object.isFrozen(x)&&x.duration<=280));
+});
+
+test("Continuity contour changes geometry and radius without scaling text or edges",async()=>{
+ const {continuityFrames}=await import("./flow.mjs");
+ const frames=continuityFrames({x:10,y:20,width:70,height:40,radius:25},{x:30,y:60,width:400,height:100,radius:12});
+ assert.equal(frames[0].width,"70px");assert.equal(frames[0].borderRadius,"20px");assert.equal(frames[1].width,"400px");
+ assert.equal(frames[1].height,"100px");assert.equal(frames[1].opacity,.95);assert.equal(frames[2].opacity,0);
+ assert.ok(frames.every(f=>!Object.hasOwn(f,"transform")));
+});
+test("Nested return trail restores exact source, ignores same route and clears on scope changes",async()=>{
+ const {createReturnTrail}=await import("./flow.mjs");
+ const trail=createReturnTrail(),r=(page,matter=null,scope="personal",comparison=null)=>({scope,page,matter,comparison});
+ const list=r("matters"),matter=r("matter","m1"),chat=r("sheilta","m1"),time=r("worktime");
+ assert.equal(trail.navigate(list,matter,{key:"m1",scroll:120}),null);
+ assert.equal(trail.navigate(matter,chat,{key:"matter-sheilta",scroll:45}),null);
+ assert.deepEqual(trail.parent(chat),matter);assert.equal(trail.navigate(chat,chat),null);
+ assert.equal(trail.navigate(chat,matter).key,"matter-sheilta");assert.deepEqual(trail.parent(matter),list);
+ trail.navigate(matter,time,{key:"matter-time",scroll:60});assert.deepEqual(trail.parent(time),matter);
+ assert.equal(trail.navigate(time,matter).scroll,60);assert.equal(trail.navigate(matter,list).scroll,120);
+ assert.equal(trail.parent(list),null);
+ trail.navigate(list,matter,{key:"m1",scroll:10});trail.navigate(matter,r("matter","m1","firm"),{key:"m1"});assert.equal(trail.parent(matter),null);
+ trail.navigate(list,matter,{key:"m1"});trail.navigate(matter,r("inbox"));assert.equal(trail.parent(matter),null);
+ trail.navigate(list,matter,{key:"m1"});trail.clear();assert.equal(trail.parent(matter),null);
+});

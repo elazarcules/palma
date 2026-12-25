@@ -2,6 +2,9 @@
 
 Baseline reviewed: 2026-12-20, `0c8307352d9c58db6a88780ae118c3baf9be8a90`. This is a documentation snapshot, not a new application release or certification.
 
+## Current implementation planning overlay (2026-12-23)
+[Integrated implementation roadmap](INTEGRATED_IMPLEMENTATION_ROADMAP.md) adopts the reviewed engineering priorities and stage gates without retiring existing capability tracks. Read it alongside this evidence map and existing security/release constraints. Individual private requirements and pending owner decisions require reconciliation; no production or runtime status changes are implied.
+
 ## Separate the tracks
 - Product requirements: versioned planning, with stable capability and acceptance IDs.
 - Static demo: synthetic, browser-memory-only preview; no production accounts or data.
@@ -38,3 +41,16 @@ See [connected MVP](CONNECTED_MVP.md), [application shell](APPLICATION_SHELL.md)
 
 ## Proposed worktime and billing track (2026-12-22)
 [Palma Time](PALMA_TIME_WORK_AND_BILLING.md) defines PT-01–20: distinct attendance, professional activity and billing ledgers; shared clock, reviewable capture, quiet reminders, rate versions and approval; standalone companion with the same canonical timer and identity. Integrate with Calendar Core without modifying binding deadlines. Research and staged acceptance plan only; private register reconciliation required.
+
+## CX-12 conformance review (2026-12-22)
+[Attention & shell conformance](ATTENTION_SHELL_CONFORMANCE.md) records public-plan contradictions, scope boundaries, UX and test evidence for mobile settings, attention, DM and intake. Full private register and native/connected conformance remain open.
+
+## Proposed Matter Blueprint / Fields / Refresh tracks (2026-12-22)
+[Matter Blueprint](MATTER_BLUEPRINT.md), [Palma Fields](ADVANCED_FIELDS.md), [Refresh Engine](REFRESH_ENGINE.md) document scoped configurable intake, component registry, and non-destructive refresh. Architecture proposal only; public register reconciled by links, private register and runtime pending. Avoid overlapping PT-B, DX-03a and current Pull PR #78; independent CI and approvals required.
+
+
+## Proposed finance architecture (2026-12-22)
+[Palma Finance](PALMA_FINANCE.md) defines PF-01–18: critical adoption review of Commit, Digital Office and SUMIT, canonical legal economics, office finance orchestration, provider-first statutory accounting, expense intake, receivables, accountant handoff and isolated trust controls. Reuses Time, identity, matter, Connect and audit; no runtime or provider activation. Reconcile private requirements before approval.
+
+## Palma Fluid / Experience 5.0 (2026-12-23)
+[Palma Fluid](PALMA_FLUID.md) records the approved cross-system design direction and staged implementation gates. The repository [design-engineering skill](../.agents/skills/palma-fluid/SKILL.md) governs design research, implementation and rendered review. Skill/documentation only; no new UI or release status implied. Preserve domain/security gates and reconcile the private register separately.

@@ -38,3 +38,10 @@
  :root:not([data-optical=baseline]) :is(.palma-optical-accent,.palma-optical-float,.palma-optical-recess,.palma-optical-nav){background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
  :root:not([data-optical=baseline]) .palma-optical-accent:not(:disabled){background:ButtonFace;color:ButtonText;border-color:ButtonText}
 }
+
+/* Compact instrument uses the existing material palette; no additional texture/noise. */
+:root:not([data-optical=baseline]) .palma-time-dial-compact{
+ background-color:var(--paper);background-image:linear-gradient(180deg,var(--opt-satin-top),var(--opt-satin-bottom));box-shadow:inset 0 1px 0 var(--opt-rim),inset 0 -1px 0 var(--opt-shadow-edge);
+}
+:root:not([data-optical=baseline]) .palma-time-dial-compact .palma-time-dial-bezel{border-color:var(--opt-functional-border)}
+@media(forced-colors:active){:root:not([data-optical=baseline]) .palma-time-dial-compact{background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}}

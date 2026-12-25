@@ -14,3 +14,6 @@ Full 4.0 JSON-to-CSS generation, other optical sizes as reusable UI API, Studio 
 
 ## Successor
 [Experience 4.2–4.5](EXPERIENCE_4_2.md) is the approved extension: preserve identity, add Flow, Touch/Sense and Rewind/Grace; subsequent stages cover intelligent loading, PWA and native integration.
+
+## Geometry and semantic color
+See [Palma Geometry & Semantic Color](GEOMETRY_AND_SEMANTIC_COLOR.md) for shared page, tile and row templates, semantic role palette, redundant encoding and pilot adoption. No global geometry replacement.

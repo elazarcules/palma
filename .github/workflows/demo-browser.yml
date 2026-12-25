@@ -9,14 +9,7 @@ on:
       - 'scripts/build-demo.mjs'
       - '.github/workflows/demo-browser.yml'
   push:
-    branches: [main]
-    paths:
-      - 'apps/demo/**'
-      - 'apps/connected/**'
-      - 'packages/omnisurface/**'
-      - 'packages/design-system/**'
-      - 'scripts/build-demo.mjs'
-      - '.github/workflows/demo-browser.yml'
+    branches: [main, testing]
 permissions:
   contents: read
 jobs:
@@ -28,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test apps/connected/evidence-reader.test.mjs packages/design-system/attention-policy.test.mjs
       - run: node scripts/build-demo.mjs
       - name: Install pinned test-only browser runner
         run: |
@@ -36,6 +30,7 @@ jobs:
       - name: Run browser smoke tests
         env:
           PALMA_PLAYWRIGHT_MODULE: /tmp/palma-browser/node_modules/playwright/index.mjs
+          PALMA_FLUID_EVIDENCE: /tmp/palma-fluid-review
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 --directory dist >/tmp/palma-http.log 2>&1 &
           pid=$!
@@ -44,6 +39,26 @@ jobs:
             curl --fail --silent http://127.0.0.1:4173/ >/dev/null && break
             sleep 1
           done
+          node --test packages/design-system/pull-ladder.test.mjs packages/design-system/experience.test.mjs
           node apps/demo/browser.test.mjs
+          node apps/demo/pull-ladder.browser.test.mjs
+          node --test packages/design-system/attention.test.mjs
+          node apps/demo/attention.browser.test.mjs
+          node apps/demo/welcome.browser.test.mjs
+          node --test apps/demo/sheilta-core.test.mjs packages/language/runtime.test.mjs
+          node apps/demo/sheilta.browser.test.mjs
+          node --test packages/design-system/geometry-color.test.mjs apps/demo/experience-44.test.mjs
+          node apps/demo/experience-44.browser.test.mjs
+          node apps/demo/geometry-system.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
           node apps/connected/capture.browser.test.mjs
+          node --test packages/design-system/time-live.test.mjs
+          node apps/connected/time-live.browser.test.mjs
+
+      - name: Upload synthetic Fluid visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: palma-fluid-review
+          path: /tmp/palma-fluid-review/*.png
+          if-no-files-found: warn
