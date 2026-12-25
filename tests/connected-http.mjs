@@ -25,8 +25,16 @@ try{
  assert.equal("access_token" in a.data,false);
  const ws=await call("/api/workspaces",{},a.cookie);assert.equal(ws.status,200);assert.equal(ws.data.length,1);
  const w=ws.data[0].id;
+ assert.equal((await call("/api/team-page",{workspace:w},a.cookie)).status,403);
  const firm=await call("/api/create-workspace",{name:"Synthetic firm"},a.cookie);assert.equal(firm.status,200);
+ const team=await call("/api/team-page",{workspace:firm.data},a.cookie);
+ assert.equal(team.status,200);assert.equal(team.data.items.length,1);assert.equal(team.data.items[0].role,"owner");assert.equal(team.data.next,null);
+ assert.equal((await call("/api/team-page",{workspace:firm.data},b.cookie)).status,403);
  const matter=await call("/api/create-matter",{workspace:w,title:"חוזה סינתטי"},a.cookie);assert.equal(matter.status,200);
+ const people=await call("/api/matter-people-page",{workspace:w,matter:matter.data},a.cookie);
+ assert.equal(people.status,200);assert.equal(people.data.items.length,1);assert.equal(people.data.items[0].user_id,a.data.actor);
+ assert.equal((await call("/api/matter-people-page",{workspace:w,matter:matter.data},b.cookie)).status,403);
+ assert.equal((await call("/api/matter-people-page",{workspace:firm.data,matter:matter.data},a.cookie)).status,403);
  const task=await call("/api/create-task",{workspace:w,matter:matter.data,title:"סקירת חוזה"},a.cookie);assert.equal(task.status,200);
  const view=await call("/api/workspace",{workspace:w},a.cookie);assert.equal(view.status,200);assert.equal(view.data.matters.length,1);assert.equal(view.data.resources.length,1);
  assert.equal((await call("/api/workspace",{workspace:w},b.cookie)).status,403);

@@ -19,7 +19,9 @@ try{
   if(path==="/api/login")return reply({actor});
   if(path==="/api/time-snapshot")return reply({state:"idle",revision:0,server_now:new Date().toISOString()});
   if(path==="/api/workspaces"){workspaceReads++;return reply([{id:w,name:"ראשי"},{id:other,name:"נוסף"}]);}
-  if(path==="/api/workspace-core")return reply({workspace:{id:p.workspace},matters:[{id:m,title:p.workspace===w?"תיק ראשי":"תיק נוסף"}],resources:[{id:doc,matter_id:m,kind:"document",title:"מסמך דמה",status:"open"}]});
+  if(path==="/api/workspace-core")return reply({workspace:{id:p.workspace,kind:"firm"},matters:[{id:m,title:p.workspace===w?"תיק ראשי":"תיק נוסף"}],resources:[{id:doc,matter_id:m,kind:"document",title:"מסמך דמה",status:"open"}]});
+  if(path==="/api/team-page")return reply({workspace:p.workspace,matter:null,items:[{user_id:actor,email:p.workspace===w?"first@example.invalid":"second@example.invalid",role:"owner",active:true}],next:null});
+  if(path==="/api/matter-people-page")return reply({workspace:p.workspace,matter:p.matter,items:[{user_id:actor,email:"participant@example.invalid",role:"lawyer",can_share:false}],next:null});
   if(path==="/api/calendar-list")return reply({items:[],truncated:false,coverage:"own_workspace_calendar_only"});
   if(path==="/api/calendar-availability-grants")return reply({items:shared&&p.workspace===w?[{id:grantId,viewer_id:peer,expires_at:"2027-02-08T10:00:00Z"}]:[],truncated:false});
   if(path==="/api/calendar-grant-availability"){assert.equal(p.workspace,w);assert.equal(p.viewer,peer);assert.equal(p.days,7);assert.equal(p.confirmed,true);shared=true;return reply(grantId);}
@@ -44,6 +46,12 @@ try{
  await page.goto("http://127.0.0.1:4173/connected-fixture");
  await page.locator("#email").fill("test@example.invalid");await page.locator("#password").fill("synthetic");await page.getByRole("button",{name:"התחברות",exact:true}).click();
  await page.getByRole("heading",{name:"תיק ראשי",exact:true}).waitFor();
+ const team=page.locator("#team");
+ await team.getByRole("button",{name:"הצגת הרשימה"}).click();
+ await team.getByText("first@example.invalid",{exact:true}).waitFor();
+ const people=page.locator("#matters section").filter({has:page.getByRole("heading",{name:"משתתפים בתיק",exact:true})}).last();
+ await people.getByRole("button",{name:"הצגת הרשימה"}).click();
+ await people.getByText("participant@example.invalid",{exact:true}).waitFor();
  assert.equal(workspaceReads,1);assert.equal(await page.locator("#versions").getAttribute("aria-busy"),"true");
  const input=page.getByRole("textbox",{name:"כותרת משימה או מסמך בתיק תיק ראשי"});
  await input.fill("טיוטה מקומית");await input.focus();release();
@@ -90,6 +98,10 @@ try{
  assert.equal(readerReads,3);
  await page.locator("#workspace").selectOption(other);
  await page.getByRole("heading",{name:"תיק נוסף",exact:true}).waitFor();
+ assert.equal(await team.getByText("first@example.invalid",{exact:true}).count(),0);
+ assert.equal(await page.getByText("participant@example.invalid",{exact:true}).count(),0);
+ await team.getByRole("button",{name:"הצגת הרשימה"}).click();
+ await team.getByText("second@example.invalid",{exact:true}).waitFor();
  await page.getByText("אין גרסאות מוכנות.",{exact:false}).waitFor();
  assert.equal(await page.getByRole("heading",{name:"תיק ראשי",exact:true}).count(),0);
  assert.equal(await page.locator("#versions").getByRole("checkbox").count(),0);
