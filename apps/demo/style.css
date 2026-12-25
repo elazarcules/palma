@@ -869,3 +869,30 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
  :root[data-protection=normal] #content .palma-fluid-focus-actions .quiet:focus-visible{outline-color:Highlight}
  .palma-fluid-agenda .palma-fluid-row-mark[data-role]{color:CanvasText;background:Canvas}
 }
+
+/* Craft 5.2: shared reading/list grammar and quiet conversational surfaces. */
+#content .palma-work-empty{padding-block:var(--palma-space-4);margin:0;line-height:1.5}
+#content .palma-comparison-change{min-inline-size:0;display:grid;gap:var(--palma-space-2);padding-block:var(--palma-space-4);border-block-end:1px solid var(--hairline)}
+#content .palma-comparison-change:first-child{padding-block-start:0}
+#content .palma-comparison-change:last-child{border-block-end:0;padding-block-end:0}
+#content .palma-comparison-change :is(h3,p){margin:0;overflow-wrap:anywhere}
+#content .palma-comparison-change .compare{gap:var(--palma-space-3)}
+#content .palma-comparison-change .change-side{min-inline-size:0;padding:var(--palma-space-3);border-radius:var(--palma-radius)}
+.palma-dm-bubble{border:0;gap:var(--palma-space-2)}
+.palma-dm-bubble button.quiet{border-color:transparent;text-align:start;justify-self:start}
+.palma-chat-answer{border:0;background:transparent;padding-inline:0;inline-size:100%;line-height:1.6}
+.palma-chat-answer ul{padding-inline-start:var(--palma-space-5)}
+.palma-chat-history-list button{border:0;border-block-end:1px solid var(--hairline);border-radius:0;padding-block:var(--palma-space-2)}
+.palma-chat-history-list button:disabled{border-inline-start:2px solid var(--accent)}
+.palma-chat-hints button{background:transparent;border-color:transparent;color:var(--muted)}
+.palma-dm-composer [role=status]:empty,.palma-chat-composer [role=status]:empty{display:none}
+#content .palma-tool-card:not([data-tool=sheilta]) .palma-living-icon{padding:0;inline-size:24px;block-size:24px;background:transparent;border-radius:0}
+#content .palma-tool-card:not([data-tool=sheilta])>.palma-tile-action{border-color:transparent}
+@media(hover:hover) and (pointer:fine){
+ .palma-chat-hints button:hover,.palma-chat-history-list button:not(:disabled):hover{background:var(--quiet);color:var(--ink)}
+}
+@media(forced-colors:active){
+ .palma-dm-bubble,.palma-chat-question{border:1px solid CanvasText}
+ .palma-chat-history-list button:disabled{border-inline-start-color:Highlight}
+ .palma-chat-hints button,.palma-dm-bubble button.quiet{border:1px solid ButtonText;color:ButtonText}
+}
