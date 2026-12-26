@@ -4,11 +4,12 @@ export {createCommunication} from "./communication-model.mjs";
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls="quiet")=>{const b=el("button",text,cls);b.type="button";b.addEventListener("click",fn);return b;};
 function livingIcon(kind){const svg=semanticIcon(document,kind);svg.classList.add("palma-living-icon");svg.dataset.kind=kind;return svg;}
-export function mountTools(root,{allowed,open,welcome,reset,first}){
+export function mountTools(root,{allowed,open,welcome,reset,first,order=[]}){
  const grid=el("div",undefined,"palma-tools-grid palma-template-grid");if(first)grid.dataset.enter="once";
  const defs=[["sheilta","שאילתא","שיחה, מקורות, השוואה ותוצרי עבודה"],["docs","מסמכים והשוואה","גרסאות, סעיפים ושינויים"],["time","זמן ומועדים","יומן, ארבע שכבות זמן ורישום שעות"],["finance","כספים","חיובים, הוצאות ותצוגת תהליכים"],["inbox","קליטת מסמכים","טיוטות נכנסות, שיוך ותיוק"],["tasks","משימות","סקירה והשלמת פעולות"],["help","הדרכה","התנסות במסלולי העבודה"],["settings","הגדרות חוויה","תנועה, נראות, פרטיות ומשוב"],["history","היסטוריית פעולות","סקירה וחזרה לפעולות בדמו"]];
  for(const [kind,title,desc] of defs){const card=el("article",undefined,"row-item palma-tool-card palma-template-tile");card.dataset.tool=kind;const body=el("div",undefined,"palma-tool-body");body.append(livingIcon(kind),el("h3",title),el("p",desc,"muted"));const b=button("פתיחת "+title,()=>{if(allowed())open(kind);},kind==="sheilta"?"primary":"quiet");b.classList.add("palma-tile-action");b.setAttribute("aria-label","פתיחת "+title);decorateAction(b,{kind:kind==="sheilta"?"primary":"secondary",symbol:"chevron"});card.append(body,b);grid.append(card);}
- const access=el("article",undefined,"row-item palma-tool-card palma-template-tile"),body=el("div",undefined,"palma-tool-body");body.append(livingIcon("welcome"),el("h3","הרשמה והתחברות"),el("p","תצוגה מקדימה של תהליך הכניסה","muted"));const a=el("a","תצוגת מסך הכניסה","quiet");a.href=welcome;a.classList.add("palma-tile-action");access.append(body,a);grid.append(access);
+ const access=el("article",undefined,"row-item palma-tool-card palma-template-tile");access.dataset.tool="welcome";const body=el("div",undefined,"palma-tool-body");body.append(livingIcon("welcome"),el("h3","הרשמה והתחברות"),el("p","תצוגה מקדימה של תהליך הכניסה","muted"));const a=el("a","תצוגת מסך הכניסה","quiet");a.href=welcome;a.classList.add("palma-tile-action");access.append(body,a);grid.append(access);
+ const cards=new Map([...grid.children].map(card=>[card.dataset.tool,card]));for(const id of order){const card=cards.get(id);if(card)grid.append(card);}
  const lab=el("a","Palma Motion Lab · מעבדת תנועה","quiet");lab.href=new URL("./motion-lab.html",import.meta.url).href;lab.addEventListener("click",e=>{if(!allowed())e.preventDefault();});
  root.append(grid,lab,button("איפוס סביבת ההתנסות",()=>{if(allowed())reset();}));
 }
