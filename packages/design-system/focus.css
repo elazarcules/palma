@@ -42,10 +42,25 @@ dialog[data-attention-mode][data-attention-presentation=modal]::backdrop{backgro
 @media(max-width:700px){
  .palma-action-dialog[data-attention-mode=execute]{inset-inline:0;inset-block-end:var(--palma-action-bottom,0px);inline-size:100%;block-size:calc(var(--palma-focus-available) * var(--palma-focus-detent));max-block-size:var(--palma-focus-available);border-end-start-radius:0;border-end-end-radius:0;scrollbar-gutter:auto}
 }
-.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true]{overflow:auto}
-.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-panel{display:flex;flex-direction:column;block-size:auto}
-.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-content{overflow:visible;align-content:start}
-@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open]{transition:inline-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease),block-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease)}}
+/* Keyboard and short viewport: preserve the action dock, scroll the task only.
+   The native viewport remains authoritative; no zoom lock or duplicated buttons. */
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-panel{grid-template-rows:minmax(0,auto) minmax(0,1fr) auto}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-head{max-block-size:calc(var(--palma-focus-available) * .32);overflow:auto;padding:var(--palma-space-2) var(--palma-panel-padding);gap:var(--palma-space-1)}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-panel h2{font-size:1rem}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-content{overflow:auto;align-content:start;padding-block:var(--palma-space-2)}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-dock{display:flex;align-items:center;gap:var(--palma-space-2);padding:var(--palma-space-2) var(--palma-panel-padding);padding-block-end:max(var(--palma-space-2),env(safe-area-inset-bottom))}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-dock button{min-inline-size:0;flex:0 1 auto;padding-inline:var(--palma-space-2)}
+.palma-action-dialog[data-attention-mode=execute][data-short-viewport=true] .palma-action-dock button.primary{flex:1 1 0}
+@media(max-width:700px){
+ .palma-action-dialog[data-attention-mode=execute][data-short-viewport=true]{block-size:var(--palma-focus-available);max-block-size:var(--palma-focus-available)}
+}
+/* An unusually tiny viewport still exposes all controls via native scrolling. */
+.palma-action-dialog[data-attention-mode=execute][data-tiny-viewport=true]{overflow:auto}
+.palma-action-dialog[data-attention-mode=execute][data-tiny-viewport=true] .palma-action-panel{display:flex;flex-direction:column;block-size:auto}
+.palma-action-dialog[data-attention-mode=execute][data-tiny-viewport=true] .palma-action-head{max-block-size:none;overflow:visible}
+.palma-action-dialog[data-attention-mode=execute][data-tiny-viewport=true] .palma-action-content{overflow:visible}
+.palma-action-dialog[data-attention-mode=execute][data-tiny-viewport=true] .palma-action-dock{position:sticky;inset-block-end:0}
+@media(prefers-reduced-motion:no-preference){:root:not([data-motion=reduce]) .palma-action-dialog[open][data-surface-transition=true]:not([data-short-viewport=true]){transition:inline-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease),block-size var(--palma-surface-duration,var(--palma-panel)) var(--palma-motion-ease)}}
 .palma-action-outline{position:fixed;box-sizing:border-box;z-index:4;pointer-events:none;user-select:none;background:transparent;border:1px solid var(--accent);margin:0;padding:0;opacity:0}
 @media(prefers-reduced-motion:reduce),(forced-colors:active){.palma-action-outline{display:none!important}}
 :root[data-motion=reduce] .palma-action-outline{display:none!important}
