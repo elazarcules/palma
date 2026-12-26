@@ -226,7 +226,7 @@ function openPage(p,m=null,c=null,{origin=null,target=".palma-page-heading",kind
  }
 }
 function section(root,title,action,summary,kind="surface"){return pageSection(root,title,{action,summary,kind});}
-function row(parent,title,sub,action,avatar,semantic){let r=el("div",undefined,"row-item"),body=el("div",undefined,"row-main");if(avatar)r.append(el("div",avatar,"avatar"));body.append(el("h3",title));if(sub)body.append(el("p",sub,"muted"));if(semantic)body.append(semanticLabel(document,semantic.role,semantic.label,{pill:true}));r.append(body);if(action)r.append(action);parent.append(r);}
+function row(parent,title,sub,action,avatar,semantic,{titleRole=null}={}){let r=el("div",undefined,"row-item"),body=el("div",undefined,"row-main");if(avatar)r.append(el("div",avatar,"avatar"));body.append(titleRole?semanticLabel(document,titleRole,title,{tag:"h3"}):el("h3",title));if(sub)body.append(el("p",sub,"muted"));if(semantic)body.append(semanticLabel(document,semantic.role,semantic.label,{pill:true}));r.append(body);if(action)r.append(action);parent.append(r);}
 const safe=()=>{let s=ctx.snapshot();return !s.locked&&s.mode==="normal";};
 function heading(root,title,subtitle){return pageHeading(root,title,subtitle,{route:page});}
 function selectOne(kind,id){if(grace.active()){say("יש לבטל או לסיים את הפעולה הממתינה תחילה");return false;}let s=ctx.snapshot();if(!ctx.setSelection([{id,kind,workspace:s.workspace}]))return false;return true;}
@@ -337,11 +337,11 @@ function inlineList(panel,allowed,family){
 }
 function taskList(root,items){
  const scope=key,route=page,matter=matterId,allowed=()=>safe()&&key===scope&&page===route&&matterId===matter&&root.isConnected;
- const open=items.filter(t=>!t.done).length,p=section(root,"משימות",null,open+" פתוחות · "+(items.length-open)+" הושלמו","list");if(!items.length)emptyWorkList(p,"אין משימות בהקשר הנוכחי.");
+ const open=items.filter(t=>!t.done).length,p=section(root,page==="tasks"?"כל המשימות":"משימות",null,open+" פתוחות · "+(items.length-open)+" הושלמו","list");if(!items.length)emptyWorkList(p,"אין משימות בהקשר הנוכחי.");
  const add=inlineList(p,allowed,"task"),matters=model.read(scope).matters;
  for(const [index,t] of items.entries()){
   const m=matters.find(x=>x.id===t.matter);
-  add({index,title:t.title,subtitle:t.done?"הושלמה":"ממתינה",action:t.done?semanticLabel(document,"success","בוצע",{pill:true}):btn("סקירה והשלמה",()=>{if(allowed()&&selectOne("task",t.id)){renderSuggestions();choose("task.complete");}}),semantic:t.done?null:{role:"review",label:"ממתינה"},facts:[["תיק משויך",m?.title??"אין תיק משויך"],["מספר תיק",m?.number??"—"]]});
+  add({index,title:t.title,action:t.done?null:btn("סקירה והשלמה",()=>{if(allowed()&&selectOne("task",t.id)){renderSuggestions();choose("task.complete");}}),semantic:t.done?{role:"success",label:"הושלמה"}:{role:"review",label:"ממתינה"},facts:[["תיק משויך",m?.title??"אין תיק משויך"],["מספר תיק",m?.number??"—"]]});
  }
 }
 function matterList(root,items){
@@ -504,7 +504,7 @@ function renderContent(){
    row(p,i.title,i.source,i.read?semanticLabel(document,"success","שויך",{pill:true}):trigger);
   }return;
  }
- if(page==="matters"){heading(root,"תיקים","תצוגה לפי עניין משפטי.");matterList(root,data.matters);return;}
+ if(page==="matters"){heading(root,"תיקים");matterList(root,data.matters);return;}
  if(page==="create"){
   heading(root,"פתיחת תיק","כדי לשמור על דמו בטוח, התיק החדש נוצר מנתונים סינתטיים בלבד.");
   const scope=key,allowed=()=>safe()&&key===scope&&page==="create"&&root.isConnected;
@@ -520,7 +520,7 @@ function renderContent(){
  for(const change of c.changes){const item=el("article",undefined,"palma-comparison-change");item.append(el("h3",change.id+" · "+change.title),el("p",change.numeric?"שינוי מספרי · דרושה סקירה":"שינוי תוכן · דרושה סקירה","muted"));let g=el("div",undefined,"compare");for(const [label,text,cls] of [["לפני",change.before,"old"],["אחרי",change.after,"new"]]){let side=el("div",undefined,"change-side");side.append(el("small",label),el("p",text??"—",cls));g.append(side);}item.append(g);p.append(item);}if(!c.changes.length)p.append(el("p","לא נמצאו הבדלים בסעיפי הדמה."));return;}
  if(page==="tasks"){heading(root,"משימות","סקירה לפני השלמה.");taskList(root,data.tasks);return;}
  if(page==="people"){heading(root,"אנשים","לקוחות וקולגות בסביבה הנוכחית.");root.append(btn("הודעות ושיחות",()=>openAttention("messages"),"quiet"));peopleList(root,data);return;}
- if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן",null,null,"list");for(const [a,b,role] of [["יומן וזמינות","פגישות, זמינות ופגרות","appointment"],["מועדים משפטיים","מועדים לפי דין והחלטות","deadline"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם","factual"],["מועדי רשויות","מסים, מכס והגשות","authority"]])row(p,a,b,semanticLabel(document,role,a,{pill:true}));section(root,"בחירת תאריך ושעה").append(createTimePicker(document));const timeAction=btn("פתיחת Palma Time",()=>openPage("worktime",null,null,{origin:timeAction,returnKey:"calendar-time"}),"primary");timeAction.dataset.continuityKey="calendar-time";section(root,"רישום שעות עבודה").append(timeAction);return;}
+ if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן",null,null,"list");for(const [a,b,role] of [["יומן וזמינות","פגישות, זמינות ופגרות","appointment"],["מועדים משפטיים","מועדים לפי דין והחלטות","deadline"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם","factual"],["מועדי רשויות","מסים, מכס והגשות","authority"]])row(p,a,b,null,null,null,{titleRole:role});section(root,"בחירת תאריך ושעה").append(createTimePicker(document));const timeAction=btn("פתיחת Palma Time",()=>openPage("worktime",null,null,{origin:timeAction,returnKey:"calendar-time"}),"primary");timeAction.dataset.continuityKey="calendar-time";section(root,"רישום שעות עבודה").append(timeAction);return;}
  if(page==="help"){heading(root,"עזרה","נסה לקלוט טיוטה, לפתוח תיק, להשוות שתי גרסאות ולהשלים משימה. הנתונים נשמרים ברענון פנימי ומתאפסים בטעינה מחדש של הדפדפן.");root.append(btn("חזרה להיום",()=>openPage("today"),"primary"));return;}
  heading(root,"כלים","סביבות עבודה ופעולות מהירות");const scope=key;mountTools(root,{allowed:()=>safe()&&key===scope&&page==="tools",first:communication.firstTools(scope),open:openPage,welcome:new URL("./welcome.html",import.meta.url).href,reset:()=>{continuity.cancel();returnTrail.clear();cancelPending();rewind.clear(key);model.reset(key);worktime.reset(key);attention.reset(key);captureAudit.reset(key);sheilta.reset(key);communication.reset(key);openPage("today");}});
 }
