@@ -1,5 +1,6 @@
 import {glide,motionEnter,cancelMotion} from "./flow.mjs";
 import {mountFinanceComposer} from "./finance-composer.mjs";
+import {semanticLabel} from "./semantic.mjs";
 import {FINANCE_INTENTS} from "./finance-draft.mjs";
 // F1 synthetic preview: only local demo drafts, no financial records or external operations.
 export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={}){
@@ -24,8 +25,8 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={
   root.dataset.financePage=current;glide(nav,{animate:focus});
   if(current==="overview"){
    const metrics=el("section",undefined,"pf-metrics palma-template-grid");metrics.setAttribute("aria-label","מדדים פיננסיים — מקום שמור");
-   for(const [label,sub,role,path] of [["נגבה החודש","תקבולים שהתאמתם אומתה","inflow","M12 4v14m-5-5 5 5 5-5M4 20h16"],["יתרת חובות","לאחר שיוך תקבולים וזיכויים","neutral","M5 4h14v16H5zM8 9h8M8 13h6"],["עבודה שטרם חויבה","רק עבודה שאושרה לחיוב","review","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"],["הוצאות החודש","הוצאות שטרם סווגו בנפרד","outflow","M12 20V6m-5 5 5-5 5 5M4 4h16"]]){
-    const item=el("div",undefined,"pf-metric palma-template-metric"),head=el("h2",undefined,"palma-semantic palma-semantic-label");head.dataset.role=role;const svg=doc.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","palma-semantic-symbol");svg.setAttribute("aria-hidden","true");const shape=doc.createElementNS(svg.namespaceURI,"path");shape.setAttribute("d",path);svg.append(shape);head.append(svg,el("span",label));item.append(head,el("strong","—","pf-value"),el("p",sub,"muted"));metrics.append(item);
+   for(const [label,sub,role,metric] of [["נגבה החודש","תקבולים שהתאמתם אומתה","inflow"],["יתרת חובות","לאחר שיוך תקבולים וזיכויים","neutral","receivables"],["עבודה שטרם חויבה","רק עבודה שאושרה לחיוב","review","unbilled"],["הוצאות החודש","הוצאות שטרם סווגו בנפרד","outflow"]]){
+    const item=el("div",undefined,"pf-metric palma-template-metric"),head=semanticLabel(doc,role,label,{tag:"h2",metric});item.append(head,el("strong","—","pf-value"),el("p",sub,"muted"));metrics.append(item);
    }body.append(metrics);
    const q=card("דורש טיפול","כאן יופיעו פריטים שבאמת מחייבים תשומת לב.");
    pair(q,"חיובים שממתינים לסקירה","שעות, שכר טרחה והוצאות",button("לסקירת הכנסות",()=>go("income")));
@@ -36,7 +37,7 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={
    const actions=card("מה תרצה לעשות?","אשף פעולה סינתטי לחשבונית ובקשת תשלום. יתר הפעולות הן המחשה בלבד.");
    const intents=[["בקשת תשלום","דרישת תשלום או שכר טרחה"],["הכנת חשבונית","חיובים שאושרו"],["תיעוד תקבול","רישום תשלום שהתקבל"],["הצעת שכר טרחה","הסכם או הצעה ללקוח"],["תיקון מסמך","זיכוי או תיקון בהתאם לכללים"]];
    for(const [title,desc] of intents){
-    const trigger=button("המחשה",()=>{if(FINANCE_INTENTS.includes(title))draftComposer.open(title,trigger);else{composer=title;render(true);}},"quiet");pair(actions,title,desc,trigger);
+    const trigger=button("המחשה",()=>{if(FINANCE_INTENTS.includes(title))draftComposer.open(title,trigger);else{composer=title;render(true);}},"quiet");trigger.setAttribute("aria-label","המחשה: "+title);pair(actions,title,desc,trigger);
    }
    if(composer){const p=card("תצוגת אשף — "+composer,"מקום שמור · לא ניתן להזין נתונים או להפיק מסמך.");for(const [t,d] of [["לקוח ותיק","טרם שויך"],["ישות מנפיקה","טרם הוגדרה"],["סכום ומטבע","—"],["מסמך מקור ואישור","טרם זמינים"]])pair(p,t,d);p.append(button("סגירת המחשה",()=>{composer=null;render(true);}));body.append(p);}
    body.append(actions);const q=card("חיובים וגבייה","מקום שמור לרשומות המקושרות לתיקים ולהסכמי שכר טרחה.");for(const [t,d] of [["חיובים לאישור","מגיעים מ־Palma Time והוצאות"],["מסמכים","תצוגת חשבוניות, קבלות וזיכויים"],["חובות והתאמות","תקבולים חלקיים, שיוכים ומחלוקות"]])pair(q,t,d,future());body.append(q);
