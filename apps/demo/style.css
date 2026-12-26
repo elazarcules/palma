@@ -887,9 +887,9 @@ button[data-action-kind] svg{inline-size:20px;block-size:20px}
 button[data-action-kind]:focus-visible,a.palma-tile-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 button[data-action-kind]:disabled{opacity:.5}
 @media(max-width:700px){
- :root[data-dock=adaptive] #adaptive-dock{max-height:none;gap:0}
+ :root[data-dock=adaptive] #adaptive-dock{max-height:none;gap:0;--dock-overlay-limit:max(0px,calc(var(--dock-available,100dvh) - var(--dock-base,116px) - 20px))}
  :root[data-dock=adaptive] #dock-surface{position:relative;overflow:visible;flex:none}
- :root[data-dock=adaptive] :is(#dock-shelf,#dock-focus,#dock-accessory){position:absolute;inset-inline:0;inset-block-end:calc(100% + 4px);max-block-size:max(0px,calc(var(--dock-available,100dvh) - var(--dock-base,116px) - 20px));overflow:auto;overscroll-behavior:contain;pointer-events:auto;background:var(--elevated);border:1px solid var(--line);border-radius:var(--palma-card-radius)}
+ :root[data-dock=adaptive] :is(#dock-shelf,#dock-focus,#dock-accessory){position:absolute;inset-inline:0;inset-block-end:calc(100% + 4px);max-block-size:var(--dock-overlay-limit);overflow:auto;overscroll-behavior:contain;pointer-events:auto;background:var(--elevated);border:1px solid var(--line);border-radius:var(--palma-card-radius)}
  :root[data-dock=adaptive] #dock-focus:has(.omni-panel[hidden]),:root[data-dock=adaptive] #dock-accessory:has(.palma-recovery[hidden]){display:none}
  :root[data-dock=adaptive] #dock-grip{inline-size:64px;flex:none}
  :root[data-dock=adaptive] #mobile-nav .nav-button{block-size:56px;min-block-size:56px;overflow:hidden}
