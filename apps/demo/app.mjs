@@ -16,7 +16,7 @@ import {createWorktime} from "./packages/design-system/worktime.mjs";
 import {mountWorktime,mountTimeDial} from "./packages/design-system/worktime-view.mjs";
 import {createTimePicker} from "./packages/design-system/time-picker.mjs";
 import {createElasticReveal,createEdgeReveal} from "./packages/design-system/elastic-reveal.mjs";
-import {bindDockGrip,createDockGeometry} from "./packages/design-system/dock.mjs";
+import {bindDockGrip,createDockGeometry,dockPreviewHeight} from "./packages/design-system/dock.mjs";
 import {semanticIcon,decorateAction} from "./packages/design-system/symbols.mjs";
 import {appearancePreferences,createBrandReveal} from "./packages/design-system/appearance.mjs";
 import {createCaptureAudit} from "./packages/design-system/capture-audit.mjs";
@@ -649,7 +649,7 @@ const cancelDockDrag=bindDockGrip(grip,{isOpen:()=>shelfOpen,canStart:()=>dockMo
  cancelMotion(shelf);
  if(shelf.hidden){fillShelf();shelf.hidden=false;}
  shelf.inert=true;shelf.removeAttribute("aria-hidden");shelf.style.overflow="hidden";
- const natural=shelf.scrollHeight;shelf.style.maxHeight=Math.round(p*natural)+"px";
+ const natural=shelf.scrollHeight;shelf.style.maxHeight=dockPreviewHeight(p,natural);
 },settle:(open,options)=>setShelf(open,options),toggle:()=>setShelf(!shelfOpen)});
 function sizeDock(){dockGeometry.schedule();}
 function mountDock(){
