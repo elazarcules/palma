@@ -17,7 +17,7 @@ dialog[data-attention-mode][data-attention-presentation=modal]::backdrop{backgro
 .palma-action-head{border-block-end:1px solid var(--hairline);display:grid;gap:var(--palma-space-2)}
 .palma-action-tools{display:flex;justify-content:space-between;gap:var(--palma-space-2);flex-wrap:wrap}
 .palma-action-tools button,.palma-action-content button,.palma-action-dock button{min-block-size:var(--palma-target);min-inline-size:var(--palma-target)}
-.palma-action-grip{touch-action:none;user-select:none}
+.palma-action-grip{touch-action:pinch-zoom;user-select:none}
 .palma-action-panel h2{margin:0;font-size:1.125rem;line-height:1.45;overflow-wrap:anywhere}
 .palma-action-panel .palma-action-content{display:grid;gap:var(--palma-space-3);min-inline-size:0;min-block-size:0;padding:var(--palma-panel-padding);overflow:auto;overscroll-behavior:contain;align-content:start}
 .palma-action-content p{margin:0}
