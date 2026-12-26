@@ -52,7 +52,7 @@ export function bindDockGrip(button,{isOpen,canStart,preview,settle,toggle}){
 export function dockPreviewHeight(progress,naturalHeight){
  const p=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
  const h=Number.isFinite(naturalHeight)?Math.max(0,naturalHeight):0;
- return "min("+Math.round(p*h)+"px, var(--dock-overlay-limit, 100dvh))";
+ return "calc(min("+Math.round(h)+"px, var(--dock-overlay-limit, 100dvh)) * "+p+")";
 }
 
 // Single coalesced viewport writer. Reserve only the stable base, never the
