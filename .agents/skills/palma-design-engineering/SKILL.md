@@ -11,7 +11,7 @@ This is an original project-specific orchestration skill, not a replacement or a
 
 ## Authority and dependencies
 
-Read ../palma-fluid/SKILL.md first and its relevant references. The approved Palma design system, brand, domain contracts, accessibility, privacy and security requirements override external aesthetic advice. Do not redesign unrelated surfaces or introduce dependencies without justification.
+Read .agents/skills/palma-fluid/SKILL.md from the repository root first and its relevant references. The approved Palma design system, brand, domain contracts, accessibility, privacy and security requirements override external aesthetic advice. Do not redesign unrelated surfaces or introduce dependencies without justification.
 
 Discover and read the actual installed skills before using them:
 - design-taste-frontend (Leonxlnx/taste-skill): composition, visual direction, typography, meaningful content, anti-generic review and browser-based validation.
