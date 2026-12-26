@@ -1006,3 +1006,13 @@ button[data-action-kind]:disabled{opacity:.5}
 :root[data-environment=preview] .matter-context{inset-block-start:calc(88px + var(--palma-announcement-height));max-block-size:calc(100dvh - 104px - var(--palma-announcement-height))}
 .palma-compact-actions{display:flex;justify-content:flex-end;margin-block-end:6px}
 .palma-compact-actions:not(:has(button:not([hidden]))){display:none}
+
+/* Device-only navigation ordering: explicit accessible controls, no drag requirement. */
+.palma-navigation-settings h3{margin-block-start:var(--palma-space-4)}
+.palma-navigation-settings label{display:flex;justify-content:space-between;align-items:center;gap:var(--palma-space-2)}
+.palma-navigation-settings select{min-inline-size:0;max-inline-size:65%}
+.palma-navigation-order{list-style:none;padding:0;margin:0;display:grid;gap:var(--palma-space-1)}
+.palma-navigation-order li{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);flex-wrap:wrap;border-block-end:1px solid var(--hairline);min-block-size:var(--palma-target)}
+.palma-navigation-order-actions{display:flex;gap:var(--palma-space-1)}
+.palma-navigation-order-actions button{min-block-size:var(--palma-target);padding-inline:var(--palma-space-2)}
+#dock-command .omni-dock span{font-weight:600;color:var(--ink)}
