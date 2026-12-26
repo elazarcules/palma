@@ -147,3 +147,39 @@ test("Nested return trail restores exact source, ignores same route and clears o
  trail.navigate(list,matter,{key:"m1"});trail.navigate(matter,r("inbox"));assert.equal(trail.parent(matter),null);
  trail.navigate(list,matter,{key:"m1"});trail.clear();assert.equal(trail.parent(matter),null);
 });
+test("Route choreography leaves the focused surface and reading surfaces still; anchored cue is exclusive",async()=>{
+ const {choreographRoute}=await import("./flow.mjs");
+ const doc={hidden:false,activeElement:null,documentElement:{dir:"rtl",dataset:{protection:"normal"}},defaultView:{matchMedia:()=>({matches:false})}};
+ const calls=[],focused={};let readingRoute=false;
+ function surface(name,{reading=false,containsFocus=false}={}){
+  return {ownerDocument:doc,isConnected:true,matches:selector=>selector==="[data-section-kind=reading]"?reading:true,closest:()=>null,getClientRects:()=>[{}],contains:node=>containsFocus&&node===focused,animate:(frames,timing)=>{calls.push({name,frames,timing});return {cancel(){}};}};
+ }
+ const a=surface("heading"),b=surface("focused",{containsFocus:true}),c=surface("legal-text",{reading:true}),d=surface("queue");
+ const root={...surface("root"),children:[a,b,c,d],closest:selector=>selector==="[data-route-family=reading]"&&readingRoute?{}:null};
+ doc.activeElement=focused;
+ assert.equal(choreographRoute(root).length,2);
+ assert.deepEqual(calls.map(x=>x.name),["heading","queue"]);
+ assert.ok(calls[0].frames[0].transform.includes("-10px"));
+ calls.length=0;assert.deepEqual(choreographRoute(root,{anchor:a}),[]);assert.equal(calls.length,0);
+ readingRoute=true;assert.deepEqual(choreographRoute(root),[]);assert.equal(calls.length,0);
+ readingRoute=false;doc.documentElement.dataset.motion="reduce";assert.deepEqual(choreographRoute(root),[]);assert.equal(calls.length,0);
+});
+test("Surface gesture release uses latest coordinates, rejects horizontal motion and restores capture",async()=>{
+ const {bindSurfaceDrag}=await import("./flow.mjs");
+ function harness(open=false){
+  const handlers=new Map(),global=new Map(),results=[],previews=[];let capture=null,allowed=true;
+  const target=map=>({addEventListener:(name,fn)=>map.set(name,fn),removeEventListener:name=>map.delete(name)});
+  const doc={...target(global),defaultView:target(global)};
+  const handle={...target(handlers),ownerDocument:doc,setPointerCapture:id=>capture=id,hasPointerCapture:id=>capture===id,releasePointerCapture:()=>capture=null};
+  const dispose=bindSurfaceDrag(handle,{isOpen:()=>open,allowed:()=>allowed,preview:(offset,armed)=>previews.push([offset,armed]),finish:(commit,offset)=>results.push([commit,offset])});
+  const event=(name,x=0,y=0)=>handlers.get(name)({pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y});
+  return {event,dispose,results,previews,disable:()=>allowed=false,get capture(){return capture;},handlers};
+ }
+ const a=harness();a.event("pointerdown",0,100);a.event("pointermove",0,85);a.event("pointerup",0,15);
+ assert.equal(a.results[0][0],true);assert.equal(a.capture,null);a.dispose();assert.equal(a.handlers.size,0);
+ const b=harness();b.event("pointerdown",0,100);b.event("pointermove",0,10);b.event("pointerup",0,95);assert.deepEqual(b.results,[[false,0]]);
+ const c=harness();c.event("pointerdown",0,100);c.event("pointermove",30,98);c.event("pointerup",0,5);assert.deepEqual(c.results,[[false,0]]);
+ const d=harness(true);d.event("pointerdown",0,10);d.event("pointerup",0,90);assert.equal(d.results[0][0],true);
+ const e=harness();e.event("pointerdown",0,100);e.event("pointermove",0,10);e.disable();e.event("pointercancel");assert.equal(e.results[0][0],false);assert.equal(e.capture,null);
+});
+
