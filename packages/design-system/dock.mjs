@@ -10,13 +10,24 @@ export function dockDetent(open,dy,cancelled=false){
 }
 export function bindDockGrip(button,{isOpen,canStart,preview,settle,toggle}){
  let active=null,swallow=false;
+ function sample(e){
+  if(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))return;
+  active.dy=e.clientY-active.y;
+  if(active.axis==="pending")active.axis=dockDrag(e.clientX-active.x,active.dy);
+ }
  function finish(e,cancelled){
   if(!active||e.pointerId!==active.id)return;
+  // The release can arrive without a final pointermove (coalesced input).
+  if(!cancelled)sample(e);
   const a=active;active=null;
-  swallow=a.axis!=="pending"||cancelled;
-  if(!cancelled&&a.axis==="vertical"&&canStart())settle(dockDetent(a.open,a.dy),{fromDrag:true});
-  else preview(null);
-  if(button.hasPointerCapture?.(a.id))button.releasePointerCapture(a.id);
+  const allowed=canStart();
+  swallow=a.axis!=="pending"||cancelled||!allowed;
+  try{
+   if(!cancelled&&a.axis==="vertical"&&allowed)settle(dockDetent(a.open,a.dy),{fromDrag:true});
+   else preview(null);
+  }finally{
+   if(button.hasPointerCapture?.(a.id))button.releasePointerCapture(a.id);
+  }
  }
  button.addEventListener("pointerdown",e=>{
   if(active){finish({pointerId:active.id},true);return;}
@@ -26,8 +37,8 @@ export function bindDockGrip(button,{isOpen,canStart,preview,settle,toggle}){
  });
  button.addEventListener("pointermove",e=>{
   if(!active||active.id!==e.pointerId)return;
-  active.dy=e.clientY-active.y;
-  if(active.axis==="pending")active.axis=dockDrag(e.clientX-active.x,active.dy);
+  if(!canStart()){finish(e,true);return;}
+  sample(e);
   if(active.axis==="vertical")preview(active.open?Math.max(0,Math.min(1,1-active.dy/160)):Math.max(0,Math.min(1,-active.dy/160)));
  });
  button.addEventListener("pointerup",e=>finish(e,false));
@@ -35,6 +46,13 @@ export function bindDockGrip(button,{isOpen,canStart,preview,settle,toggle}){
  button.addEventListener("lostpointercapture",e=>finish(e,true));
  button.addEventListener("click",e=>{if(swallow&&e.detail!==0){swallow=false;return;}swallow=false;if(canStart())toggle();});
  return ()=>{if(active)finish({pointerId:active.id},true);};
+}
+
+// The preview must respect the same available viewport cap as the open shelf.
+export function dockPreviewHeight(progress,naturalHeight){
+ const p=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
+ const h=Number.isFinite(naturalHeight)?Math.max(0,naturalHeight):0;
+ return "min("+Math.round(p*h)+"px, var(--dock-overlay-limit, 100dvh))";
 }
 
 // Single coalesced viewport writer. Reserve only the stable base, never the
