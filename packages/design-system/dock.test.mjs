@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {dockDrag,dockDetent,dockViewport,createDockGeometry} from "./dock.mjs";
+import {dockDrag,dockDetent,dockViewport,createDockGeometry,bindDockGrip,dockPreviewHeight} from "./dock.mjs";
 test("vertical intent, horizontal rejection and touch slop",()=>{
  assert.equal(dockDrag(2,5),"pending");assert.equal(dockDrag(20,-3),"cancel");assert.equal(dockDrag(2,-20),"vertical");
 });
@@ -19,4 +19,38 @@ test("viewport bursts coalesce; unchanged measurements do not rewrite styles",()
  const win={innerHeight:900,visualViewport:{height:600},requestAnimationFrame:f=>(cb=f,1),cancelAnimationFrame:()=>{}};
  const root={style,ownerDocument:{documentElement:{style}}},base={isConnected:true,getBoundingClientRect:()=>({height:116})};
  const g=createDockGeometry({win,root,base,active:()=>true});g.schedule();const first=cb;g.schedule();assert.equal(cb,first);cb();assert.equal(writes,4);g.schedule();cb();assert.equal(writes,4);
+});
+function gripHarness(open=false){
+ const handlers=new Map(),settled=[],previews=[];let captured=null,allowed=true,toggles=0;
+ const button={addEventListener:(name,fn)=>handlers.set(name,fn),setPointerCapture:id=>{captured=id;},hasPointerCapture:id=>captured===id,releasePointerCapture:()=>{captured=null;}};
+ const cancel=bindDockGrip(button,{isOpen:()=>open,canStart:()=>allowed,preview:p=>previews.push(p),settle:(next,opts)=>{settled.push([next,opts]);open=next;},toggle:()=>{toggles++;open=!open;}});
+ const event=(name,x=0,y=0,extra={})=>handlers.get(name)({pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y,detail:1,...extra});
+ return {event,cancel,settled,previews,disallow:()=>{allowed=false;},get captured(){return captured;},get toggles(){return toggles;}};
+}
+test("dock release samples actual coordinates even without a final pointermove",()=>{
+ const g=gripHarness();g.event("pointerdown",0,100);g.event("pointermove",0,80);g.event("pointerup",0,30);g.event("click");
+ assert.deepEqual(g.settled,[[true,{fromDrag:true}]]);assert.equal(g.toggles,0);assert.equal(g.captured,null);
+ const h=gripHarness(true);h.event("pointerdown",0,30);h.event("pointerup",0,100);h.event("click");
+ assert.deepEqual(h.settled,[[false,{fromDrag:true}]]);assert.equal(h.toggles,0);
+});
+test("dock reversal uses release position and horizontal gestures remain rejected",()=>{
+ const g=gripHarness();g.event("pointerdown",0,100);g.event("pointermove",0,20);g.event("pointerup",0,95);g.event("click");
+ assert.deepEqual(g.settled,[[false,{fromDrag:true}]]);assert.equal(g.toggles,0);
+ const h=gripHarness();h.event("pointerdown",0,100);h.event("pointermove",20,99);h.event("pointerup",20,10);h.event("click");
+ assert.deepEqual(h.settled,[]);assert.equal(h.toggles,0);
+});
+test("permission loss and cancellation release capture without toggling",()=>{
+ const g=gripHarness();g.event("pointerdown",0,100);g.event("pointermove",0,80);g.disallow();g.event("pointermove",0,30);g.event("pointerup",0,30);
+ assert.deepEqual(g.settled,[]);assert.equal(g.previews.at(-1),null);assert.equal(g.captured,null);
+ const h=gripHarness();h.event("pointerdown",0,100);h.event("pointermove",0,20);h.event("pointercancel");h.event("click");
+ assert.deepEqual(h.settled,[]);assert.equal(h.toggles,0);assert.equal(h.captured,null);
+});
+test("tap and keyboard remain available; cancelled pointer does not swallow keyboard activation",()=>{
+ const g=gripHarness();g.event("pointerdown");g.event("pointerup");g.event("click");assert.equal(g.toggles,1);
+ g.event("pointerdown");g.cancel();g.event("click",0,0,{detail:0});assert.equal(g.toggles,2);
+});
+test("preview height is proportional to capped available overlay and clamps invalid input",()=>{
+ assert.equal(dockPreviewHeight(.5,300),"calc(min(300px, var(--dock-overlay-limit, 100dvh)) * 0.5)");
+ assert.equal(dockPreviewHeight(2,300),"calc(min(300px, var(--dock-overlay-limit, 100dvh)) * 1)");
+ assert.equal(dockPreviewHeight(NaN,-1),"calc(min(0px, var(--dock-overlay-limit, 100dvh)) * 0)");
 });
