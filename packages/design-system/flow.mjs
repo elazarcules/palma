@@ -70,8 +70,11 @@ function mayAnimate(node){
 export function choreographRoute(root,{direction=1,animate=true,anchor=null}={}){
  cancelMotion(root);
  if(!animate||!mayAnimate(root))return [];
- // Only top-level surfaces: never stagger rows of legal text or scale an editor.
- const nodes=[...root.children].filter(e=>e.matches(".palma-page-heading,.palma-fluid-today,.palma-fluid-agenda-slot,.section-title,.panel,.matter-workspace,.pt-shell,.sheilta,.pf-shell,.metrics,.palma-template-grid")&&e.getClientRects().length&&(!anchor||e!==anchor&&!e.contains(anchor))).slice(0,4);
+ // An anchored continuity cue already owns this transition. Reading routes and
+ // focused content must remain still; semantic state and focus are already live.
+ if(anchor||root.closest("[data-route-family=reading]"))return [];
+ const focused=root.ownerDocument.activeElement;
+ const nodes=[...root.children].filter(e=>e.matches(".palma-page-heading,.palma-fluid-today,.palma-fluid-agenda-slot,.section-title,.panel,.matter-workspace,.pt-shell,.sheilta,.pf-shell,.metrics,.palma-template-grid")&&e.getClientRects().length&&!e.matches("[data-section-kind=reading]")&&(!focused||e!==focused&&!e.contains(focused))).slice(0,4);
  const sign=root.ownerDocument.documentElement.dir==="rtl"?-1:1;
  return routeMotionPlan(nodes.length,direction*sign).map((r,i)=>{
   const node=nodes[i];
@@ -99,13 +102,20 @@ export function bindSurfaceDrag(handle,{isOpen,allowed,preview,finish}){
  const win=handle.ownerDocument.defaultView;
  function end(event,cancelled=false){
   if(!active||event&&event.pointerId!==active.id)return;
+  // Coalesced pointer input can omit the last move. Sample the release,
+  // but never revive a gesture that was already rejected horizontally.
+  if(!cancelled&&event&&allowed()&&active.result.axis!=="cancel"&&Number.isFinite(event.clientX)&&Number.isFinite(event.clientY))sample(event);
   const g=active;active=null;
   const moved=g.claimed||g.result.axis!=="pending";if(moved||cancelled)suppressUntil=performance.now()+500;
-  if(moved||cancelled)finish(!cancelled&&allowed()&&g.result.axis==="vertical"&&g.result.commit,g.result.offset);
-  if(handle.hasPointerCapture?.(g.id))handle.releasePointerCapture(g.id);
+  try{
+   if(moved||cancelled)finish(!cancelled&&allowed()&&g.result.axis==="vertical"&&g.result.commit,g.result.offset);
+  }finally{
+   if(handle.hasPointerCapture?.(g.id))handle.releasePointerCapture(g.id);
+  }
  }
  function down(e){if(!e.isPrimary||e.button!==0||!allowed())return;end(null,true);suppressUntil=0;active={id:e.pointerId,x:e.clientX,y:e.clientY,open:isOpen(),result:{axis:"pending",offset:0,commit:false}};try{handle.setPointerCapture(e.pointerId);}catch{}}
- function move(e){if(!active||e.pointerId!==active.id)return;if(!allowed()){end(e,true);return;}if(active.result.axis==="cancel")return;const r=surfaceDrag(e.clientX-active.x,e.clientY-active.y,active.open);if(r.axis!=="pending")active.claimed=true;active.result=r;if(r.axis==="vertical")preview(r.offset,r.commit);else if(active.claimed)preview(0,false);}
+ function sample(e){const r=surfaceDrag(e.clientX-active.x,e.clientY-active.y,active.open);if(r.axis!=="pending")active.claimed=true;active.result=r;return r;}
+ function move(e){if(!active||e.pointerId!==active.id)return;if(!allowed()){end(e,true);return;}if(active.result.axis==="cancel")return;const r=sample(e);if(r.axis==="vertical")preview(r.offset,r.commit);else if(active.claimed)preview(0,false);}
  const up=e=>end(e),cancel=e=>end(e,true),reset=()=>end(null,true);
  function click(e){if(e.detail!==0&&performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}}
  handle.addEventListener("pointerdown",down);handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",cancel);handle.addEventListener("lostpointercapture",cancel);handle.addEventListener("click",click,true);win.addEventListener("resize",reset);handle.ownerDocument.addEventListener("visibilitychange",reset);
