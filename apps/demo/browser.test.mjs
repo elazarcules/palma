@@ -40,6 +40,9 @@ try{
  assert.equal(await page.locator("#main").getAttribute("data-page"),"today");
  assert.ok(await page.locator(".palma-time-dial-entry").evaluate(e=>e===document.activeElement));
  await desktop.locator('[data-page="time"]').click();
+ for(const [title,role] of [["יומן וזמינות","appointment"],["מועדים משפטיים","deadline"],["כרונולוגיית התיק","factual"],["מועדי רשויות","authority"]]){
+  const h=page.locator("#content").getByRole("heading",{name:title,exact:true});assert.equal(await h.count(),1);assert.equal(await h.getAttribute("data-role"),role);assert.equal(await h.locator("svg").getAttribute("aria-hidden"),"true");assert.equal(await page.locator("#content").getByText(title,{exact:true}).count(),1);
+ }
  await page.getByRole("button",{name:"פתיחת Palma Time",exact:true}).click();
  await time.getByRole("button",{name:"דוחות",exact:true}).click();
  await time.getByText("00:25:00",{exact:true}).first().waitFor();
@@ -127,6 +130,9 @@ try{
  // SSE-03: disclosure is independent of task completion and keeps original review.
  const taskCard=page.locator(".palma-task-card").first(),taskToggle=taskCard.getByRole("button",{name:/^פרטים ·/});
  assert.equal(await taskCard.getAttribute("data-surface-family"),"card");
+ assert.equal(await page.locator("#content").getByRole("heading",{name:"כל המשימות",exact:true}).count(),1);
+ assert.equal(await taskCard.locator(".row-main .palma-semantic").count(),1);
+ assert.equal(await taskCard.getByText("ממתינה",{exact:true}).count(),1);
  const completedBefore=await page.getByText("הושלמה",{exact:true}).count();
  await taskToggle.press("Enter");
  assert.equal(await taskToggle.getAttribute("aria-expanded"),"true");
@@ -136,6 +142,7 @@ try{
  await page.getByRole("button",{name:"סקירה והשלמה"}).first().click();
  await page.getByRole("button",{name:"אישור וביצוע"}).click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
+ const completedCard=page.locator(".palma-task-card").filter({has:page.locator(".palma-semantic[data-role=success]")});assert.equal(await completedCard.count(),1);assert.equal(await completedCard.getByText("הושלמה",{exact:true}).count(),1);assert.equal(await completedCard.getByRole("button",{name:"סקירה והשלמה"}).count(),0);
  assert.equal(await initialNav.evaluate(e=>e.isConnected),true);
  const recovery=page.locator("#recovery");
  assert.equal(await recovery.isVisible(),false);
@@ -152,6 +159,7 @@ try{
  const quickRewind=page.locator("#rewind-quick");await quickRewind.click({button:"right"});await page.locator("#rewind-dialog").waitFor();assert.equal(await page.locator("#rewind-menu-undo").isDisabled(),true);assert.equal(await page.locator("#rewind-menu-redo").isEnabled(),true);await page.locator("#rewind-menu-redo").click();
  await page.getByText("הושלמה",{exact:true}).waitFor();
  await desktop.getByRole("button",{name:"כלים",exact:true}).click();
+ assert.equal(await page.locator("#content").getByRole("heading",{name:"הרשמה והתחברות",exact:true}).count(),1);assert.equal(await page.locator("#content").getByText("Hi, Palma",{exact:true}).count(),0);assert.equal(await page.getByRole("link",{name:"תצוגת מסך הכניסה"}).count(),1);
  await page.locator('[data-tool="history"] button').click();
  await page.getByRole("heading",{name:"היסטוריית פעולות",exact:true}).waitFor();
  await page.locator("#content").getByRole("button",{name:"ביטול פעולה אחרונה",exact:true}).click();
