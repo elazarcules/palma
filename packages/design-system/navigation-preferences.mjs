@@ -6,7 +6,8 @@ function unique(value,allowed){return Array.isArray(value)?[...new Set(value.fil
 function fullOrder(value,allowed){const ids=unique(value,allowed);return [...ids,...allowed.filter(x=>!ids.includes(x))];}
 export function navigationPreferences(input){
  const data=input&&typeof input==="object"?input:{};
- const mobile=unique(data.mobile,NAV_CHOICES).slice(0,5);
+ const requested=unique(data.mobile,NAV_CHOICES);
+ const mobile=(requested.length?requested:[...defaults.mobile]).slice(0,5);
  if(!mobile.includes("tools")){if(mobile.length===5)mobile.pop();mobile.push("tools");}
  if(mobile.length!==5){const wanted=defaults.mobile.filter(x=>!mobile.includes(x));for(const id of [...wanted,...NAV_CHOICES]){if(mobile.length===5)break;if(!mobile.includes(id))mobile.push(id);}}
  return {mobile:Array.isArray(data.mobile)?mobile:[...defaults.mobile],shortcuts:fullOrder(data.shortcuts,defaults.shortcuts),tools:fullOrder(data.tools,defaults.tools)};
