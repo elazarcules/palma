@@ -585,8 +585,9 @@ html:has(#focus-review[open]){overflow:hidden}
 .palma-fluid-context-inner{display:grid;gap:var(--palma-space-1);justify-items:start;background:var(--paper);color:var(--ink);border:1px solid var(--hairline);border-radius:var(--palma-radius);padding:var(--palma-space-3);margin-block-start:var(--palma-space-1)}
 .palma-fluid-context-label{font-size:12px;color:var(--muted)}
 .palma-fluid-context-inner h3{font-size:16px;line-height:1.4;margin:0;overflow-wrap:anywhere}
-.palma-fluid-context-inner p{font-size:13px;color:var(--muted);margin:0}
-.palma-fluid-context-inner button{justify-self:start}
+.palma-fluid-context-inner p{font-size:13px;color:var(--ink);margin:0}
+.palma-fluid-context-inner button{justify-self:start;color:var(--accent);border:1px solid var(--field);background:var(--paper)}
+.palma-fluid-context-inner button:focus-visible{outline-color:var(--focus)}
 .palma-fluid-today>.palma-time-dial-compact{align-self:start;align-content:start}
 .palma-fluid-agenda.panel{margin-block-start:var(--palma-space-3);padding:var(--palma-space-3) var(--palma-panel-padding);display:block}
 .palma-fluid-agenda-head{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);min-block-size:var(--palma-target);border-block-end:1px solid var(--hairline)}
@@ -616,7 +617,9 @@ html:has(#focus-review[open]){overflow:hidden}
 @media(forced-colors:active){
  .palma-fluid-focus[data-state=pending],.palma-fluid-context-inner,.palma-fluid-row-mark[data-role]{background:Canvas;color:CanvasText;border:1px solid CanvasText}
  .palma-fluid-focus-actions :is(.primary,.quiet){background:ButtonFace;color:ButtonText;border-color:ButtonText}
- .palma-fluid-focus-actions button:focus-visible{outline-color:Highlight}
+ .palma-fluid-context-inner p,.palma-inline-card-facts dd{color:CanvasText}
+ .palma-fluid-context-inner button{background:ButtonFace;color:ButtonText;border-color:ButtonText}
+ .palma-fluid-context-inner button:focus-visible,.palma-fluid-focus-actions button:focus-visible{outline-color:Highlight}
  .palma-fluid-focus-actions .quiet:hover,.palma-fluid-focus-actions .primary:hover{background:ButtonFace;color:ButtonText}
 }
 
@@ -846,7 +849,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-inline-card-facts{padding:var(--palma-space-3);margin-block-end:var(--palma-space-3);background:var(--quiet);border:1px solid var(--hairline);border-radius:var(--palma-radius)}
 .palma-inline-card-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:var(--palma-space-3);margin:0}
 .palma-inline-card-facts dt{font-size:13px;color:var(--muted)}
-.palma-inline-card-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere}
+.palma-inline-card-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere;color:var(--ink);font-weight:500}
 @media(max-width:420px){#content .palma-inline-card>.row-item{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-2)}.palma-inline-card-actions{max-inline-size:100%;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.palma-card-disclosure{transition:none!important}}
 :root[data-motion=reduce] .palma-card-disclosure{transition:none!important}
