@@ -54,3 +54,12 @@ test("preview height is proportional to capped available overlay and clamps inva
  assert.equal(dockPreviewHeight(2,300),"calc(min(300px, var(--dock-overlay-limit, 100dvh)) * 1)");
  assert.equal(dockPreviewHeight(NaN,-1),"calc(min(0px, var(--dock-overlay-limit, 100dvh)) * 0)");
 });
+
+test("pinch and pan leave dock geometry stable until normal scale returns",()=>{
+ let cb,writes=0;const vars={},style={getPropertyValue:k=>vars[k]??"",setProperty:(k,v)=>{vars[k]=v;writes++;}};
+ const win={innerHeight:900,visualViewport:{height:600,offsetTop:0,scale:1},requestAnimationFrame:f=>(cb=f,1),cancelAnimationFrame:()=>{}};
+ const root={style,ownerDocument:{documentElement:{style}}},base={isConnected:true,getBoundingClientRect:()=>({height:116})};
+ const g=createDockGeometry({win,root,base,active:()=>true});g.schedule();cb();assert.equal(vars["--dock-keyboard"],"300px");const prior=writes;
+ win.visualViewport={height:250,offsetTop:80,scale:2};g.schedule();cb();assert.equal(writes,prior);assert.equal(vars["--dock-keyboard"],"300px");
+ win.visualViewport={height:900,offsetTop:0,scale:1};g.schedule();cb();assert.equal(vars["--dock-keyboard"],"0px");assert.equal(vars["--dock-reserve"],"128px");
+});

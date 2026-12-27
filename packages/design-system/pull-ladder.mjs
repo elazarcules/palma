@@ -33,5 +33,7 @@ export function bindPullLadder({doc=document,canStart,home=()=>false,onPreview,o
  }
  function end(e){if(!g)return;const action=g.claimed&&canStart()&&e.touches.length===0?pullAction(g.home&&g.stage===2?1:g.stage):null;reset(action);if(action)onAction(action);}
  doc.addEventListener("touchstart",start,{passive:true});doc.addEventListener("touchmove",move,{passive:false});doc.addEventListener("touchend",end,{passive:true});doc.addEventListener("touchcancel",reset,{passive:true});doc.addEventListener("visibilitychange",reset);win.addEventListener("resize",reset);
- return ()=>{reset();doc.removeEventListener("touchstart",start);doc.removeEventListener("touchmove",move);doc.removeEventListener("touchend",end);doc.removeEventListener("touchcancel",reset);doc.removeEventListener("visibilitychange",reset);win.removeEventListener("resize",reset);};
+ const viewportChange=()=>{const scale=win.visualViewport?.scale;if(Number.isFinite(scale)&&Math.abs(scale-1)>.02)reset();};
+ win.visualViewport?.addEventListener("resize",viewportChange);
+ return ()=>{reset();doc.removeEventListener("touchstart",start);doc.removeEventListener("touchmove",move);doc.removeEventListener("touchend",end);doc.removeEventListener("touchcancel",reset);doc.removeEventListener("visibilitychange",reset);win.removeEventListener("resize",reset);win.visualViewport?.removeEventListener("resize",viewportChange);};
 }
