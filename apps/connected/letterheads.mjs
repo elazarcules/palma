@@ -24,11 +24,11 @@ export function renderLetterhead(doc,layout,language,paintLogo=()=>{}){
 export function mountLetterheads(host,{workspace,api,current}){
  const doc=host.ownerDocument,el=(tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;return n;};
  const root=el("details"),body=el("div"),status=el("p");root.className="palma-disclosure letterhead-editor";status.setAttribute("role","status");root.append(el("summary","זהות משרדית ותבניות מסמכים"),status,body);host.replaceChildren(root);
- let disposed=false,epoch=0,controller=null,busy=false,pending=null,uncertain=false,catalog=null,lang=null,record=null,layout=null,assets=[],imageCache=new Map(),library=null,named=null,family="general",profile=null,profileDraft=null,baseline=null;
+ let disposed=false,epoch=0,controller=null,busy=false,pending=null,uncertain=false,catalog=null,lang=null,record=null,layout=null,assets=[],imageCache=new Map(),library=null,named=null,family="general",profile=null,profileDraft=null,baseline=null,createDraft=null,uploadDraft=null;
  const valid=()=>!disposed&&current()&&root.open&&root.isConnected&&!doc.hidden;
  const tell=t=>status.textContent=t;
  const button=(t,fn)=>{const b=el("button",t);b.type="button";b.addEventListener("click",()=>{if(valid()&&!busy){fn();if(valid()&&!busy)syncDirty();}});return b;};
- function clear(){catalog=null;lang=null;record=null;layout=null;assets=[];library=null;named=null;family="general";profile=null;profileDraft=null;baseline=null;imageCache.clear();body.replaceChildren();}
+ function clear(){catalog=null;lang=null;record=null;layout=null;assets=[];library=null;named=null;family="general";profile=null;profileDraft=null;baseline=null;createDraft=null;uploadDraft=null;imageCache.clear();body.replaceChildren();}
  function stop(){epoch++;controller?.abort();controller=null;if(pending)uncertain=true;pending=null;busy=false;clear();}
  function check(e){if(!valid()||e!==epoch)throw Error("stale");}
  async function read(path,p,e){const r=await api(path,{workspace,...p},controller.signal);check(e);return r;}
@@ -39,26 +39,26 @@ export function mountLetterheads(host,{workspace,api,current}){
    lang=language??catalog.defaultLanguage;named=template;record=template?await read("/api/letterhead-named-read",{template,revision},e):await read("/api/letterhead-resolve",{language:lang,revision},e);if(template){if(record.status!=="saved"||record.template!==template||!Object.hasOwn(families,record.family))throw Error("named template");lang=record.language;family=record.family;}
    if(record.language!==lang||!["saved","missing"].includes(record.status)||!Number.isSafeInteger(record.revision))throw Error("record");
    profile=await read("/api/office-profile-read",{language:lang,revision:null},e);if(profile.language!==lang||!Array.isArray(profile.contacts)||profile.contacts.length>48||!Number.isSafeInteger(profile.revision))throw Error("profile");
-   layout=record.status==="saved"?structuredClone(record.layout):emptyLetterhead(lang);baseline=structuredClone(layout);profileDraft=structuredClone(profile.contacts);busy=false;draw();tell(uncertain?"תוצאת שמירה קודמת אינה ודאית. בדוק את הגרסה השמורה.":"תצוגה מקומית בלבד. לא מופק מסמך.");
+   layout=record.status==="saved"?structuredClone(record.layout):emptyLetterhead(lang);baseline=structuredClone(layout);profileDraft=structuredClone(profile.contacts);createDraft={title:"",family,language:lang,copy:false};uploadDraft={name:"",file:null};busy=false;draw();tell(uncertain?"תוצאת שמירה קודמת אינה ודאית. בדוק את הגרסה השמורה.":"תצוגה מקומית בלבד. לא מופק מסמך.");
   }catch{fail(e);}
  }
  function dirty(){
-  return {template:!!baseline&&!!layout&&JSON.stringify(layout)!==JSON.stringify(baseline),profile:!!profile&&!!profileDraft&&JSON.stringify(profileDraft)!==JSON.stringify(profile.contacts)};
+  return {template:!!baseline&&!!layout&&JSON.stringify(layout)!==JSON.stringify(baseline),profile:!!profile&&!!profileDraft&&JSON.stringify(profileDraft)!==JSON.stringify(profile.contacts),create:!!createDraft&&(createDraft.title!==""||createDraft.family!==family||createDraft.language!==lang||createDraft.copy),upload:!!uploadDraft&&(uploadDraft.name!==""||!!uploadDraft.file)};
  }
  function syncDirty(){
   const d=dirty();
   for(const form of body.querySelectorAll("form[data-edit-domain]")){
-   const blocked=form.dataset.editDomain==="profile"?d.template:d.profile;
+   const blocked=Object.entries(d).some(([key,value])=>key!==form.dataset.editDomain&&value);
    for(const n of form.querySelectorAll("button,input,select")){
     if(blocked&&!n.disabled){n.disabled=true;n.dataset.draftBlocked="true";}
     else if(!blocked&&n.dataset.draftBlocked){n.disabled=false;delete n.dataset.draftBlocked;}
    }
   }
-  for(const n of body.querySelectorAll("[data-draft-notice]"))n.hidden=!d.template&&!d.profile;
-  const discard=body.querySelector("[data-draft-discard]");if(discard)discard.hidden=!d.template&&!d.profile;
+  for(const n of body.querySelectorAll("[data-draft-notice]"))n.hidden=!Object.values(d).some(Boolean);
+  const discard=body.querySelector("[data-draft-discard]");if(discard)discard.hidden=!Object.values(d).some(Boolean);
  }
  function navigate(language=null,revision=null,template=null){
-  const d=dirty();if(d.template||d.profile){
+  const d=dirty();if(Object.values(d).some(Boolean)){
    const languageSelect=body.querySelector('[aria-label="שפת תבנית"]'),templateSelect=body.querySelector('[aria-label="תבנית בשפה זו"]');
    if(languageSelect)languageSelect.value=lang;if(templateSelect)templateSelect.value=named??"";
    tell("יש לשמור או לבטל את העריכה לפני מעבר לתבנית אחרת.");return;
@@ -96,7 +96,7 @@ export function mountLetterheads(host,{workspace,api,current}){
   if(record.revision<latest)tools.append(button("גרסה עדכנית",()=>navigate(lang,null,named)));
   if(uncertain){tools.append(button("בדקתי את הגרסה השמורה",()=>{uncertain=false;draw();}));}
   const notice=el("p","יש עריכה שטרם נשמרה. ניתן לשמור אותה או לבטל אותה במפורש.");notice.dataset.draftNotice="true";notice.hidden=true;tools.append(notice);
-  const discard=button("ביטול עריכות שלא נשמרו",()=>{layout=structuredClone(baseline);profileDraft=structuredClone(profile.contacts);draw();tell("העריכות שלא נשמרו בוטלו.");});discard.dataset.draftDiscard="true";discard.hidden=true;tools.append(discard);
+  const discard=button("ביטול עריכות שלא נשמרו",()=>{layout=structuredClone(baseline);profileDraft=structuredClone(profile.contacts);createDraft={title:"",family,language:lang,copy:false};uploadDraft={name:"",file:null};draw();tell("העריכות שלא נשמרו בוטלו.");});discard.dataset.draftDiscard="true";discard.hidden=true;tools.append(discard);
   const preview=el("section");preview.className="letterhead-preview";preview.setAttribute("aria-label","תצוגה מקדימה של נייר מכתבים");
   function refresh(){
    preview.replaceChildren(renderLetterhead(doc,layout,lang,(canvas,placement)=>void paintLogo(canvas,placement)));
@@ -145,13 +145,12 @@ export function mountLetterheads(host,{workspace,api,current}){
   }else for(const r of profile.contacts)identity.append(el("p",fields[r.field]+": "+r.text));
   if(catalog.canManage&&!uncertain){
    const create=el("details");create.append(el("summary","תבנית חדשה או שכפול"));tools.append(create);
-   const form=el("form"),title=el("input");title.required=true;title.maxLength=100;title.autocomplete="off";const titleLabel=el("label","שם תבנית חדשה");titleLabel.append(title);form.append(titleLabel);create.append(form);
-   let newFamily=family,newLang=lang,copy=false;
-   control(form,"משפחת תבנית חדשה","select",newFamily,v=>newFamily=v,{options:Object.entries(families)});
-   control(form,"שפת תבנית חדשה","select",newLang,v=>newLang=v,{options:Object.entries(languages)});
-   control(form,"שכפול העיצוב והתוכן הנוכחיים","checkbox",copy,v=>copy=v);
+   const form=el("form"),title=el("input");form.dataset.editDomain="create";title.value=createDraft.title;title.addEventListener("input",()=>{if(valid()&&!busy){createDraft.title=title.value;syncDirty();}});title.required=true;title.maxLength=100;title.autocomplete="off";const titleLabel=el("label","שם תבנית חדשה");titleLabel.append(title);form.append(titleLabel);create.append(form);
+   control(form,"משפחת תבנית חדשה","select",createDraft.family,v=>createDraft.family=v,{options:Object.entries(families)});
+   control(form,"שפת תבנית חדשה","select",createDraft.language,v=>createDraft.language=v,{options:Object.entries(languages)});
+   control(form,"שכפול העיצוב והתוכן הנוכחיים","checkbox",createDraft.copy,v=>createDraft.copy=v);
    form.append(el("p","בשכפול לשפה אחרת הקישורים לפרופיל מוסרים והטקסט נשאר כערך עצמאי. יש להתאים את התוכן ואת כיוון השדות ידנית."));const add=el("button","יצירת תבנית חדשה");add.type="submit";form.append(add);
-   form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!title.value.trim())return;const l=copy?structuredClone(layout):emptyLetterhead(newLang);l.title=title.value.trim();if(newLang!==lang)for(const z of ["header","footer"])for(const r of l[z].rows)delete r.profile;void commit("/api/letterhead-named-save",{workspace,template:crypto.randomUUID(),language:newLang,family:newFamily,expected:0,operation:crypto.randomUUID(),layout:l});});
+   form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!title.value.trim())return;const {family:newFamily,language:newLang,copy}=createDraft;const l=copy?structuredClone(layout):emptyLetterhead(newLang);l.title=title.value.trim();if(newLang!==lang)for(const z of ["header","footer"])for(const r of l[z].rows)delete r.profile;void commit("/api/letterhead-named-save",{workspace,template:crypto.randomUUID(),language:newLang,family:newFamily,expected:0,operation:crypto.randomUUID(),layout:l});});
   }
   if(editable){
    const form=el("form");form.className="finance-terms-form";form.dataset.editDomain="template";body.append(form);
@@ -205,8 +204,8 @@ export function mountLetterheads(host,{workspace,api,current}){
    if(named&&record.status==="saved"){const defaults=el("details");defaults.append(el("summary","ברירות מחדל למשפחות מסמכים"));tools.append(defaults);for(const [key,label] of Object.entries(families).filter(([key])=>family==="general"||key===family)){const d=library.defaults.find(x=>x.language===lang&&x.family===key);if(d?.template===named)defaults.append(el("p",label+" · ברירת מחדל"));else defaults.append(button("קבע כברירת מחדל: "+label,()=>void commit("/api/letterhead-family-default",{workspace,template:named,language:lang,family:key,expected:d?.revision??0,operation:crypto.randomUUID()})));}}
    const brand=el("details");brand.append(el("summary","לוגואים משרדיים"),el("p","PNG או JPEG עד 512 KiB. לאחר עיבוד מקומי נדרש אישור פרסום של הבעלים. אין להעלות נתוני אמת בסביבת הבדיקה."));tools.append(brand);
    const upload=el("form"),name=el("input"),file=el("input"),label=el("label","שם הלוגו"),fileLabel=el("label","קובץ לוגו");
-   name.required=true;name.maxLength=100;name.autocomplete="off";file.type="file";file.accept="image/png,image/jpeg";file.required=true;label.append(name);fileLabel.append(file);const send=el("button","העברת לוגו לעיבוד");send.type="submit";upload.append(label,fileLabel,send);brand.append(upload);
-   upload.addEventListener("submit",async ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!upload.reportValidity())return;const selected=file.files[0],e=epoch;if(!selected||selected.size<1||selected.size>524288){tell("גודל הלוגו המותר עד 512 KiB.");return;}const assetLabel=name.value.trim();if(!assetLabel)return;busy=true;send.disabled=true;try{const bytes=new Uint8Array(await selected.arrayBuffer());check(e);let raw="";for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));busy=false;void commit("/api/brand-stage",{workspace,operation:crypto.randomUUID(),label:assetLabel,data:btoa(raw)});}catch{if(valid()&&epoch===e){busy=false;send.disabled=false;tell("לא ניתן לקרוא את הקובץ.");}}});
+   upload.dataset.editDomain="upload";name.value=uploadDraft.name;name.addEventListener("input",()=>{if(valid()&&!busy){uploadDraft.name=name.value;syncDirty();}});file.addEventListener("change",()=>{if(valid()&&!busy){uploadDraft.file=file.files[0]??null;syncDirty();}});name.required=true;name.maxLength=100;name.autocomplete="off";file.type="file";file.accept="image/png,image/jpeg";file.required=true;label.append(name);fileLabel.append(file);const send=el("button","העברת לוגו לעיבוד");send.type="submit";upload.append(label,fileLabel,send);brand.append(upload);
+   upload.addEventListener("submit",async ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!upload.reportValidity())return;const selected=uploadDraft.file,e=epoch;if(!selected||selected.size<1||selected.size>524288){tell("גודל הלוגו המותר עד 512 KiB.");return;}const assetLabel=name.value.trim();if(!assetLabel)return;busy=true;send.disabled=true;try{const bytes=new Uint8Array(await selected.arrayBuffer());check(e);let raw="";for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));busy=false;void commit("/api/brand-stage",{workspace,operation:crypto.randomUUID(),label:assetLabel,data:btoa(raw)});}catch{if(valid()&&epoch===e){busy=false;send.disabled=false;tell("לא ניתן לקרוא את הקובץ.");}}});
    for(const a of assets){
     const row=el("section");row.append(el("strong",a.label),el("p",({pending:"ממתין לעיבוד מקומי",normalized:"ממתין לאישור פרסום",published:"מאושר לשימוש",rejected:"נדחה"})[a.state]??"לא זמין"));brand.append(row);
     if(a.state==="pending")row.append(el("p","מזהה עיבוד: "+a.id));
@@ -253,8 +252,8 @@ export function mountLetterheads(host,{workspace,api,current}){
  }
  async function commit(path,p,context={language:lang,template:named}){
   if(!valid()||busy)return;
-  const d=dirty(),templateSave=path==="/api/letterhead-save"||path==="/api/letterhead-named-save"&&p.template===named,profileSave=path==="/api/office-profile-save";
-  if(d.template&&!templateSave||d.profile&&!profileSave){tell("יש לשמור או לבטל את העריכה הפתוחה לפני הפעולה.");return;}
+  const d=dirty(),templateSave=path==="/api/letterhead-save"||path==="/api/letterhead-named-save"&&p.template===named,profileSave=path==="/api/office-profile-save",createSave=path==="/api/letterhead-named-save"&&p.expected===0&&p.template!==named,uploadSave=path==="/api/brand-stage";
+  if(d.template&&!templateSave||d.profile&&!profileSave||d.create&&!createSave||d.upload&&!uploadSave){tell("יש לשמור או לבטל את העריכה הפתוחה לפני הפעולה.");return;}
   pending={path,p,context};busy=true;const e=epoch;tell("שומר");
   for(const n of body.querySelectorAll("button,input,select"))n.disabled=true;
   try{const r=await api(path,p);check(e);if(!["saved","conflict"].includes(r?.status))throw Error("result");pending=null;uncertain=false;busy=false;
@@ -262,7 +261,7 @@ export function mountLetterheads(host,{workspace,api,current}){
    await load(p.language??context.language,null,p.template??context.template);if(valid())tell(r.status==="conflict"?"הגרסה השתנתה. נטענה הגרסה העדכנית.":"נשמר.");}
   catch{if(!valid()||e!==epoch)return;busy=false;uncertain=true;clear();tell("לא ניתן לאמת את השמירה. בדוק את אותה בקשה או את הגרסה השמורה.");body.append(button("בדיקת אותה שמירה מחדש",()=>{if(pending)void commit(pending.path,pending.p,pending.context);}),button("בדיקת הגרסה השמורה",()=>{const language=pending?.p.language??pending?.context.language,template=pending?.p.template??pending?.context.template;pending=null;void load(language,null,template);}));}
  }
- root.querySelector("summary").addEventListener("click",ev=>{const d=dirty();if(root.open&&(d.template||d.profile)){ev.preventDefault();tell("יש לשמור או לבטל את העריכה לפני סגירה.");}});
+ root.querySelector("summary").addEventListener("click",ev=>{const d=dirty();if(root.open&&(busy||Object.values(d).some(Boolean))){ev.preventDefault();tell("יש לשמור או לבטל את העריכה לפני סגירה.");}});
  root.addEventListener("toggle",()=>{if(root.open)void load();else stop();});
  function visibility(){if(doc.hidden){stop();root.open=false;}}
  doc.addEventListener("visibilitychange",visibility);
