@@ -188,6 +188,16 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ if(["/api/brand-catalog","/api/brand-stage","/api/brand-read","/api/brand-publish"].includes(p)){
+  const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+  if(p==="/api/brand-catalog"){if(!exact(["workspace"]))fail(400);return rpc(s,"palma_brand_catalog",{p_workspace:w});}
+  if(p==="/api/brand-stage"){
+   if(!exact(["workspace","operation","label","data"])||typeof d.data!=="string"||d.data.length>699052||!/^[A-Za-z0-9+/]+={0,2}$/.test(d.data))fail(400);
+   return rpc(s,"palma_brand_stage",{p_workspace:w,p_operation:uuid(d.operation),p_label:text(d.label,100),p_data:d.data});
+  }
+  if(!exact(["workspace","asset","digest"])||typeof d.digest!=="string"||!/^[a-f0-9]{64}$/.test(d.digest))fail(400);
+  return rpc(s,p==="/api/brand-read"?"palma_brand_read":"palma_brand_publish",{p_workspace:w,p_asset:uuid(d.asset),p_digest:d.digest});
+ }
  if(["/api/letterhead-catalog","/api/letterhead-resolve","/api/letterhead-save","/api/letterhead-default"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   if(p==="/api/letterhead-catalog"){
@@ -514,7 +524,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=="POST"||typeof p!=="string"||!p.startsWith("/api/"))fail(404);
   if(req.headers.origin!==ORIGIN||req.headers["sec-fetch-site"]==="cross-site")fail(403);
   if(p==="/api/original-export"){await originalExport(req,res,await body(req));return;}
-  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/letterhead-save"?36000:8192));reply(res,200,result);
+  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/brand-stage"?710000:p==="/api/letterhead-save"?36000:8192));reply(res,200,result);
  }catch(e){if(!res.headersSent)reply(res,e instanceof HttpError?e.status:500,{error:"request_failed"});else res.end();}
 });
 server.requestTimeout=20000;server.headersTimeout=10000;server.maxHeadersCount=64;
