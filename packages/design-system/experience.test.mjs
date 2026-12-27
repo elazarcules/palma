@@ -228,3 +228,23 @@ test("finance synthetic charges group once, close requests and isolate clients a
  assert.equal(entry("bank","a","in",100),null);assert.equal(f.read("b",data).expenses.length,0);
  f.reset("a");assert.equal(f.read("a",data).groups.length,0);
 });
+
+test("finance provenance, pending queue and correction preserve source records and scoped revisions",async()=>{
+ const {createFinanceWorkspace,financeWorkQueue,financeProvenance}=await import("./finance-workspace.mjs");
+ const data={people:[{id:"a",kind:"client"},{id:"b",kind:"client"}],matters:[{id:"ma",clientIds:["a"]},{id:"mb",clientIds:["b"]}]};
+ const f=createFinanceWorkspace(),v=f.revision("a",data),other=f.revision("b",data);
+ assert.deepEqual(financeWorkQueue(f.read("a",data)).map(r=>r.id),["c3","c4"]);
+ assert.equal(financeWorkQueue(f.read("a",data),{clientId:"b"}).length,0);
+ assert.equal(financeProvenance(f.read("a",data).charges[0]).origin,"נתון שהוכן מראש בדמו");
+ assert.equal(financeProvenance({origin:"__proto__"}).origin,"מקור לא ידוע");
+ assert.equal(f.transition("a",data,"c3","approved"),false);assert.equal(f.revision("a",data),v);
+ assert.ok(f.transition("a",data,"c3","review"));assert.notEqual(f.revision("a",data),v);assert.equal(f.revision("b",data),other);
+ const g=f.group("a",data,["c1","c2"],"request");assert.equal(financeProvenance(g).sourceCount,2);
+ assert.equal(f.cancelRequest("b",data,g.id),false);assert.equal(f.cancelRequest("a",data,g.id),true);assert.equal(f.cancelRequest("a",data,g.id),false);assert.equal(f.closeRequest("a",data,g.id),false);
+ let s=f.read("a",data);assert.equal(s.groups.find(x=>x.id===g.id).status,"cancelled");assert.deepEqual(s.groups.find(x=>x.id===g.id).ids,g.ids);assert.ok(s.charges.filter(c=>g.ids.includes(c.id)).every(c=>c.status==="approved"&&!c.groupId));
+ const next=f.group("a",data,g.ids,"request");assert.notEqual(next.id,g.id);assert.ok(f.closeRequest("a",data,next.id));assert.equal(f.cancelRequest("a",data,next.id),false);
+ s=f.read("a",data);const invoice=s.groups.find(x=>x.source===next.id);assert.equal(financeProvenance(invoice).source,next.id);assert.equal(f.cancelRequest("a",data,invoice.id),false);
+ const e=f.addExpense("a",data,{kind:"client",clientId:"a",matterId:"ma",amount:100});const entry=f.recordAccountEntry("a",data,{accountId:"trust-general",clientId:"b",direction:"in",amount:100});
+ const all=financeWorkQueue(f.read("a",data)),context=financeWorkQueue(f.read("a",data),{clientId:"a",matterId:"ma"});assert.ok(all.some(r=>r.id===entry.id));assert.ok(context.some(r=>r.id===e.id));assert.ok(!context.some(r=>r.kind==="account"));assert.equal(financeWorkQueue(f.read("a",data),{clientId:"b",matterId:"mb"}).length,0);
+ const beforeReset=f.revision("a",data);f.reset("a");assert.notEqual(f.revision("a",data),beforeReset);assert.equal(f.read("a",data).groups.length,0);
+});
