@@ -128,6 +128,7 @@ export function mountLetterheads(host,{workspace,api,current}){
    for(const a of assets){
     const row=el("section");row.append(el("strong",a.label),el("p",({pending:"ממתין לעיבוד מקומי",normalized:"ממתין לאישור פרסום",published:"מאושר לשימוש",rejected:"נדחה"})[a.state]??"לא זמין"));brand.append(row);
     if(a.state==="pending")row.append(el("p","מזהה עיבוד: "+a.id));
+    if(["pending","normalized"].includes(a.state))row.append(button("ביטול לוגו "+a.label,()=>{if(row.querySelector("[data-confirm-discard]"))return;const b=button("אישור מחיקת תוכן הלוגו שטרם פורסם",()=>void commit("/api/brand-discard",{workspace,asset:a.id}));b.dataset.confirmDiscard="true";row.append(b);}));
     if(a.state==="normalized"||a.state==="published"){
      const canvas=el("canvas");canvas.className="letterhead-asset-preview";canvas.setAttribute("role","img");canvas.setAttribute("aria-label","תצוגת לוגו "+a.label);
      row.append(button("הצגת לוגו "+a.label,()=>{row.append(canvas);void paintLogo(canvas,{asset:a.id,digest:a.digest},()=>{if(a.state==="normalized"&&!row.querySelector("[data-publish]")){const b=button("אישור שימוש בלוגו "+a.label,()=>void commit("/api/brand-publish",{workspace,asset:a.id,digest:a.digest}));b.dataset.publish="true";row.append(b);}});}));
