@@ -1,5 +1,5 @@
 import {createActionSurface,mountExecuteFrame} from "./surface-controller.mjs";
-import {FINANCE_INTENTS,DEMO_OUTCOMES,newFinanceDraft,financeDraft,parseDemoAgorot,formatDemoAgorot,draftImpact} from "./finance-draft.mjs";
+import {FINANCE_INTENTS,DEMO_OUTCOMES,newFinanceDraft,financeDraft,parseDemoAgorot,formatDemoAgorot,draftImpact,financeActionGuide} from "./finance-draft.mjs";
 // Shared local synthetic composer; each mount owns its drafts, no cross-route persistence.
 export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idPrefix="pf-action",onReview=null}={}){
  const doc=root.ownerDocument,drafts=new Map();
@@ -26,6 +26,8 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
   content.append(el("p","טיוטה סינתטית בלבד · לא משויכת ללקוח, תיק או ישות מנפיקה אמיתיים.","pf-notice"));if(state.intent==="חשבונית עצמית")content.append(el("p","להמחשה בלבד. חשבונית עצמית מחייבת בדיקת עילת החיוב והדרישות החלות עם רואה חשבון; אין הפקה בדמו.","muted"));if(["חשבונית מס/קבלה","קבלה"].includes(state.intent))content.append(el("p","במערכת מחוברת נדרש אימות פרטי התקבול לפני הפקה.","muted"));if(context)content.append(el("p",context,"muted"));
   const stage=el("p",state.stage==="draft"?"1 / 3 · טיוטה":state.stage==="review"?"2 / 3 · סקירה":"3 / 3 · תוצאה מדומה","muted");stage.setAttribute("role","status");content.append(stage);
   if(state.stage==="draft"){
+   const guide=financeActionGuide(state.intent);
+   if(guide){const example=el("section",undefined,"pf-action-example");example.setAttribute("aria-label","מתי משתמשים");example.append(el("h3","לדוגמה"),el("p",guide.example),el("p",guide.difference,"muted"));content.append(example);}
    const label=el("label","סכום דוגמה (₪)"),input=el("input");input.type="text";input.inputMode="decimal";input.enterKeyHint="next";input.maxLength=10;input.autocomplete="off";input.dir="ltr";input.value=state.amount;label.append(input);
    const error=el("p","יש להזין סכום חיובי עם עד שתי ספרות עשרוניות.","pf-draft-error");error.id=idPrefix+"-error";input.setAttribute("aria-describedby",error.id);
    const review=button("סקירת טיוטה",()=>update("review"),"primary");
