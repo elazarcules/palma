@@ -97,6 +97,17 @@ try{
  assert.equal((await call("/api/brand-publish",logoScope,a.cookie)).status,403);
  assert.equal((await call("/api/brand-catalog",stationeryScope,b.cookie)).status,403);
  const logoCatalog=await call("/api/brand-catalog",stationeryScope,a.cookie);assert.equal(logoCatalog.status,200);assert.ok(logoCatalog.data.every(x=>!("raw" in x)&&!("png" in x)));
+ const namedTemplate=randomUUID(),namedRequest={...stationeryScope,template:namedTemplate,language:"he",family:"contract",expected:0,operation:randomUUID(),layout:stationeryLayout};
+ const namedSaved=await call("/api/letterhead-named-save",namedRequest,a.cookie);assert.equal(namedSaved.status,200);assert.equal(namedSaved.data.revision,1);
+ assert.equal((await call("/api/letterhead-named-save",namedRequest,a.cookie)).data.replayed,true);
+ assert.equal((await call("/api/letterhead-named-save",namedRequest,b.cookie)).status,403);
+ const familyDefault={...stationeryScope,template:namedTemplate,language:"he",family:"contract",expected:0,operation:randomUUID()};
+ assert.equal((await call("/api/letterhead-family-default",familyDefault,a.cookie)).status,200);
+ const namedSelection={...stationeryScope,language:"he",family:"contract",choice:"auto",template:null,revision:null};
+ assert.equal((await call("/api/letterhead-select",namedSelection,a.cookie)).data.template,namedTemplate);
+ assert.equal((await call("/api/letterhead-select",{...namedSelection,language:"ar"},a.cookie)).data.status,"missing");
+ assert.equal((await call("/api/letterhead-select",namedSelection,b.cookie)).status,403);
+ assert.equal((await call("/api/letterhead-select",{...namedSelection,choice:"none",revision:1},a.cookie)).status,400);
  const stationeryCatalog=await call("/api/letterhead-catalog",stationeryScope,a.cookie);assert.equal(stationeryCatalog.status,200);assert.equal(stationeryCatalog.data.canManage,true);
  const stationerySave={...stationeryScope,language:"he",expected:0,operation:randomUUID(),layout:stationeryLayout};
  const stationerySaved=await call("/api/letterhead-save",stationerySave,a.cookie);assert.equal(stationerySaved.status,200);assert.equal(stationerySaved.data.revision,1);
