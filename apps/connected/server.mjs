@@ -188,13 +188,14 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
- if(["/api/brand-catalog","/api/brand-stage","/api/brand-read","/api/brand-publish"].includes(p)){
+ if(["/api/brand-catalog","/api/brand-stage","/api/brand-read","/api/brand-publish","/api/brand-discard"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   if(p==="/api/brand-catalog"){if(!exact(["workspace"]))fail(400);return rpc(s,"palma_brand_catalog",{p_workspace:w});}
   if(p==="/api/brand-stage"){
    if(!exact(["workspace","operation","label","data"])||typeof d.data!=="string"||d.data.length>699052||!/^[A-Za-z0-9+/]+={0,2}$/.test(d.data))fail(400);
    return rpc(s,"palma_brand_stage",{p_workspace:w,p_operation:uuid(d.operation),p_label:text(d.label,100),p_data:d.data});
   }
+  if(p==="/api/brand-discard"){if(!exact(["workspace","asset"]))fail(400);return rpc(s,"palma_brand_discard",{p_workspace:w,p_asset:uuid(d.asset)});}
   if(!exact(["workspace","asset","digest"])||typeof d.digest!=="string"||!/^[a-f0-9]{64}$/.test(d.digest))fail(400);
   return rpc(s,p==="/api/brand-read"?"palma_brand_read":"palma_brand_publish",{p_workspace:w,p_asset:uuid(d.asset),p_digest:d.digest});
  }
