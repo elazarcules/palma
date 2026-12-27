@@ -1,5 +1,5 @@
 // Synthetic, local-only draft. No accounting records, tax computation or payment API.
-export const FINANCE_INTENTS=Object.freeze(["הכנת חשבונית","בקשת תשלום"]);
+export const FINANCE_INTENTS=Object.freeze(["הכנת חשבונית","בקשת תשלום","חשבונית מס/קבלה","קבלה"]);
 export function parseDemoAgorot(raw){
  if(typeof raw!=="string"||!/^\d{1,7}(?:\.\d{1,2})?$/.test(raw))return null;
  const [whole,fraction=""]=raw.split("."),n=Number(whole)*100+Number(fraction.padEnd(2,"0"));
