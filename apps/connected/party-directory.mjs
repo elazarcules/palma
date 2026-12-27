@@ -25,7 +25,7 @@ export function mountPartyDirectory(host,{workspace,api,current,matters,onMatter
   }catch{error(e);}
  }
  function field(parent,label){const l=el("label",label),i=el("input");i.autocomplete="off";i.required=true;l.append(i);parent.append(l);return i;}
- function select(parent,label,opts){const l=el("label",label),s=el("select");for(const [v,t] of opts){const o=el("option",t);o.value=v;s.append(o);}l.append(s);parent.append(l);return s;}
+ function select(parent,label,opts){const l=el("label",label),s=el("select");s.setAttribute("aria-label",label);for(const [v,t] of opts){const o=el("option",t);o.value=v;s.append(o);}l.append(s);parent.append(l);return s;}
  function form(parent,action){
   const f=el("form");f.className="finance-terms-form";parent.append(f);
   let name,kind,title,matter,role;
