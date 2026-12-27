@@ -187,6 +187,11 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ if(["/api/finance-snapshot-read","/api/finance-snapshot-create"].includes(p)){
+  const keys=["workspace","entity","matter","agreement","version"];
+  if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.version)||d.version<1||d.version>1000000)fail(400);
+  return rpc(s,p==="/api/finance-snapshot-create"?"palma_finance_snapshot_create":"palma_finance_snapshot_read",{p_workspace:w,p_entity:uuid(d.entity),p_matter:uuid(d.matter),p_agreement:uuid(d.agreement),p_version:d.version});
+ }
  if(p==="/api/finance-review-queue"){
   if(Object.keys(d).length!==3||!["workspace","entity","after"].every(k=>Object.hasOwn(d,k)))fail(400);
   return rpc(s,"palma_finance_review_queue",{p_workspace:w,p_entity:uuid(d.entity),p_after:d.after===null?null:uuid(d.after)});
