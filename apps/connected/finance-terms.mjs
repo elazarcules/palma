@@ -52,19 +52,19 @@ export function mountFinanceTerms(host,{workspace,api,current}){
   const s=select(selector,"ישות מנפיקה",opts,entity?.id??"");
   s.addEventListener("change",()=>{if(!working)void choose(s.value);});
   if(entities.length%50===0){const more=btn("ישויות נוספות",async()=>{if(working||!valid())return;more.disabled=true;const e=epoch;try{const next=await read("/api/finance-entities",{after:entities.at(-1).id});entities.push(...next);if(next.length)drawEntities();else more.remove();}catch{if(valid()&&e===epoch){tell("לא ניתן לטעון ישויות נוספות.");more.disabled=false;}}});selector.append(more);}
-  tell("בחר ישות לניהול טיוטות.");
+  tell(uncertain?"ייתכן ששמירה קודמת בוצעה. בדוק את רשימת הטיוטות לפני יצירה נוספת.":"בחר ישות לניהול טיוטות.");
  }
  async function choose(id){
   if(working||!valid())return;
   epoch++;controller?.abort();controller=new AbortController();entity=entities.find(x=>x.id===id)??null;objects=[];list.replaceChildren();editor.replaceChildren();history.replaceChildren();if(!entity){tell("בחר ישות.");return;}
   const e=epoch;tell("טוען מחירונים ותבניות");
-  try{objects=await read("/api/finance-terms",{entity:id,after:null});drawList();tell("טיוטות בלבד. אין תעריף פעיל.");}
+  try{objects=await read("/api/finance-terms",{entity:id,after:null});drawList();tell(uncertain?"בדוק את הרשומות לפני יצירת טיוטה נוספת; תוצאת שמירה קודמת לא אומתה.":"טיוטות בלבד. אין תעריף פעיל.");}
   catch{if(valid()&&e===epoch){objects=[];entity=null;clear();tell("הגישה או הטעינה נכשלה.");selector.append(btn("בדיקת הרשאות מחדש",()=>void start()));}}
  }
  function drawList(){
   list.replaceChildren();if(!entity)return;
   list.append(el("h3","מחירונים ותבניות"));
-  if(entity.permission==="edit")list.append(btn("מחירון חדש",()=>edit("rate-card",null,null)),btn("תבנית חדשה",()=>edit("fee-template",null,null)));
+  if(entity.permission==="edit"){if(uncertain){list.append(el("p","תוצאת שמירה קודמת לא אומתה. בדוק את הרשומות לפני המשך."),btn("בדקתי את הרשומות",()=>{uncertain=false;drawList();tell("אפשר להמשיך בעריכת טיוטות.");}));}else list.append(btn("מחירון חדש",()=>edit("rate-card",null,null)),btn("תבנית חדשה",()=>edit("fee-template",null,null)));}
   if(!objects.length)list.append(el("p","אין טיוטות שמורות."));
   for(const o of objects){const row=el("div");row.className="finance-terms-row";row.append(el("strong",o.title),el("p",kinds[o.kind]+" · גרסה "+o.version+" · טיוטה"),btn("גרסאות: "+o.title,()=>void view(o)));list.append(row);}
   if(objects.length&&objects.length%50===0){const more=btn("טיוטות נוספות",async()=>{if(working||!valid())return;more.disabled=true;const e=epoch;try{const next=await read("/api/finance-terms",{entity:entity.id,after:objects.at(-1).id});objects.push(...next);if(next.length)drawList();else more.remove();}catch{if(valid()&&e===epoch){tell("לא ניתן לטעון טיוטות נוספות.");more.disabled=false;}}});list.append(more);}
@@ -82,7 +82,7 @@ export function mountFinanceTerms(host,{workspace,api,current}){
   }catch{if(valid()&&e===epoch&&ticket===viewEpoch){history.replaceChildren();tell("היסטוריה לא זמינה. בדוק הרשאות מחדש.");}}
  }
  function edit(kind,o,v){
-  if(working||!valid()||entity?.permission!=="edit")return;++viewEpoch;history.replaceChildren();editor.replaceChildren();
+  if(working||uncertain||!valid()||entity?.permission!=="edit")return;++viewEpoch;history.replaceChildren();editor.replaceChildren();
   editor.append(el("h3",o?"גרסה חדשה · "+kinds[kind]:"טיוטה חדשה · "+kinds[kind]));
   const form=el("form");form.className="finance-terms-form";editor.append(form);
   const title=field(form,"שם טיוטה","text",v?.title??"");title.maxLength=120;title.required=true;
@@ -117,7 +117,7 @@ export function mountFinanceTerms(host,{workspace,api,current}){
   const save=el("button","שמירת גרסת טיוטה");save.type="submit";save.className="primary";form.append(save);
   form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||working)return;try{
    if(!title.value.trim()||!from.value||(until.value&&until.value<=from.value)||!readers.length)throw Error("fields");
-   const terms={currency:"ILS",items:readers.map(r=>r.read())};if(JSON.stringify(terms).length>6500)throw Error("size");
+   const terms={currency:"ILS",items:readers.map(r=>r.read())};const keys=terms.items.map(r=>kind==="rate-card"?r.level+":"+r.key:r.id);if(new Set(keys).size!==keys.length||terms.items.some(r=>kind==="rate-card"?r.rate<=0||!/^[A-Za-z0-9_.-]{1,80}$/.test(r.key):r.kind==="success"?r.basisPoints>10000:r.kind==="retainer"?r.overageRate<=0:false)||new TextEncoder().encode(JSON.stringify(terms)).length>6500)throw Error("terms");
    pending={workspace,entity:entity.id,object:o?.id??null,operation:crypto.randomUUID(),expected:o?.version??0,kind,title:title.value.trim(),from:from.value,until:until.value||null,terms};void commit();
   }catch{tell("בדוק את השדות, הסכומים ותאריכי התחולה.");}});
   tell("עריכה יוצרת גרסה חדשה; לא מופעל חיוב.");
@@ -129,11 +129,11 @@ export function mountFinanceTerms(host,{workspace,api,current}){
    if(!valid()||e!==epoch)return;
    if(r?.status==="conflict"){uncertain=false;pending=null;working=false;clear();tell("הגרסה השתנתה. טען מחדש לפני שמירה.");selector.append(btn("טעינה מחדש",()=>void start()));return;}
    if(r?.status!=="saved"||r.state!=="draft"||r.postable!==false)throw Error("unexpected");
-   uncertain=false;pending=null;working=false;const id=entity.id;drawEntities();await choose(id);if(valid())tell("גרסת טיוטה נשמרה. לא בוצע חיוב.");
+   uncertain=false;pending=null;working=false;const id=request.entity;await start();if(valid()&&entities.some(x=>x.id===id)){const select=selector.querySelector("select");if(select)select.value=id;await choose(id);if(valid()&&entity?.id===id)tell("גרסת טיוטה נשמרה. לא בוצע חיוב.");}
   }catch{
    if(!valid()||e!==epoch)return;working=false;uncertain=true;clear();tell("השמירה לא אומתה. אין ליצור טיוטה נוספת לפני בירור.");
-   selector.append(btn("בדיקת אותה שמירה מחדש",()=>{if(pending){entity={id:pending.entity};void commit();}}));
-   selector.append(btn("ויתור על הניסיון ובדיקת הרשימה",()=>{pending=null;uncertain=false;void start();}));
+   selector.append(btn("בדיקת אותה שמירה מחדש",()=>{if(pending)void commit();}));
+   selector.append(btn("ויתור על הניסיון ובדיקת הרשימה",()=>{pending=null;void start();}));
   }
  }
  function hide(){if(working||pending)uncertain=true;stop();root.open=false;tell(uncertain?"ייתכן ששמירה קודמת בוצעה. בדוק את הרשימה לפני יצירת טיוטה נוספת.":"");}
