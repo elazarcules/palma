@@ -90,6 +90,9 @@ try{
  const reviewSent=await call("/api/finance-review-command",reviewSubmit,a.cookie);assert.equal(reviewSent.status,200);assert.equal(reviewSent.data.state,"in-review");assert.equal(reviewSent.data.postable,false);
  assert.equal((await call("/api/finance-review-command",reviewSubmit,a.cookie)).data.replayed,true);
  assert.equal((await call("/api/finance-review-command",{...reviewSubmit,operation:randomUUID(),action:"approve"},a.cookie)).status,403);
+ assert.equal(reviewInitial.data.canSelfReview,false);
+ assert.equal((await call("/api/finance-review-command",{...reviewSubmit,operation:randomUUID(),action:"self-review"},a.cookie)).status,403);
+ assert.equal((await call("/api/finance-review-command",{...reviewSubmit,operation:randomUUID(),action:"self-review",reason:"not a correction"},a.cookie)).status,400);
  assert.equal((await call("/api/finance-review-status",reviewScope,b.cookie)).status,403);
  assert.equal((await call("/api/finance-review-command",{...reviewSubmit,operation:randomUUID(),action:"activate"},a.cookie)).status,400);
  assert.equal((await call("/api/finance-review-command",{...reviewSubmit,operation:randomUUID(),action:"return"},a.cookie)).status,400);
