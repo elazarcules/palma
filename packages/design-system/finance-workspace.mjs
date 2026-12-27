@@ -23,6 +23,11 @@ export function createFinanceWorkspace(){
  function plan(scope,data,ids,type){const s=state(scope,data);if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||!["request","invoice"].includes(type))return null;const rows=ids.map(id=>s.charges.find(c=>c.id===id));if(rows.some(c=>!c||c.status!=="approved")||rows.some(c=>c.clientId!==rows[0].clientId))return null;if(!data.people.some(p=>p.id===rows[0].clientId&&p.kind==="client"))return null;return {ids:[...ids],type,clientId:rows[0].clientId,amount:rows.reduce((n,c)=>n+c.amount,0)};}
  return Object.freeze({
   read:(scope,data)=>copy(state(scope,data)),
+  addCharge(scope,data,{kind,clientId,matterId=null,amount}={}){
+   const labels={time:"שעות עבודה",fee:"שכר טרחה",hearing:"דיון",expense:"הוצאה לחיוב"};
+   if(!Object.hasOwn(labels,kind)||!Number.isSafeInteger(amount)||amount<=0||!data.people.some(p=>p.id===clientId&&p.kind==="client")||(matterId&&!data.matters.some(m=>m.id===matterId&&m.clientIds.includes(clientId))))return null;
+   const charge={id:"demo-charge-"+(++counter),title:labels[kind]+" (דמה)",kind,amount,status:"draft",clientId,matterId};state(scope,data).charges.unshift(charge);return copy(charge);
+  },
   transition(scope,data,id,next){const c=state(scope,data).charges.find(x=>x.id===id);if(!c||!({draft:["review"],review:["draft","approved"],approved:["review"]}[c.status]??[]).includes(next))return false;c.status=next;return true;},
   preview:(scope,data,ids,type)=>plan(scope,data,ids,type),
   group(scope,data,ids,type){const p=plan(scope,data,ids,type);if(!p)return null;const s=state(scope,data),g={...p,id:"demo-group-"+(++counter),status:type==="request"?"open":"simulated"};s.groups.unshift(g);for(const c of s.charges)if(ids.includes(c.id))c.status=type==="request"?"requested":"billed";return copy(g);},
