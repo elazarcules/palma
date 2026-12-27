@@ -187,6 +187,12 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ if(["/api/finance-review-status","/api/finance-review-command"].includes(p)){
+  const command=p==="/api/finance-review-command",keys=["workspace","entity","matter","agreement","version",...(command?["operation","action"]:[])];
+  if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.version)||d.version<1||d.version>1000000||(command&&!["submit","approve","return"].includes(d.action)))fail(400);
+  const scope={p_workspace:w,p_entity:uuid(d.entity),p_matter:uuid(d.matter),p_agreement:uuid(d.agreement),p_version:d.version};
+  return rpc(s,command?"palma_finance_review_command":"palma_finance_review_status",{...scope,...(command?{p_operation:uuid(d.operation),p_action:d.action}:{})});
+ }
  if(["/api/party-capabilities","/api/party-receipts","/api/finance-term-version","/api/finance-term-receipts"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   if(p==="/api/party-capabilities"||p==="/api/party-receipts"){
