@@ -1029,3 +1029,22 @@ button[data-action-kind]:disabled{opacity:.5}
 .pf-work-actions label{display:flex;align-items:center;gap:var(--palma-space-1);min-block-size:var(--palma-target)}
 .pf-work-actions button,.pf-work-form button{min-block-size:var(--palma-target)}
 .pf-work-form input,.pf-work-form select,.pf-card>label input,.pf-card>label select{max-inline-size:100%;min-inline-size:0}
+
+/* Finance intent and impact use the existing review layout and semantic text. */
+.pf-event-advice{min-inline-size:0;overflow-wrap:anywhere;display:grid;gap:var(--palma-space-1)}
+.pf-event-advice:empty{display:none}
+.pf-event-advice h3,.pf-event-advice p,.pf-impact h3{margin:0}
+.pf-impact{display:grid;gap:var(--palma-space-2);min-inline-size:0}
+.pf-card>button[hidden]{display:none}
+
+/* Optional guidance stays out of the direct action path. Examples share the draft surface. */
+.pf-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--palma-space-2)}
+.pf-quick-actions button,.pf-optional-guide summary,.pf-charge-create summary{min-block-size:var(--palma-target)}
+.pf-optional-guide,.pf-charge-create{min-inline-size:0;border-block-start:1px solid var(--line);padding-block-start:var(--palma-space-1)}
+.pf-optional-guide summary,.pf-charge-create summary{cursor:pointer;padding-block:12px;box-sizing:border-box;color:var(--ink);overflow-wrap:anywhere}
+.pf-optional-guide>label{display:grid;gap:var(--palma-space-1);margin-block:var(--palma-space-2);min-inline-size:0}
+.pf-optional-guide>button[hidden]{display:none}
+.pf-optional-guide>button{min-block-size:var(--palma-target);margin-block-start:var(--palma-space-2)}
+.pf-action-example{min-inline-size:0;display:grid;gap:var(--palma-space-1);border-inline-start:2px solid var(--line);padding-inline-start:var(--palma-space-2);margin-block-end:var(--palma-space-2);overflow-wrap:anywhere}
+.pf-action-example h3,.pf-action-example p{margin:0}.pf-action-example h3{font-size:inherit;font-weight:600}
+@media(max-width:360px){.pf-quick-actions{grid-template-columns:1fr}}

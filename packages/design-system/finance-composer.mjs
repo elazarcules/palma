@@ -1,5 +1,5 @@
 import {createActionSurface,mountExecuteFrame} from "./surface-controller.mjs";
-import {FINANCE_INTENTS,DEMO_OUTCOMES,newFinanceDraft,financeDraft,parseDemoAgorot,formatDemoAgorot} from "./finance-draft.mjs";
+import {FINANCE_INTENTS,DEMO_OUTCOMES,newFinanceDraft,financeDraft,parseDemoAgorot,formatDemoAgorot,draftImpact,financeActionGuide} from "./finance-draft.mjs";
 // Shared local synthetic composer; each mount owns its drafts, no cross-route persistence.
 export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idPrefix="pf-action",onReview=null}={}){
  const doc=root.ownerDocument,drafts=new Map();
@@ -26,6 +26,8 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
   content.append(el("p","טיוטה סינתטית בלבד · לא משויכת ללקוח, תיק או ישות מנפיקה אמיתיים.","pf-notice"));if(state.intent==="חשבונית עצמית")content.append(el("p","להמחשה בלבד. חשבונית עצמית מחייבת בדיקת עילת החיוב והדרישות החלות עם רואה חשבון; אין הפקה בדמו.","muted"));if(["חשבונית מס/קבלה","קבלה"].includes(state.intent))content.append(el("p","במערכת מחוברת נדרש אימות פרטי התקבול לפני הפקה.","muted"));if(context)content.append(el("p",context,"muted"));
   const stage=el("p",state.stage==="draft"?"1 / 3 · טיוטה":state.stage==="review"?"2 / 3 · סקירה":"3 / 3 · תוצאה מדומה","muted");stage.setAttribute("role","status");content.append(stage);
   if(state.stage==="draft"){
+   const guide=financeActionGuide(state.intent);
+   if(guide){const example=el("section",undefined,"pf-action-example");example.setAttribute("aria-label","מתי משתמשים");example.append(el("h3","לדוגמה"),el("p",guide.example),el("p",guide.difference,"muted"));content.append(example);}
    const label=el("label","סכום דוגמה (₪)"),input=el("input");input.type="text";input.inputMode="decimal";input.enterKeyHint="next";input.maxLength=10;input.autocomplete="off";input.dir="ltr";input.value=state.amount;label.append(input);
    const error=el("p","יש להזין סכום חיובי עם עד שתי ספרות עשרוניות.","pf-draft-error");error.id=idPrefix+"-error";input.setAttribute("aria-describedby",error.id);
    const review=button("סקירת טיוטה",()=>update("review"),"primary");
@@ -35,7 +37,9 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
    content.append(label,error);dock.append(review);validate();
   }else if(state.stage==="review"){
    const amount=el("strong",formatDemoAgorot(parseDemoAgorot(state.amount))+" ₪","pf-draft-amount");amount.dir="ltr";
-   content.append(el("p","סכום דוגמה לסקירה"),amount,el("p","אין חישוב מע״מ, מספור, הפקה, חיוב או שליחה.","muted"));
+   content.append(el("p","סכום דוגמה לסקירה"),amount);
+   const impact=el("section",undefined,"pf-impact");impact.setAttribute("aria-label","השפעת הפעולה");impact.append(el("h3","השפעת הפעולה"));
+   const facts=el("dl",undefined,"palma-action-review-facts");for(const [label,value] of draftImpact(state)){const row=el("div");row.append(el("dt",label),el("dd",value));facts.append(row);}impact.append(facts,el("p","במוצר המחובר התצוגה תחושב בשרת לפני אישור. בדמו אין מספור, הפקה, חיוב או שליחה.","muted"));content.append(impact);
    const label=el("label","תרחיש בדיקה"),select=el("select");for(const [value,text] of [["success","הצלחה מדומה"],["failure","כשל מדומה"],["unknown","מצב לא ידוע"],["cancel","ביטול מדומה"]]){const option=el("option",text);option.value=value;select.append(option);}label.append(select);content.append(label);dock.append(button("הצגת תוצאה מדומה",()=>update("simulate",select.value),"primary"),button("חזרה לעריכה",()=>update("back")));
   }else{
    const result=el("p",DEMO_OUTCOMES[state.outcome],"pf-draft-result");result.setAttribute("role","status");content.append(result);
