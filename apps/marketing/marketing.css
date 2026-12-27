@@ -30,4 +30,4 @@ footer{max-inline-size:var(--palma-editorial-width);margin:auto;padding:24px var
 @media(max-width:760px){.web-header{gap:4px 16px}.web-header nav{order:3;flex:1 0 100%;gap:4px 16px}.header-demo{margin-inline-start:auto}.hero{grid-template-columns:minmax(0,1fr)}.story{flex-basis:84%;min-block-size:300px}.hero h1{max-inline-size:12ch}}
 @media(forced-colors:active){.story{background:Canvas!important;color:CanvasText!important;border-color:CanvasText}.cta{border:1px solid ButtonText}}
 
-.web-brand .palma-primary-logo{inline-size:96px}
+.web-brand .palma-wordmark{inline-size:80px;block-size:28px}
