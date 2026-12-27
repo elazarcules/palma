@@ -1,7 +1,7 @@
 import {glide,motionEnter,cancelMotion} from "./flow.mjs";
 import {mountFinanceComposer} from "./finance-composer.mjs";
 import {semanticLabel} from "./semantic.mjs";
-import {FINANCE_INTENTS,parseDemoAgorot,FINANCE_EVENTS,financeEvent} from "./finance-draft.mjs";
+import {FINANCE_INTENTS,parseDemoAgorot,FINANCE_EVENTS,financeEvent,financeActionGuide} from "./finance-draft.mjs";
 import {DOCUMENT_CHOICES,CHARGE_STATES,createFinanceWorkspace} from "./finance-workspace.mjs";
 import {mountActionReview} from "./surface-controller.mjs";
 // Synthetic workspace preview: only in-memory fixture records and no external operations.
@@ -23,6 +23,8 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
  const draftComposer=mountFinanceComposer(root,{allowed:()=>!disposed&&allowed(),family:"finance"});
  let review=null;
  root.dispose=()=>{if(disposed)return;disposed=true;draftComposer.destroy();review?.destroy();selectedCharges.clear();};
+ function openCharge(){if(current!=="income")go("income");const disclosure=body.querySelector("[data-finance-charge-create]");if(!disclosure)return;disclosure.open=true;const summary=disclosure.querySelector("summary");summary?.focus({preventScroll:true});disclosure.scrollIntoView({block:"nearest",behavior:"instant"});}
+ const contextLabel=()=>contextMatter?matterName(contextMatter)+" · תיק דמה":contextClient?clientName(contextClient)+" · לקוח דמה":"";
  const money=n=>new Intl.NumberFormat("he-IL",{style:"currency",currency:"ILS"}).format(n/100);
  const scopedClients=()=>data().people.filter(p=>p.kind==="client"&&(!contextClient||p.id===contextClient)&&(!contextMatter||data().matters.some(m=>m.id===contextMatter&&m.clientIds.includes(p.id))));
  const clientName=id=>data().people.find(p=>p.id===id)?.name??"ללא שיוך";
@@ -33,7 +35,7 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
   review.open(trigger,{heading,notice:"נתוני דמה בלבד. לא יופק מסמך תקף ולא תתבצע תנועה כספית.",fields,confirmLabel,commit:()=>{if(disposed||!allowed()||!commit())return null;return ()=>render(true);}});
  }
  function eventChooser(){
-  const section=card("מה קרה?","בחר את הפעולה שביצעת או שברצונך לבצע. ההמלצה היא המחשה בלבד, לא קביעה של חבות מס.");
+  const section=el("details",undefined,"pf-optional-guide");section.append(el("summary","לא בטוח מה לבחור? מה קרה?"),el("p","בחר את האירוע לקבלת הכוונה. זו המחשה בלבד, לא קביעה של חבות מס.","muted"));
   section.dataset.financeSection="intent";
   const select=selectField(section,"מה קרה?",[["","בחירת פעולה"],...FINANCE_EVENTS.map(e=>[e.id,e.label])],"");
   const advice=el("div",undefined,"pf-event-advice");advice.setAttribute("role","status");advice.setAttribute("aria-live","polite");
@@ -46,6 +48,8 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
  }
  function renderCharges(){
   const state=workspace.read(scope,data()),p=card("חיובים","חיובי דוגמה לפי לקוח ותיק. רק חיובים שאושרו ניתנים לריכוז.");p.dataset.financeSection="charges";
+  const disclosure=el("details",undefined,"pf-charge-create");disclosure.dataset.financeChargeCreate="true";disclosure.append(el("summary","רישום חיוב"));
+  const guide=financeActionGuide("charge"),example=el("section",undefined,"pf-action-example");example.setAttribute("aria-label","מתי משתמשים");example.append(el("h3","לדוגמה"),el("p",guide.example),el("p",guide.difference,"muted"));disclosure.append(example);
   const create=el("div",undefined,"pf-work-form"),kind=selectField(create,"סוג חיוב",[["time","שעות עבודה"],["fee","שכר טרחה"],["hearing","דיון"],["expense","הוצאה לחיוב"]],"time");
   const clients=scopedClients(),client=selectField(create,"לקוח לחיוב",[["","בחירת לקוח"],...clients.map(p=>[p.id,p.name])],clients.length===1?clients[0].id:"",()=>{fill();validate();});
   const matter=selectField(create,"תיק לחיוב",[["","ללא תיק"]],"");
@@ -53,7 +57,7 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
   fill();
   const label=el("label","סכום חיוב לדוגמה (₪)"),amount=el("input");amount.type="text";amount.inputMode="decimal";amount.maxLength=10;amount.autocomplete="off";label.append(amount);create.append(label);
   const add=button("סקירת חיוב חדש",()=>{const d={kind:kind.value,clientId:client.value,matterId:matter.value||null,amount:parseDemoAgorot(amount.value)};confirm(add,"סקירת חיוב חדש",[["סוג",kind.selectedOptions[0].textContent],["לקוח",clientName(d.clientId)],["תיק",matterName(d.matterId)],["סכום",money(d.amount)]],()=>workspace.addCharge(scope,data(),d),"שמירת חיוב כטיוטה");});
-  function validate(){add.disabled=!client.value||parseDemoAgorot(amount.value)===null;}amount.addEventListener("input",validate);create.append(add);validate();p.append(create);
+  function validate(){add.disabled=!client.value||parseDemoAgorot(amount.value)===null;}amount.addEventListener("input",validate);create.append(add);validate();disclosure.append(create);p.append(disclosure);
   selectField(p,"סטטוס חיוב",[["all","כל הסטטוסים"],...Object.entries(CHARGE_STATES)],chargeFilter,v=>{chargeFilter=v;render();});
   for(const c of state.charges.filter(c=>(!contextMatter||c.matterId===contextMatter)&&(!contextClient||c.clientId===contextClient)&&(chargeFilter==="all"||c.status===chargeFilter))){
    const actions=el("div",undefined,"pf-work-actions");
@@ -128,7 +132,10 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
    for(const [label,sub,role,metric] of [["נגבה החודש","תקבולים שהתאמתם אומתה","inflow"],["יתרת חובות","לאחר שיוך תקבולים וזיכויים","neutral","receivables"],["עבודה שטרם חויבה","רק עבודה שאושרה לחיוב","review","unbilled"],["הוצאות החודש","הוצאות שטרם סווגו בנפרד","outflow"]]){
     const item=el("div",undefined,"pf-metric palma-template-metric"),head=semanticLabel(doc,role,label,{tag:"h2",metric});item.append(head,el("strong","—","pf-value"),el("p",sub,"muted"));metrics.append(item);
    }body.append(metrics);
-   const quick=card("חשבוניות וקבלות","הכנה מהירה של טיוטת חשבונית מס/קבלה או בחירת סוג אחר.");const primary=button("חשבונית מס/קבלה",()=>draftComposer.open("חשבונית מס/קבלה",primary),"primary");quick.append(primary,button("כל סוגי החשבוניות והקבלות",()=>go("income")));body.append(quick,eventChooser());
+   const quick=card("פעולות מהירות");const actions=el("div",undefined,"pf-quick-actions");
+   const primary=button("חשבונית מס/קבלה",()=>draftComposer.open("חשבונית מס/קבלה",primary),"primary");
+   const request=button("חשבון עסקה",()=>draftComposer.open("בקשת תשלום",request));
+   actions.append(primary,button("חיוב חדש",openCharge),request,button("כל סוגי החשבוניות והקבלות",()=>go("income")));quick.append(actions,eventChooser());body.append(quick);
    const q=card("דורש טיפול","כאן יופיעו פריטים שבאמת מחייבים תשומת לב.");
    pair(q,"חיובים שממתינים לסקירה","שעות, שכר טרחה והוצאות",button("לסקירת הכנסות",()=>go("income")));
    pair(q,"הוצאות לסיווג","מקורות שנקלטו דרך Palma Connect",button("לסקירת הוצאות",()=>go("expenses")));
@@ -138,10 +145,11 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
    const actions=card("חשבוניות וקבלות","אפשר להתחיל חשבונית עצמאית ללא חיובים מקדימים. בחר את סוג הפעולה. חשבונית מס/קבלה מופיעה ראשונה, אך נדרשת בדיקת התאמה לתשלום ולכללי המס.");
    const intents=[...DOCUMENT_CHOICES.map(x=>[x.intent,x.label,x.description]),["הצעת שכר טרחה","הצעת שכר טרחה","הסכם או הצעה ללקוח"],["תיקון מסמך","תיקון מסמך","זיכוי או תיקון בהתאם לכללים"]];
    for(const [intent,title,desc] of intents){
-    const trigger=button("המחשה",()=>{if(FINANCE_INTENTS.includes(intent))draftComposer.open(intent,trigger,{contextLabel:contextMatter?matterName(contextMatter)+" · תיק דמה":contextClient?clientName(contextClient)+" · לקוח דמה":""});else{composer=title;render(true);}},intent==="חשבונית מס/קבלה"?"primary":"quiet");trigger.setAttribute("aria-label","המחשה: "+title);pair(actions,title,desc,trigger);
+    const supported=FINANCE_INTENTS.includes(intent),label=supported?"פתיחת טיוטה":"המחשה";
+    const trigger=button(label,()=>{if(supported)draftComposer.open(intent,trigger,{contextLabel:contextLabel()});else{composer=title;render(true);}},intent==="חשבונית מס/קבלה"?"primary":"quiet");trigger.setAttribute("aria-label",label+": "+title);pair(actions,title,desc,trigger);
    }
    if(composer){const p=card("תצוגת אשף — "+composer,"מקום שמור · לא ניתן להזין נתונים או להפיק מסמך.");for(const [t,d] of [["לקוח ותיק","טרם שויך"],["ישות מנפיקה","טרם הוגדרה"],["סכום ומטבע","—"],["מסמך מקור ואישור","טרם זמינים"]])pair(p,t,d);p.append(button("סגירת המחשה",()=>{composer=null;render(true);}));body.append(p);}
-   body.append(actions,eventChooser());renderCharges();
+   actions.append(button("חיוב חדש",openCharge),eventChooser());body.append(actions);renderCharges();
   }else if(current==="expenses"){
    renderExpenses();
   }else if(current==="accounts"){
