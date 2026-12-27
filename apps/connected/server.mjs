@@ -187,6 +187,15 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ if(["/api/finance-contract-read","/api/finance-contract-save"].includes(p)){
+  const save=p==="/api/finance-contract-save",keys=["workspace","entity","matter","agreement","version",...(save?["expected","operation","clauses"]:["revision"])];
+  if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.version)||d.version<1||d.version>1000000)fail(400);
+  const scope={p_workspace:w,p_entity:uuid(d.entity),p_matter:uuid(d.matter),p_agreement:uuid(d.agreement),p_version:d.version};
+  if(!save){if(d.revision!==null&&(!Number.isSafeInteger(d.revision)||d.revision<1||d.revision>1000000))fail(400);
+   return rpc(s,"palma_finance_contract_read",{...scope,p_revision:d.revision});}
+  if(!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>999999||!d.clauses||typeof d.clauses!=="object"||Array.isArray(d.clauses)||Buffer.byteLength(JSON.stringify(d.clauses),"utf8")>6500)fail(400);
+  return rpc(s,"palma_finance_contract_save",{...scope,p_expected:d.expected,p_operation:uuid(d.operation),p_clauses:d.clauses});
+ }
  if(["/api/finance-snapshot-read","/api/finance-snapshot-create"].includes(p)){
   const keys=["workspace","entity","matter","agreement","version"];
   if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.version)||d.version<1||d.version>1000000)fail(400);
