@@ -46,7 +46,7 @@ try{
  await linkForm.getByLabel("צד קיים").selectOption("payer-a");
  await linkForm.getByLabel("תפקיד בתיק").selectOption("payer");
  await linkForm.getByRole("button",{name:"שיוך לתיק",exact:true}).click();
- await root.locator(".finance-terms-row strong").getByText("משלם סינתטי",{exact:true}).waitFor();
+ await root.locator(".finance-terms-row strong").filter({hasText:"משלם סינתטי"}).waitFor();
  await root.getByLabel("ישות מנפיקה").selectOption("entity-a");
  await root.getByRole("button",{name:"טיוטת הסכם חדשה",exact:true}).click();
  const form=root.locator("form").filter({has:root.getByLabel("תבנית שכר טרחה")});
