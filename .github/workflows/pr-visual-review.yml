@@ -10,6 +10,8 @@ on:
       - 'scripts/build-demo.mjs'
       - 'scripts/build-marketing.mjs'
       - 'scripts/visual-review.mjs'
+      - 'scripts/visual-review-report.mjs'
+      - 'scripts/visual-review-report.test.mjs'
       - '.github/workflows/pr-visual-review.yml'
 permissions:
   contents: read
@@ -20,6 +22,8 @@ jobs:
   capture:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       # The merge commit: its first parent is main without this pull request.
       - uses: actions/checkout@v4
@@ -43,45 +47,42 @@ jobs:
         env:
           PALMA_PLAYWRIGHT_MODULE: /tmp/palma-browser/node_modules/playwright/index.mjs
         run: node scripts/visual-review.mjs /tmp/base/dist dist /tmp/visual-review
+      - name: Prepare offline review index
+        run: |
+          node --test scripts/visual-review-report.test.mjs
+          node scripts/visual-review-report.mjs /tmp/visual-review
       - uses: actions/upload-artifact@v4
+        id: upload
         with:
           name: palma-visual-review
           path: /tmp/visual-review/
           retention-days: 14
-  # Holds the write token, so it never checks out or runs pull request code.
+  # Only posts fixed metadata and authenticated artifact links. No checkout, no
+  # artifact execution, no raw image URLs or write access to repository contents.
   publish:
     needs: capture
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      contents: write
       pull-requests: write
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: palma-visual-review
-          path: review
-      - name: Publish images and update the review comment
+      - name: Update private review comment
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          RUN: ${{ github.run_id }}
+          ARTIFACT: ${{ needs.capture.outputs.artifact_id }}
         run: |
-          mkdir images
-          find review -maxdepth 1 -name '*.png' -exec cp {} images/ \;
-          url=none
-          if [ -n "$(ls images)" ]; then
-            cd images
-            git init -q
-            git add -- *.png
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Synthetic visual review for PR $PR"
-            # A ref outside refs/heads: no extra branch, replaced on every run.
-            git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$REPO.git" "HEAD:refs/visual-review/pr-$PR"
-            url="https://raw.githubusercontent.com/$REPO/$(git rev-parse HEAD)"
-            cd ..
-          fi
-          sed "s|%IMAGES%|$url|g" review/report.md > comment.md
+          [[ "$PR" =~ ^[0-9]+$ && "$RUN" =~ ^[0-9]+$ && "$ARTIFACT" =~ ^[0-9]+$ ]]
+          cat > comment.md <<EOF
+          <!-- palma-visual-review -->
+          ## סקירה ויזואלית פרטית
+          [הורדת צילומי לפני ואחרי](https://github.com/$REPO/actions/runs/$RUN/artifacts/$ARTIFACT) · [הרצת הבדיקה](https://github.com/$REPO/actions/runs/$RUN)
+          
+          יש להתחבר ל-GitHub עם הרשאה לרפוזיטורי, לחלץ את הקובץ ולפתוח את report.html. הארכיון זמין ל-14 יום. צילומי דמה בלבד. אין קישורי raw או פרסום תמונות חיצוני.
+          EOF
           id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- palma-visual-review -->"))) | .id' | head -n 1)
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md --silent
