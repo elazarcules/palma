@@ -113,6 +113,20 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   if(!receipts.length)recovery.append(el("p","אין אישורי שמירה זמינים."));
   commercial.append(recovery,history,editor);
  }
+ function showReview(target,review,request){
+  if(review?.version!==request.version||review.postable!==false||typeof review.latest!=="boolean"||typeof review.canSubmit!=="boolean"||typeof review.canDecide!=="boolean"||!Array.isArray(review.events))throw Error("review");
+  const names={draft:"טיוטה","in-review":"ממתין לסקירה פנימית","changes-requested":"הוחזר לתיקון","internally-reviewed":"עבר סקירה פנימית"};
+  if(!Object.hasOwn(names,review.state))throw Error("state");
+  const section=el("section");section.setAttribute("aria-label","סקירה פנימית");
+  section.append(el("h4","סקירה פנימית"),el("p",names[review.state]+(review.latest?"":" · גרסה קודמת")),el("p","סקירה פנימית אינה חתימת לקוח, אישור משפטי או הרשאה לחיוב."));
+  for(const event of review.events){const actions={submit:"נשלח לסקירה",approve:"אושר פנימית",return:"הוחזר לתיקון"};if(!Object.hasOwn(actions,event.action))throw Error("event");section.append(el("p",actions[event.action]+" · "+event.at));}
+  if(review.latest&&!uncertain){
+   const send=action=>void commit("/api/finance-review-command",{...request,operation:crypto.randomUUID(),action});
+   if(review.canSubmit)section.append(btn("שליחה לסקירה פנימית",()=>send("submit")));
+   if(review.canDecide)section.append(btn("אישור פנימי בלבד",()=>send("approve")),btn("החזרה לתיקון",()=>send("return")));
+  }
+  target.append(section);
+ }
  async function showHistory(a,target,editor){
   const e=epoch;lock(true);target.replaceChildren();editor.replaceChildren();tell("טוען גרסאות וצדדים");
   try{
@@ -125,12 +139,13 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
      let loaded=false,loading=false;
      d.addEventListener("toggle",async()=>{if(!d.open||loaded||loading||!valid()||epoch!==e||!d.isConnected)return;loading=true;detail.append(el("p","טוען תנאים וצדדים"));
      try{
-      const [b,t,r]=await Promise.all([read("/api/finance-agreement-parties",{...s,version:v.version},e),exactTerm(v.template_id+":"+v.template_version,"fee-template",e),exactTerm(v.rate_id?v.rate_id+":"+v.rate_version:"","rate-card",e)]);
+      const request={...s,version:v.version};
+      const [b,t,r,review]=await Promise.all([read("/api/finance-agreement-parties",request,e),exactTerm(v.template_id+":"+v.template_version,"fee-template",e),exactTerm(v.rate_id?v.rate_id+":"+v.rate_version:"","rate-card",e),read("/api/finance-review-status",request,e)]);
       if(!d.isConnected||!d.open)return;detail.replaceChildren();
     if(!Array.isArray(b?.parties)||!["explicit-draft","unbound-legacy-draft"].includes(b.binding)||b.postable!==false)throw Error("binding");
     detail.append(el("p",b.binding==="explicit-draft"?"שיוך מפורש":"טיוטה ישנה ללא שיוך מפורש"));
     for(const p of b.parties)detail.append(el("p",(labels[p.role]??p.role)+" · "+p.name));
-    showTerms(detail,t);showTerms(detail,r);
+    showTerms(detail,t);showTerms(detail,r);showReview(detail,review,request);
     if(v.version===a.version&&entity.permission==="edit"&&!uncertain)detail.append(btn("יצירת גרסת הסכם חדשה",()=>edit(editor,{...v,id:a.id,parties:b.parties})));
     loaded=true;
     }catch{if(d.isConnected)fail(e);}finally{loading=false;if(!loaded)detail.replaceChildren();}
@@ -188,7 +203,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   try{
    const r=await api(path,p);check(e);
    if(r?.status==="conflict"){pending=null;busy=false;await start(selected);if(valid())tell("הגרסה השתנתה; בחר את הגרסה העדכנית.");return;}
-   if(r?.status!=="saved"||(path.includes("agreement")&&(r.postable!==false||r.state!=="draft"||r.partyBinding!=="explicit-draft")))throw Error("unexpected");
+   if(r?.status!=="saved"||(path.includes("agreement")&&(r.postable!==false||r.state!=="draft"||r.partyBinding!=="explicit-draft"))||(path==="/api/finance-review-command"&&r.postable!==false))throw Error("unexpected");
    pending=null;uncertain=false;busy=false;await start(selected);if(valid()&&epoch===e+1)tell("נשמר. לא הופק מסמך או חיוב.");
   }catch{
    if(!valid()||e!==epoch)return;busy=false;uncertain=true;clear();tell("תוצאת השמירה לא אומתה. ניתן לבדוק שוב את אותה בקשה או לעיין ברשומות.");
