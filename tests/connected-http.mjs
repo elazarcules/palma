@@ -115,6 +115,17 @@ try{
  assert.equal((await call("/api/letterhead-select",{...namedSelection,language:"ar"},a.cookie)).data.status,"missing");
  assert.equal((await call("/api/letterhead-select",namedSelection,b.cookie)).status,403);
  assert.equal((await call("/api/letterhead-select",{...namedSelection,choice:"none",revision:1},a.cookie)).status,400);
+ const archiveRequest={...stationeryScope,template:namedTemplate,expected:0,operation:randomUUID(),archived:true};
+ assert.equal((await call("/api/letterhead-lifecycle",archiveRequest,a.cookie)).status,400);
+ assert.equal((await call("/api/letterhead-lifecycle",archiveRequest,b.cookie)).status,403);
+ const clearFamilyDefault={...familyDefault,template:null,expected:1,operation:randomUUID()};
+ assert.equal((await call("/api/letterhead-family-default",clearFamilyDefault,a.cookie)).status,200);
+ assert.equal((await call("/api/letterhead-lifecycle",archiveRequest,a.cookie)).data.archived,true);
+ assert.equal((await call("/api/letterhead-lifecycle",archiveRequest,a.cookie)).data.replayed,true);
+ assert.equal((await call("/api/letterhead-select",{...namedSelection,choice:"named",template:namedTemplate,revision:1},a.cookie)).data.status,"missing");
+ assert.equal((await call("/api/letterhead-named-read",{...stationeryScope,template:namedTemplate,revision:1},a.cookie)).data.status,"saved");
+ assert.equal((await call("/api/letterhead-lifecycle",{...archiveRequest,expected:1,operation:randomUUID(),archived:false},a.cookie)).data.archived,false);
+
  const stationeryCatalog=await call("/api/letterhead-catalog",stationeryScope,a.cookie);assert.equal(stationeryCatalog.status,200);assert.equal(stationeryCatalog.data.canManage,true);
  const stationerySave={...stationeryScope,language:"he",expected:0,operation:randomUUID(),layout:stationeryLayout};
  const stationerySaved=await call("/api/letterhead-save",stationerySave,a.cookie);assert.equal(stationerySaved.status,200);assert.equal(stationerySaved.data.revision,1);
