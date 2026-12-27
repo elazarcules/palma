@@ -70,9 +70,18 @@ try{
  assert.equal((await call("/api/party-matter-list",{workspace:w,party:canonicalId,after:null},a.cookie)).status,403);
  assert.equal((await call("/api/party-command",{...partyLink,role:"tax-approved"},a.cookie)).status,400);
  const agreementScope={workspace:firm.data,entity,matter:intakeAgreement.data};
+ const legacyBinding=await call("/api/finance-agreement-parties",{...agreementScope,agreement:savedAgreement.data.agreement,version:1},a.cookie);assert.equal(legacyBinding.status,200);assert.equal(legacyBinding.data.binding,"unbound-legacy-draft");
+ const canonicalClient=linkedParties.data.find(x=>x.roles.includes("client")).id;
+ const boundProposal={...proposal,agreement:savedAgreement.data.agreement,operation:randomUUID(),expected:1,parties:[{party:canonicalClient,role:"client"},{party:canonicalId,role:"payer"}]};
+ const boundSave=await call("/api/finance-agreement-save-bound",boundProposal,a.cookie);assert.equal(boundSave.status,200);assert.equal(boundSave.data.partyBinding,"explicit-draft");assert.equal(boundSave.data.version,2);
+ assert.equal((await call("/api/finance-agreement-save-bound",{...boundProposal,parties:[...boundProposal.parties].reverse()},a.cookie)).data.replayed,true);
+ const selectedRoles=await call("/api/finance-agreement-parties",{...agreementScope,agreement:savedAgreement.data.agreement,version:2},a.cookie);assert.equal(selectedRoles.status,200);assert.equal(selectedRoles.data.parties.length,2);assert.ok(selectedRoles.data.parties.some(x=>x.party===canonicalId&&x.role==="payer"));
+ assert.equal((await call("/api/finance-agreement-parties",{...agreementScope,agreement:savedAgreement.data.agreement,version:2},b.cookie)).status,403);
+ assert.equal((await call("/api/finance-agreement-save-bound",{...boundProposal,operation:randomUUID(),expected:2,parties:[{party:canonicalClient,role:"client"},{party:canonicalClient,role:"payer"}]},a.cookie)).status,403);
+
  const agreementList=await call("/api/finance-agreement-list",{...agreementScope,after:null},a.cookie);assert.equal(agreementList.status,200);assert.equal(agreementList.data[0].rate_version,1);
  const agreementHistory=await call("/api/finance-agreement-history",{...agreementScope,agreement:savedAgreement.data.agreement,before:null},a.cookie);assert.equal(agreementHistory.status,200);assert.equal(agreementHistory.data[0].template_version,1);
- const agreementReceipts=await call("/api/finance-agreement-receipts",agreementScope,a.cookie);assert.equal(agreementReceipts.status,200);assert.equal(agreementReceipts.data.length,1);assert.equal(agreementReceipts.data[0].operation_id,proposal.operation);assert.equal("request" in agreementReceipts.data[0],false);
+ const agreementReceipts=await call("/api/finance-agreement-receipts",agreementScope,a.cookie);assert.equal(agreementReceipts.status,200);assert.equal(agreementReceipts.data.length,2);assert.ok(agreementReceipts.data.some(x=>x.operation_id===proposal.operation));assert.equal("request" in agreementReceipts.data[0],false);
  assert.equal((await call("/api/finance-agreement-receipts",agreementScope,b.cookie)).status,403);
 
  execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:54322/postgres","-v","ON_ERROR_STOP=1","-c","update palma_private.finance_terms_grants set active=false where entity_id='"+entity+"';"],{stdio:"ignore"});
