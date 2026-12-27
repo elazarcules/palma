@@ -13,7 +13,7 @@ try{
   const {mountMatterCommercial}=await import("/matter-commercial.mjs");
   const client={id:"client-a",display_name:"לקוח סינתטי",roles:["client"],can_link:true};
   const payer={id:"payer-a",display_name:"משלם סינתטי",roles:["payer"],can_link:true};
-  const parts=[],versions=[],receipts=[];window.calls=[];window.readOnly=false;window.reviewer=false;let lost=true;const reviews=new Map();
+  const parts=[],versions=[],receipts=[];window.calls=[];window.readOnly=false;window.reviewer=false;window.solo=false;let lost=true;const reviews=new Map();
   window.dispose=mountMatterCommercial(document.querySelector("#host"),{workspace:"workspace-a",matter:"matter-a",current:()=>true,api:async(path,p)=>{
    if(p.workspace!=="workspace-a"||p.matter&&p.matter!=="matter-a")throw Error("scope");
    if(path==="/api/matter-party-capabilities")return {can_link:!window.readOnly};
@@ -27,10 +27,10 @@ try{
    if(path==="/api/finance-agreement-receipts")return p.entity==="entity-a"?receipts:[];
    if(path==="/api/finance-review-status"){
     const state=reviews.get(p.version)??"draft";
-    return {version:p.version,state,latest:p.version===versions[0]?.version,bound:true,postable:false,events:[],canSubmit:state==="draft"&&!window.readOnly,canDecide:state==="in-review"&&window.reviewer};
+    return {version:p.version,state,latest:p.version===versions[0]?.version,bound:true,postable:false,events:[],canSubmit:state==="draft"&&!window.readOnly,canDecide:state==="in-review"&&window.reviewer,canSelfReview:state==="draft"&&window.solo&&!window.readOnly};
    }
    if(path==="/api/finance-review-command"){
-    window.calls.push(structuredClone(p));reviews.set(p.version,p.action==="submit"?"in-review":p.action==="approve"?"internally-reviewed":"changes-requested");return {status:"saved",postable:false};
+    window.calls.push(structuredClone(p));reviews.set(p.version,p.action==="submit"?"in-review":p.action==="approve"?"internally-reviewed":p.action==="self-review"?"self-reviewed":"changes-requested");return {status:"saved",postable:false};
    }
    if(path==="/api/finance-agreement-parties")return {binding:"explicit-draft",postable:false,parties:versions.find(v=>v.version===p.version).parties.map(b=>({...b,name:b.party===client.id?client.display_name:payer.display_name}))};
    if(path==="/api/party-command"){window.calls.push(structuredClone(p));parts.push(p.action==="create"?client:payer);return {status:"saved"};}
