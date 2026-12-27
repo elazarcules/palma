@@ -14,7 +14,7 @@ test("private offline review references only local existing images",()=>{
 });
 test("untrusted labels and errors are escaped, invalid image paths rejected",()=>{
  const html=renderReview([{...row,screen:'<script>alert(1)</script>',detail:'"><img src=x>',errors:["<iframe>"]}],["today-mobile-after.png"]);
- assert.doesNotMatch(html,/<script|<iframe|src=x/);
+ assert.doesNotMatch(html,/<script|<iframe|<img src=x/);
  assert.match(html,/&lt;script&gt;/);
  assert.doesNotMatch(html,/src="today-mobile-before.png"/);
  for(const bad of [{...row,name:"../x"},{...row,status:"__proto__"}])assert.throws(()=>renderReview([bad],[]));
