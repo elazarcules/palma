@@ -2,26 +2,27 @@
 # Deploy ONLY a successful GitHub Actions synthetic staging build to a user-owned loopback service.
 # Local prerequisites: gh authenticated, ssh/scp, tar, sha256sum. Remote: Linux, Python 3, systemd user session.
 set -euo pipefail
-[[ $# == 2 ]] || { echo "Usage: bash infra/deploy-staging.sh USER@HOST TESTING_BUILD_RUN_ID"; exit 2; }
+[[ $# == 2 ]] || { echo "Usage: bash infra/deploy-staging.sh USER@HOST BUILD_RUN_ID"; exit 2; }
 target=$1; run=$2
 [[ "$target" =~ ^[a-zA-Z0-9_.-]+@[a-zA-Z0-9][a-zA-Z0-9.-]*$ && "$run" =~ ^[0-9]+$ ]] || { echo "Invalid target or run ID"; exit 2; }
 repo=elazarcules/palma
 for cmd in gh ssh scp tar sha256sum python3; do command -v "$cmd" >/dev/null || { echo "Missing $cmd"; exit 1; }; done
 gh auth status >/dev/null
 tmp=$(mktemp -d); trap 'rm -rf -- "$tmp"' EXIT
-gh run view "$run" -R "$repo" --json headBranch,headSha,conclusion,workflowName > "$tmp/run.json"
+gh run view "$run" -R "$repo" --json headBranch,headSha,conclusion,workflowName,event > "$tmp/run.json"
 sha=$(python3 - "$tmp/run.json" <<'PY'
 import json,sys,re
 j=json.load(open(sys.argv[1]))
-assert j["headBranch"]=="testing" and j["conclusion"]=="success", "Not a successful testing run"
+assert j["headBranch"] in ("main","testing") and j["conclusion"]=="success" and j["event"] in ("push","workflow_dispatch"), "Not a successful trusted branch build"
 assert j["workflowName"] in ("Palma public synthetic demo","Palma private staging artifact"), "Unexpected build workflow"
 assert re.fullmatch("[a-f0-9]{40}", j["headSha"])
 print(j["headSha"])
 PY
 )
-# Require successful browser and DB jobs on the exact same commit. Fail closed.
+branch=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["headBranch"])' "$tmp/run.json")
+# Require successful browser and DB jobs on the exact same commit and branch. Fail closed.
 for name in "Palma browser smoke tests" "Palma database security tests"; do
-  gh run list -R "$repo" --branch testing --commit "$sha" --workflow "$name" --limit 20 --json conclusion,status > "$tmp/check.json"
+  gh run list -R "$repo" --branch "$branch" --commit "$sha" --workflow "$name" --limit 20 --json conclusion,status > "$tmp/check.json"
   python3 - "$tmp/check.json" "$name" <<'PY'
 import json,sys
 assert any(x["status"]=="completed" and x["conclusion"]=="success" for x in json.load(open(sys.argv[1]))), "No successful "+sys.argv[2]+" on exact SHA"
@@ -36,7 +37,7 @@ assert re.fullmatch(r"[a-f0-9]{24}",j["release"])
 assert (p/"index.html").is_file() and (p/"releases"/j["release"]/"index.html").is_file()
 for f in p.rglob("*"):
  assert not f.is_symlink(), "Unexpected symlink"
- assert f.is_dir() or (f.is_file() and (f.suffix in (".html",".js",".mjs",".css",".svg",".json") or f.name==".nojekyll")), "Unexpected file: "+str(f)
+ assert f.is_dir() or (f.is_file() and (f.suffix in (".html",".js",".mjs",".css",".svg",".json") or f.name in (".nojekyll","robots.txt","RUBIK-OFL-LICENSE.txt"))), "Unexpected file: "+str(f)
 PY
 tar -C "$tmp/dist" -czf "$tmp/release.tgz" .
 digest=$(sha256sum "$tmp/release.tgz" | cut -d' ' -f1)
@@ -70,7 +71,7 @@ with tarfile.open(sys.argv[1],"r:gz") as t:
  for m in members:
   p=pathlib.PurePosixPath(m.name)
   assert not p.is_absolute() and ".." not in p.parts and (m.isdir() or m.isfile()), "Unsafe archive"
-  assert m.isdir() or p.suffix in (".html",".js",".mjs",".css",".svg",".json") or p.name==".nojekyll"
+  assert m.isdir() or p.suffix in (".html",".js",".mjs",".css",".svg",".json") or p.name in (".nojekyll","robots.txt","RUBIK-OFL-LICENSE.txt")
  t.extractall(sys.argv[2],members=members)
 PY
 if [[ -e "$release" ]]; then

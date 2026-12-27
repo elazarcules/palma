@@ -1,3 +1,4 @@
+<!-- @palma-gap telemetry.product-aggregate -->
 # Optional lifecycle event contract
 
 A transport-independent, versioned schema for optional integrations. The product does not depend on an event receiver. No network transport or telemetry is enabled by this package. Self-hosted installations must remain functional with no external connection.

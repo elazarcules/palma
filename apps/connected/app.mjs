@@ -1,3 +1,5 @@
+// @palma-gap documents.claim-analysis
+// @palma-gap documents.comparison-workflow
 import {semanticLabel} from "/packages/design-system/semantic.mjs";
 import {mountLetterheads} from "/letterheads.mjs";
 import {mountPartyDirectory} from "/party-directory.mjs";

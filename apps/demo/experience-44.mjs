@@ -1,3 +1,5 @@
+// @palma-gap communication.delivery
+// @palma-gap sheilta.document-actions
 import {semanticIcon,decorateAction} from "./packages/design-system/symbols.mjs";
 import {conversationInput} from "./packages/design-system/conversation.mjs";
 export {createCommunication} from "./communication-model.mjs";

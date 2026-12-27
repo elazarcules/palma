@@ -10,3 +10,6 @@ The brand slot is the sole animated layout owner; the workspace flex sibling inh
 
 ## CX-10 Elastic Reveal
 Long workspace labels use [Elastic Reveal](ELASTIC_REVEAL.md): one native scroll journey and bounded recoil, with manual scrolling retained and no automatic loop. Applies to chooser and selected workspace. Cancel before brand geometry changes.
+
+## Brand restoration (2026-12-27)
+The original standalone palm mark and independent Hebrew/English wordmarks are reinstated from revision `744391a2093215f6412cef5cc6d820493940daca` (pre-PR 107). The integrated palm-in-letter lockups are retired and must not be used in active assets, sign-in, marketing, release builds or future variants. Preserve original geometry and the existing symbol animation; no new brand name or greeting. Historical Git revisions remain intact. External/native store media and offline source bundles require separate inventory and replacement before public use.

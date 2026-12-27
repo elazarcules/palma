@@ -1,0 +1,91 @@
+name: Palma PR before and after
+on:
+  pull_request:
+    paths:
+      - 'apps/demo/**'
+      - 'apps/marketing/**'
+      - 'packages/design-system/**'
+      - 'packages/omnisurface/**'
+      - 'packages/language/**'
+      - 'scripts/build-demo.mjs'
+      - 'scripts/build-marketing.mjs'
+      - 'scripts/visual-review.mjs'
+      - 'scripts/visual-review-report.mjs'
+      - 'scripts/visual-review-report.test.mjs'
+      - '.github/workflows/pr-visual-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: palma-visual-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      # The merge commit: its first parent is main without this pull request.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build both versions
+        run: |
+          mkdir /tmp/base
+          git archive HEAD^1 | tar -x -C /tmp/base
+          (cd /tmp/base && node scripts/build-demo.mjs)
+          node scripts/build-demo.mjs
+      - name: Install pinned test-only browser runner
+        run: |
+          npm install --prefix /tmp/palma-browser --no-save --no-audit --no-fund --ignore-scripts playwright@1.51.1
+          /tmp/palma-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Capture before and after
+        env:
+          PALMA_PLAYWRIGHT_MODULE: /tmp/palma-browser/node_modules/playwright/index.mjs
+        run: node scripts/visual-review.mjs /tmp/base/dist dist /tmp/visual-review
+      - name: Prepare offline review index
+        run: |
+          node --test scripts/visual-review-report.test.mjs
+          node scripts/visual-review-report.mjs /tmp/visual-review
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: palma-visual-review
+          path: /tmp/visual-review/
+          retention-days: 14
+  # Only posts fixed metadata and authenticated artifact links. No checkout, no
+  # artifact execution, no raw image URLs or write access to repository contents.
+  publish:
+    needs: capture
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Update private review comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN: ${{ github.run_id }}
+          ARTIFACT: ${{ needs.capture.outputs.artifact_id }}
+        run: |
+          [[ "$PR" =~ ^[0-9]+$ && "$RUN" =~ ^[0-9]+$ && "$ARTIFACT" =~ ^[0-9]+$ ]]
+          cat > comment.md <<EOF
+          <!-- palma-visual-review -->
+          ## סקירה ויזואלית פרטית
+          [הורדת צילומי לפני ואחרי](https://github.com/$REPO/actions/runs/$RUN/artifacts/$ARTIFACT) · [הרצת הבדיקה](https://github.com/$REPO/actions/runs/$RUN)
+          
+          יש להתחבר ל-GitHub עם הרשאה לרפוזיטורי, לחלץ את הקובץ ולפתוח את report.html. הארכיון זמין ל-14 יום. צילומי דמה בלבד. אין קישורי raw או פרסום תמונות חיצוני.
+          EOF
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- palma-visual-review -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md --silent
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@comment.md --silent
+          fi

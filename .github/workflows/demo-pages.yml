@@ -2,14 +2,6 @@ name: Palma public synthetic demo
 on:
   push:
     branches: [main]
-    paths:
-      - 'apps/demo/**'
-      - 'packages/omnisurface/**'
-      - 'packages/design-system/**'
-      - 'scripts/build-demo.mjs'
-      - 'scripts/build-marketing.mjs'
-      - 'apps/marketing/**'
-      - '.github/workflows/demo-pages.yml'
   pull_request:
     paths:
       - 'apps/demo/**'
@@ -43,12 +35,13 @@ jobs:
           name: palma-static-demo
           path: dist/
           include-hidden-files: true
+          retention-days: 14
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && vars.PALMA_ENABLE_PAGES == 'true'
         with:
           path: dist/
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.PALMA_ENABLE_PAGES == 'true'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
