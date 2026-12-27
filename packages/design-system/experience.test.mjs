@@ -183,3 +183,17 @@ test("Surface gesture release uses latest coordinates, rejects horizontal motion
  const e=harness();e.event("pointerdown",0,100);e.event("pointermove",0,10);e.disable();e.event("pointercancel");assert.equal(e.results[0][0],false);assert.equal(e.capture,null);
 });
 
+
+test("Device navigation preferences validate slots, preserve Tools and reorder shortcuts without private state",async()=>{
+ const {navigationPreferences,replaceMobileSlot,moveNavigationItem}=await import("./navigation-preferences.mjs");
+ const d=navigationPreferences();assert.deepEqual(d.mobile,["today","inbox","matters","people","tools"]);
+ assert.deepEqual(navigationPreferences({mobile:["bad"],person:"secret"}),d);
+ const malformed=navigationPreferences({mobile:["sheilta","sheilta","unknown","finance","docs","tasks","time"],shortcuts:["settings","settings","unknown"],tools:["welcome","history","welcome"]});
+ assert.equal(malformed.mobile.length,5);assert.equal(new Set(malformed.mobile).size,5);assert.ok(malformed.mobile.includes("tools"));assert.equal(malformed.shortcuts.length,8);assert.equal(malformed.tools.length,10);
+ const x=replaceMobileSlot(d,0,"sheilta");assert.deepEqual(x.mobile,["sheilta","inbox","matters","people","tools"]);
+ assert.deepEqual(replaceMobileSlot(x,4,"finance"),x);
+ const swapped=replaceMobileSlot(x,4,"sheilta");assert.deepEqual(swapped.mobile,["tools","inbox","matters","people","sheilta"]);
+ assert.equal(moveNavigationItem(d,"shortcuts","finance",-1).shortcuts[1],"finance");
+ assert.equal(moveNavigationItem(d,"tools","welcome",-1).tools[8],"welcome");
+ assert.deepEqual(d,navigationPreferences());assert.deepEqual(Object.keys(navigationPreferences({query:"confidential"})).sort(),["mobile","shortcuts","tools"]);
+});

@@ -789,6 +789,61 @@ try{
  assert.equal(await fp.locator("#mobile-nav button[data-page]").count(),5);
  assert.ok(await fp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await fp.close();assert.deepEqual(errors,[]);
+ // Device-only preference flow: no drag required, no hidden destinations.
+ const navPrefs=await browser.newPage({viewport:{width:390,height:740},reducedMotion:"reduce"});
+ await navPrefs.goto("http://127.0.0.1:4173/");await navPrefs.locator("html[data-boot=ready]").waitFor();
+ await navPrefs.locator("#workspace").click();await navPrefs.locator("#settings-toggle").click();
+ const editor=navPrefs.locator(".palma-navigation-settings");
+ await editor.getByLabel("מיקום 1 בסרגל",{exact:true}).selectOption("finance");
+ await editor.getByLabel("מיקום 5 בסרגל",{exact:true}).selectOption("finance");
+ const ids=()=>navPrefs.locator("#mobile-nav button[data-page]").evaluateAll(ns=>ns.map(n=>n.dataset.page));
+ assert.deepEqual(await ids(),["tools","inbox","matters","people","finance"]);
+ await editor.getByRole("button",{name:"הקדמה של כספים ברשימת קיצורים",exact:true}).click();
+ await editor.getByRole("button",{name:"הקדמה של מסמכים ברשימת כלים",exact:true}).click();
+ await navPrefs.locator("#mobile-nav [data-page=tools]").click();
+ assert.equal(await navPrefs.locator(".palma-tools-grid [data-tool]").first().getAttribute("data-tool"),"docs");
+ await navPrefs.locator("#dock-grip").click();
+ assert.equal(await navPrefs.locator("#dock-shelf .dock-quick-grid button").nth(1).innerText(),"כספים");
+ await navPrefs.reload();await navPrefs.locator("html[data-boot=ready]").waitFor();assert.deepEqual(await ids(),["tools","inbox","matters","people","finance"]);
+ await navPrefs.locator("#workspace").click();await navPrefs.locator("#settings-toggle").click();
+ await editor.getByRole("button",{name:"שחזור סדר ברירת המחדל"}).click();assert.deepEqual(await ids(),["today","inbox","matters","people","tools"]);
+ await navPrefs.close();
+
+ // Creation and linking across the two entry points, without entering real names.
+ const journeys=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
+ journeys.on("pageerror",e=>errors.push(e.message));await journeys.goto("http://127.0.0.1:4173/");await journeys.locator("html[data-boot=ready]").waitFor();
+ const people=()=>journeys.locator("#mobile-nav [data-page=people]").click();
+ const matters=()=>journeys.locator("#mobile-nav [data-page=matters]").click();
+ const reviewDialog=journeys.locator(".palma-action-dialog[open]");
+ await people();const initialPeople=await journeys.locator(".palma-person-card").count();
+ await journeys.getByRole("button",{name:"לקוח חדש",exact:true}).click();
+ assert.equal(await journeys.getByLabel("תיק",{exact:true}).inputValue(),"none");
+ assert.equal(await journeys.getByLabel("לקוח",{exact:true}).inputValue(),"new");
+ await journeys.getByRole("button",{name:"צור לקוח",exact:true}).click();
+ await reviewDialog.getByRole("button",{name:"ביטול",exact:true}).click();await people();
+ assert.equal(await journeys.locator(".palma-person-card").count(),initialPeople);
+ await journeys.getByRole("button",{name:"לקוח חדש",exact:true}).click();await journeys.getByRole("button",{name:"צור לקוח",exact:true}).click();
+ await reviewDialog.getByRole("button",{name:"אישור יצירת לקוח",exact:true}).click();
+ assert.equal(await journeys.locator(".palma-person-card").count(),initialPeople+1);
+ const newClient=journeys.locator(".palma-person-card").first();await newClient.getByRole("button",{name:/^פרטים ·/}).click();
+ await newClient.getByRole("button",{name:"תיק חדש ללקוח",exact:true}).click();assert.equal(await journeys.getByLabel("תיק",{exact:true}).inputValue(),"new");
+ await journeys.getByRole("button",{name:"סקירת יצירה ושיוך",exact:true}).click();
+ await reviewDialog.getByRole("button",{name:"אישור יצירה ושיוך",exact:true}).click();
+ await journeys.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
+ await journeys.getByRole("button",{name:"שיוך לקוח",exact:true}).click();
+ assert.equal(await journeys.getByLabel("לקוח",{exact:true}).inputValue(),"new");
+ await journeys.getByRole("button",{name:"סקירת יצירה ושיוך",exact:true}).click();
+ await reviewDialog.getByRole("button",{name:"אישור יצירה ושיוך",exact:true}).click();
+ assert.match(await journeys.locator("#content .palma-page-heading").innerText(),/לקוח דמה .*לקוח דמה/);
+ await people();assert.equal(await journeys.locator(".palma-person-card").count(),initialPeople+2);
+ await matters();await journeys.getByRole("button",{name:"תיק חדש",exact:true}).click();
+ await journeys.getByLabel("לקוח",{exact:true}).selectOption("new");
+ await journeys.getByRole("button",{name:"סקירת יצירה ושיוך",exact:true}).click();
+ await reviewDialog.getByRole("button",{name:"אישור יצירה ושיוך",exact:true}).click();
+ await journeys.getByRole("heading",{name:/תיק חדש להדגמה/}).waitFor();
+ await people();assert.equal(await journeys.locator(".palma-person-card").count(),initialPeople+3);
+ await journeys.close();assert.deepEqual(errors,[]);
+
  // FL-P1: synthetic comparison has no data transport, and exact values update immediately.
  const lab=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"no-preference"}),labExternal=[];
  lab.on("pageerror",e=>errors.push(e.message));lab.on("request",r=>{if(!r.url().startsWith("http://127.0.0.1:4173/"))labExternal.push(r.url());});
