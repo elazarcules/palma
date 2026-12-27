@@ -18,9 +18,9 @@ function fixture(){
   calls.push({name,args});
   assert.equal(args.p_actor,ctx.actor);assert.equal(args.p_session,ctx.sessionId);
   if(name==="palma_active_credentials")return revoked?[]:[{id:credential,public_key_hex:cose.toString("hex"),counter:0}];
-  if(name==="palma_begin_share_challenge"){saved=args;return ids[4];}
-  if(name==="palma_take_share_challenge"){if(taken)throw Error("used");taken=true;return {challenge:saved.p_challenge,credential_ids:[credential]};}
-  if(name==="palma_finish_share_challenge")return "synthetic-proof";
+  if(["palma_begin_share_challenge","palma_begin_office_invite_challenge"].includes(name)){saved=args;return ids[4];}
+  if(["palma_take_share_challenge","palma_take_office_invite_challenge"].includes(name)){if(taken)throw Error("used");taken=true;return {challenge:saved.p_challenge,credential_ids:[credential]};}
+  if(["palma_finish_share_challenge","palma_finish_office_invite_challenge"].includes(name))return "synthetic-proof";
   if(name==="palma_prepare_enrollment")throw Error("approval required");
   throw Error("unexpected RPC");
  }
@@ -59,4 +59,21 @@ test("registration options are not returned without separate approval",async()=>
 });
 test("unauthorized share does not access RPC transport",async()=>{
  const f=fixture();await assert.rejects(f.v.beginShare({...ctx,authorized:false},target));assert.equal(f.calls.length,0);
+});
+
+test("office invitation uses shared real signature verification with distinct binding",async()=>{
+ const f=fixture(),b=await f.v.beginOfficeInvite(ctx,{workspace:ids[2],email:"NEW@example.invalid",role:"lawyer"});
+ assert.equal(f.calls[1].args.p_email,"new@example.invalid");
+ assert.equal(f.calls[1].args.p_role,"lawyer");
+ assert.equal((await f.v.finishOfficeInvite(ctx,b.id,f.response(b.options.challenge))).proofId,"synthetic-proof");
+ assert.equal(f.calls.at(-1).name,"palma_finish_office_invite_challenge");
+ await assert.rejects(f.v.finishOfficeInvite(ctx,b.id,f.response(b.options.challenge)));
+});
+test("office invitation rejects privilege elevation and invalid user verification",async()=>{
+ const f=fixture();
+ await assert.rejects(f.v.beginOfficeInvite(ctx,{workspace:ids[2],email:"new@example.invalid",role:"owner"}));
+ assert.equal(f.calls.length,0);
+ const b=await f.v.beginOfficeInvite(ctx,{workspace:ids[2],email:"new@example.invalid",role:"staff"});
+ await assert.rejects(f.v.finishOfficeInvite(ctx,b.id,f.response(b.options.challenge,1)));
+ assert.equal(f.calls.some(x=>x.name==="palma_finish_office_invite_challenge"),false);
 });
