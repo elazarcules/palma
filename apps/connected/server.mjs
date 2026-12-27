@@ -193,7 +193,7 @@ async function dispatch(req,res,p,d){
  }
  if(["/api/finance-review-status","/api/finance-review-command"].includes(p)){
   const command=p==="/api/finance-review-command",keys=["workspace","entity","matter","agreement","version",...(command?["operation","action",...(Object.hasOwn(d,"reason")?["reason"]:[])]:[])];
-  if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.version)||d.version<1||d.version>1000000||(command&&!["submit","approve","return"].includes(d.action)))fail(400);
+  if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.version)||d.version<1||d.version>1000000||(command&&!["submit","approve","return","self-review"].includes(d.action)))fail(400);
   const scope={p_workspace:w,p_entity:uuid(d.entity),p_matter:uuid(d.matter),p_agreement:uuid(d.agreement),p_version:d.version};
   if(command&&d.action==="return"&&(typeof d.reason!=="string"||!d.reason.trim()||d.reason.length>500))fail(400);
   if(command&&d.action!=="return"&&Object.hasOwn(d,"reason"))fail(400);
