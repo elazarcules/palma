@@ -97,7 +97,26 @@ do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft wh
  if public.palma_finance_snapshot_create(w,e,m,a,1)->>'status' is distinct from 'conflict' then raise exception 'Obsolete snapshot';end if;
  begin perform public.palma_finance_snapshot_read(w,e,(select v from ft where k='legacy'),a,2);raise exception 'Cross matter snapshot';exception when insufficient_privilege then null;end;
 end$$;
+do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');m uuid:=(select v from ft where k='m');a uuid:=(select v from ft where k='a');r jsonb;old jsonb;op uuid:=gen_random_uuid();c jsonb:='{"identity":"Synthetic identity","scope":"Synthetic scope","fees":"Synthetic fees","payment":"Synthetic payment","expenses":"Synthetic expenses","trust":"Synthetic trust","tax":"Synthetic tax","changes":"Synthetic changes","termination":"Synthetic termination","signature":"Synthetic signature"}';begin
+ if public.palma_finance_contract_read(w,e,m,a,2,null)->>'canEdit' is distinct from 'true' then raise exception 'Authoring unavailable';end if;
+ begin perform public.palma_finance_contract_save(w,e,m,a,1,0,gen_random_uuid(),c);raise exception 'Obsolete draft';exception when insufficient_privilege then null;end;
+ begin perform public.palma_finance_contract_save(w,e,m,a,2,0,gen_random_uuid(),c-'fees');raise exception 'Missing clause';exception when invalid_parameter_value then null;end;
+ begin perform public.palma_finance_contract_save(w,e,m,a,2,0,gen_random_uuid(),c||'{"review":"private"}');raise exception 'Extra clause';exception when invalid_parameter_value then null;end;
+ r:=public.palma_finance_contract_save(w,e,m,a,2,0,op,c);old:=r;
+ if r->>'revision' is distinct from '1' or r->>'deliverable' is distinct from 'false' or r->>'postable' is distinct from 'false' or r#>>'{payload,clauses,fees}' is distinct from 'Synthetic fees' then raise exception 'Draft invalid';end if;
+ if (r->'payload') ?| array['review','template','rate','matter','agreement','source_digest'] or exists(select 1 from jsonb_array_elements(r#>'{payload,parties}') p where p ? 'party') then raise exception 'Internal metadata leaked';end if;
+ if public.palma_finance_contract_save(w,e,m,a,2,0,op,c)->>'replayed' is distinct from 'true' then raise exception 'Replay';end if;
+ begin perform public.palma_finance_contract_save(w,e,m,a,2,0,op,jsonb_set(c,'{fees}','"Changed"'));raise exception 'Changed replay';exception when invalid_parameter_value then null;end;
+ r:=public.palma_finance_contract_save(w,e,m,a,2,1,gen_random_uuid(),jsonb_set(c,'{fees}','"Revised fees"'));
+ if r->>'revision' is distinct from '2' or r#>>'{payload,clauses,fees}' is distinct from 'Revised fees' then raise exception 'Revision failed';end if;
+ if public.palma_finance_contract_read(w,e,m,a,2,1)->>'digest' is distinct from old->>'digest' then raise exception 'Old revision changed';end if;
+ if public.palma_finance_contract_save(w,e,m,a,2,1,gen_random_uuid(),c)->>'status' is distinct from 'conflict' then raise exception 'Stale revision';end if;
+end$$;
 reset role;
+do $$begin
+ if has_table_privilege('authenticated','palma_private.finance_contract_drafts','SELECT') or has_function_privilege('anon','public.palma_finance_contract_read(uuid,uuid,uuid,uuid,integer,integer)','EXECUTE') then raise exception 'Contract direct access';end if;
+ begin update palma_private.finance_contract_drafts set clauses='{}';raise exception 'Mutable contract';exception when object_not_in_prerequisite_state then null;end;
+end$$;
 update palma_private.finance_review_grants set active=false where actor='10000000-0000-0000-0000-000000000092';
 do $$begin
  begin delete from palma_private.finance_agreement_review_events;raise exception 'Mutable review history';exception when object_not_in_prerequisite_state then null;end;

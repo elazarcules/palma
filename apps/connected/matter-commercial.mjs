@@ -158,6 +158,37 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   }else throw Error("snapshot status");
   target.append(d);
  }
+ function showContract(target,request){
+  const sections={identity:"זהות הצדדים וסמכות חתימה",scope:"מהות השירות וגבולותיו",fees:"שכר טרחה ותעריפים",payment:"מועדי ותנאי תשלום",expenses:"הוצאות בנפרד משכר טרחה",trust:"פיקדונות ונאמנות",tax:"מיסוי ומע״מ",changes:"שינויים בהתקשרות",termination:"סיום והתחשבנות",signature:"תנאי הסכמה וחתימה"};
+  const d=el("details"),panel=el("div");d.append(el("summary","ניסוח טיוטת הסכם ללקוח"),el("p","טיוטה פנימית בלבד. נסח כל סעיף במפורש ובדוק התאמה לעותק המסחרי. אין לשלוח או להחתים מתוך מסך זה."),panel);target.append(d);
+  let ticket=0;
+  async function load(revision=null){
+   const e=epoch,t=++ticket;panel.replaceChildren(el("p","טוען נוסח"));
+   try{
+    const r=await read("/api/finance-contract-read",{...request,revision},e);
+    if(!d.isConnected||!d.open||t!==ticket)return;
+    if(r?.version!==request.version||r.postable!==false||r.deliverable!==false||typeof r.canEdit!=="boolean"||!Number.isSafeInteger(r.latestRevision))throw Error("contract");
+    panel.replaceChildren();
+    if(r.status==="saved"){
+     const p=r.payload;if(p?.schema!=="palma-contract-draft-v1"||p.label!=="unsigned-unreviewed-draft"||!Array.isArray(p.parties)||!p.clauses)throw Error("draft");
+     panel.append(el("h4","נוסח "+r.revision+" · טיוטה לא מאושרת"),el("p","ישות: "+p.issuer));
+     for(const party of p.parties)panel.append(el("p",(labels[party.role]??party.role)+" · "+party.name));
+     for(const [k,label] of Object.entries(sections))panel.append(el("h4",label),el("p",p.clauses[k]));
+     if(r.revision>1)panel.append(btn("נוסח קודם",()=>void load(r.revision-1)));
+     if(r.revision<r.latestRevision)panel.append(btn("נוסח עדכני",()=>void load()));
+    }else if(r.status!=="missing")throw Error("draft state");
+    if(!r.canEdit||uncertain)return;
+    const edit=btn(r.status==="saved"?"עריכת נוסח חדש":"ניסוח הסכם",()=>{
+     edit.remove();const f=el("form");f.className="finance-terms-form";const inputs={};panel.append(f);
+     f.append(el("p","כל סעיף נדרש. אם אינו חל, יש לציין זאת במפורש. עד 300 תווים לסעיף בסביבת הבדיקה."));
+     for(const [k,label] of Object.entries(sections)){const l=el("label",label),i=el("input");i.required=true;i.maxLength=300;i.autocomplete="off";i.value=r.payload?.clauses?.[k]??"";l.append(i);f.append(l);inputs[k]=i;}
+     const save=el("button","שמירת נוסח טיוטה");save.type="submit";f.append(save);
+     f.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!f.isConnected)return;const clauses=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value.trim()]));if(Object.values(clauses).some(v=>!v)||new TextEncoder().encode(JSON.stringify(clauses)).length>6500){tell("יש להשלים את כל הסעיפים בגודל המותר.");return;}void commit("/api/finance-contract-save",{...request,expected:r.latestRevision,operation:crypto.randomUUID(),clauses});});
+    });panel.append(edit);
+   }catch{if(d.isConnected&&d.open&&t===ticket)fail(e);}
+  }
+  d.addEventListener("toggle",()=>{if(d.open&&valid())void load();else{ticket++;panel.replaceChildren();}});
+ }
  async function showHistory(a,target,editor){
   const e=epoch;lock(true);target.replaceChildren();editor.replaceChildren();tell("טוען גרסאות וצדדים");
   try{
@@ -176,7 +207,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
     if(!Array.isArray(b?.parties)||!["explicit-draft","unbound-legacy-draft"].includes(b.binding)||b.postable!==false)throw Error("binding");
     detail.append(el("p",b.binding==="explicit-draft"?"שיוך מפורש":"טיוטה ישנה ללא שיוך מפורש"));
     for(const p of b.parties)detail.append(el("p",(labels[p.role]??p.role)+" · "+p.name));
-    showTerms(detail,t);showTerms(detail,r);showReview(detail,review,request);showSnapshot(detail,snapshot,request);
+    showTerms(detail,t);showTerms(detail,r);showReview(detail,review,request);showSnapshot(detail,snapshot,request);if(snapshot.status==="saved")showContract(detail,request);
     if(v.version===a.version&&entity.permission==="edit"&&!uncertain)detail.append(btn("יצירת גרסת הסכם חדשה",()=>edit(editor,{...v,id:a.id,parties:b.parties})));
     loaded=true;
     }catch{if(d.isConnected)fail(e);}finally{loading=false;if(!loaded)detail.replaceChildren();}
@@ -234,7 +265,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   try{
    const r=await api(path,p);check(e);
    if(r?.status==="conflict"){pending=null;busy=false;await start(selected);if(valid())tell("הגרסה השתנתה; בחר את הגרסה העדכנית.");return;}
-   if(r?.status!=="saved"||(path.includes("agreement")&&(r.postable!==false||r.state!=="draft"||r.partyBinding!=="explicit-draft"))||(["/api/finance-review-command","/api/finance-snapshot-create"].includes(path)&&r.postable!==false))throw Error("unexpected");
+   if(r?.status!=="saved"||(path.includes("agreement")&&(r.postable!==false||r.state!=="draft"||r.partyBinding!=="explicit-draft"))||(["/api/finance-review-command","/api/finance-snapshot-create","/api/finance-contract-save"].includes(path)&&r.postable!==false)||(path==="/api/finance-contract-save"&&r.deliverable!==false))throw Error("unexpected");
    pending=null;uncertain=false;busy=false;await start(selected);if(valid()&&epoch===e+1)tell("נשמר. לא הופק מסמך או חיוב.");
   }catch{
    if(!valid()||e!==epoch)return;busy=false;uncertain=true;clear();tell("תוצאת השמירה לא אומתה. ניתן לבדוק שוב את אותה בקשה או לעיין ברשומות.");
