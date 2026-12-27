@@ -22,8 +22,8 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
  function update(action,value){if(!activeKey||!allowed()||disposed)return;const previous=drafts.get(activeKey),next=financeDraft(previous,action,value);drafts.set(activeKey,next);drawDraft();title.focus({preventScroll:true});if(previous.stage==="draft"&&next.stage==="review")onReview?.(parseDemoAgorot(next.amount));}
  function drawDraft(){
   if(!activeKey)return;
-  const state=drafts.get(activeKey);title.textContent="תצוגת אשף — "+state.intent;content.replaceChildren();dock.replaceChildren();content.dataset.stage=state.stage;
-  content.append(el("p","טיוטה סינתטית בלבד · לא משויכת ללקוח, תיק או ישות מנפיקה אמיתיים.","pf-notice"));if(context)content.append(el("p",context,"muted"));
+  const state=drafts.get(activeKey);title.textContent="תצוגת אשף - "+({"הכנת חשבונית":"חשבונית מס","בקשת תשלום":"חשבון עסקה / דרישת תשלום"}[state.intent]??state.intent);content.replaceChildren();dock.replaceChildren();content.dataset.stage=state.stage;
+  content.append(el("p","טיוטה סינתטית בלבד · לא משויכת ללקוח, תיק או ישות מנפיקה אמיתיים.","pf-notice"));if(state.intent==="חשבונית עצמית")content.append(el("p","להמחשה בלבד. חשבונית עצמית מחייבת בדיקת עילת החיוב והדרישות החלות עם רואה חשבון; אין הפקה בדמו.","muted"));if(["חשבונית מס/קבלה","קבלה"].includes(state.intent))content.append(el("p","במערכת מחוברת נדרש אימות פרטי התקבול לפני הפקה.","muted"));if(context)content.append(el("p",context,"muted"));
   const stage=el("p",state.stage==="draft"?"1 / 3 · טיוטה":state.stage==="review"?"2 / 3 · סקירה":"3 / 3 · תוצאה מדומה","muted");stage.setAttribute("role","status");content.append(stage);
   if(state.stage==="draft"){
    const label=el("label","סכום דוגמה (₪)"),input=el("input");input.type="text";input.inputMode="decimal";input.enterKeyHint="next";input.maxLength=10;input.autocomplete="off";input.dir="ltr";input.value=state.amount;label.append(input);
