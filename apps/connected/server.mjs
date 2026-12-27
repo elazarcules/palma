@@ -13,6 +13,7 @@ const files=new Map([
  ["/time-live-view.mjs",["time-live-view.mjs","text/javascript; charset=utf-8"]],
  ["/evidence-reader.mjs",["evidence-reader.mjs","text/javascript; charset=utf-8"]],
  ["/evidence-reader.css",["evidence-reader.css","text/css; charset=utf-8"]],
+ ["/matter-commercial.mjs",["matter-commercial.mjs","text/javascript; charset=utf-8"]],
  ["/finance-terms.mjs",["finance-terms.mjs","text/javascript; charset=utf-8"]],
  ["/calendar.mjs",["calendar.mjs","text/javascript; charset=utf-8"]],
  ["/capture.css",["capture.css","text/css; charset=utf-8"]],
