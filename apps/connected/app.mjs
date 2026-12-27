@@ -1,3 +1,5 @@
+// @palma-gap documents.claim-analysis
+// @palma-gap documents.comparison-workflow
 import {semanticLabel} from "/packages/design-system/semantic.mjs";
 import {mountConnectedTime} from "/time-live-view.mjs";
 import {mountCalendar} from "/calendar.mjs";
