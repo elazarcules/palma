@@ -142,6 +142,22 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   }
   target.append(section);
  }
+ function showSnapshot(target,snapshot,request){
+  if(snapshot?.version!==request.version||snapshot.postable!==false||typeof snapshot.canCreate!=="boolean")throw Error("snapshot");
+  const d=el("details");d.append(el("summary","עותק תנאים מסחריים קבוע"),el("p","עותק פנימי בלבד. אינו נוסח משפטי מלא, אינו חתום ואינו ניתן לחיוב."));
+  if(snapshot.status==="missing"){
+   d.append(el("p","טרם נשמר עותק לגרסה זו."));
+   if(snapshot.canCreate&&!uncertain)d.append(btn("הכנת עותק תנאים קבוע",()=>void commit("/api/finance-snapshot-create",request)));
+  }else if(snapshot.status==="saved"){
+   const p=snapshot.payload;
+   if(p?.schema!=="palma-commercial-snapshot-v1"||p.agreement!==request.agreement||p.version!==request.version||p.signed!==false||p.postable!==false||p.legal_text_complete!==false||!Array.isArray(p.parties)||!/^[a-f0-9]{64}$/.test(snapshot.digest))throw Error("snapshot payload");
+   d.append(el("h4",p.entity.label),el("p","תיק: "+p.matter.title),el("p","תחולה מוצעת: "+p.effective_from+(p.effective_until?" עד "+p.effective_until+" (לא כולל)":"")));
+   for(const party of p.parties)d.append(el("p",(labels[party.role]??party.role)+" · "+party.name));
+   showTerms(d,p.template);showTerms(d,p.rate);
+   d.append(el("p",p.review.state==="self-reviewed"?"סקירה עצמית מתועדת":"סקירה פנימית בלתי תלויה"),el("p","מועד הכנה: "+snapshot.created_at),el("p","טביעת SHA-256 של נתוני העותק: "+snapshot.digest));
+  }else throw Error("snapshot status");
+  target.append(d);
+ }
  async function showHistory(a,target,editor){
   const e=epoch;lock(true);target.replaceChildren();editor.replaceChildren();tell("טוען גרסאות וצדדים");
   try{
@@ -155,12 +171,12 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
      d.addEventListener("toggle",async()=>{if(!d.open||loaded||loading||!valid()||epoch!==e||!d.isConnected)return;loading=true;detail.append(el("p","טוען תנאים וצדדים"));
      try{
       const request={...s,version:v.version};
-      const [b,t,r,review]=await Promise.all([read("/api/finance-agreement-parties",request,e),exactTerm(v.template_id+":"+v.template_version,"fee-template",e),exactTerm(v.rate_id?v.rate_id+":"+v.rate_version:"","rate-card",e),read("/api/finance-review-status",request,e)]);
+      const [b,t,r,review,snapshot]=await Promise.all([read("/api/finance-agreement-parties",request,e),exactTerm(v.template_id+":"+v.template_version,"fee-template",e),exactTerm(v.rate_id?v.rate_id+":"+v.rate_version:"","rate-card",e),read("/api/finance-review-status",request,e),read("/api/finance-snapshot-read",request,e)]);
       if(!d.isConnected||!d.open)return;detail.replaceChildren();
     if(!Array.isArray(b?.parties)||!["explicit-draft","unbound-legacy-draft"].includes(b.binding)||b.postable!==false)throw Error("binding");
     detail.append(el("p",b.binding==="explicit-draft"?"שיוך מפורש":"טיוטה ישנה ללא שיוך מפורש"));
     for(const p of b.parties)detail.append(el("p",(labels[p.role]??p.role)+" · "+p.name));
-    showTerms(detail,t);showTerms(detail,r);showReview(detail,review,request);
+    showTerms(detail,t);showTerms(detail,r);showReview(detail,review,request);showSnapshot(detail,snapshot,request);
     if(v.version===a.version&&entity.permission==="edit"&&!uncertain)detail.append(btn("יצירת גרסת הסכם חדשה",()=>edit(editor,{...v,id:a.id,parties:b.parties})));
     loaded=true;
     }catch{if(d.isConnected)fail(e);}finally{loading=false;if(!loaded)detail.replaceChildren();}
@@ -218,7 +234,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   try{
    const r=await api(path,p);check(e);
    if(r?.status==="conflict"){pending=null;busy=false;await start(selected);if(valid())tell("הגרסה השתנתה; בחר את הגרסה העדכנית.");return;}
-   if(r?.status!=="saved"||(path.includes("agreement")&&(r.postable!==false||r.state!=="draft"||r.partyBinding!=="explicit-draft"))||(path==="/api/finance-review-command"&&r.postable!==false))throw Error("unexpected");
+   if(r?.status!=="saved"||(path.includes("agreement")&&(r.postable!==false||r.state!=="draft"||r.partyBinding!=="explicit-draft"))||(["/api/finance-review-command","/api/finance-snapshot-create"].includes(path)&&r.postable!==false))throw Error("unexpected");
    pending=null;uncertain=false;busy=false;await start(selected);if(valid()&&epoch===e+1)tell("נשמר. לא הופק מסמך או חיוב.");
   }catch{
    if(!valid()||e!==epoch)return;busy=false;uncertain=true;clear();tell("תוצאת השמירה לא אומתה. ניתן לבדוק שוב את אותה בקשה או לעיין ברשומות.");
