@@ -92,6 +92,10 @@ try{
  assert.equal((await call("/api/finance-review-command",{...reviewSubmit,operation:randomUUID(),action:"approve"},a.cookie)).status,403);
  assert.equal((await call("/api/finance-review-status",reviewScope,b.cookie)).status,403);
  assert.equal((await call("/api/finance-review-command",{...reviewSubmit,operation:randomUUID(),action:"activate"},a.cookie)).status,400);
+ assert.equal((await call("/api/finance-review-command",{...reviewSubmit,operation:randomUUID(),action:"return"},a.cookie)).status,400);
+ assert.equal((await call("/api/finance-review-command",{...reviewSubmit,reason:"Unexpected reason"},a.cookie)).status,400);
+ const ownReviewQueue=await call("/api/finance-review-queue",{workspace:firm.data,entity,after:null},a.cookie);assert.equal(ownReviewQueue.status,200);assert.deepEqual(ownReviewQueue.data,[]);
+ assert.equal((await call("/api/finance-review-queue",{workspace:firm.data,entity,after:null},b.cookie)).status,403);
  const agreementList=await call("/api/finance-agreement-list",{...agreementScope,after:null},a.cookie);assert.equal(agreementList.status,200);assert.equal(agreementList.data[0].rate_version,1);
  const agreementHistory=await call("/api/finance-agreement-history",{...agreementScope,agreement:savedAgreement.data.agreement,before:null},a.cookie);assert.equal(agreementHistory.status,200);assert.equal(agreementHistory.data[0].template_version,1);
  const agreementReceipts=await call("/api/finance-agreement-receipts",agreementScope,a.cookie);assert.equal(agreementReceipts.status,200);assert.equal(agreementReceipts.data.length,2);assert.ok(agreementReceipts.data.some(x=>x.operation_id===proposal.operation));assert.equal("request" in agreementReceipts.data[0],false);
