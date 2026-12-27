@@ -48,3 +48,15 @@ export function draftImpact(state){
   Object.freeze(["יתרה לאחר פעולה","לא ידועה"])
  ]);
 }
+
+// Plain-language examples are shared by direct entry, guided entry and contextual
+// drafts. They are not tax decisions, actual amounts, or defaults for a draft.
+const actionGuides=Object.freeze({
+ "חשבונית מס/קבלה":Object.freeze({example:"לקוח שילם 1,000 ₪ עבור ייעוץ וטרם הופקה חשבונית מס.",difference:"כשמותר להפיק את שניהם יחד, מסמך אחד מתעד את העסקה ואת התקבול. אם כבר קיימת חשבונית, יש לבחון קבלה בלבד."}),
+ "קבלה":Object.freeze({example:"לקוח שילם 1,000 ₪ על חשבונית מס שכבר הופקה.",difference:"קבלה מתעדת את התקבול, ואינה חשבונית מס חדשה. אין לרשום את העסקה פעם נוספת."}),
+ "הכנת חשבונית":Object.freeze({example:"הגיע מועד החיוב במס בגין שירות, אך הלקוח טרם שילם.",difference:"חשבונית מס מתעדת את העסקה לצורכי מס; אינה אישור תשלום. יש לבדוק את מועד החיוב וכללי הישות."}),
+ "בקשת תשלום":Object.freeze({example:"סיימת עבודה בסך 1,000 ₪ וברצונך לבקש מהלקוח לשלם.",difference:"חשבון עסקה הוא דרישת תשלום; אינו חשבונית מס או קבלה."}),
+ "חשבונית עצמית":Object.freeze({example:"עסקה שעבורה קיימת עילה חוקית מתאימה לחשבונית עצמית.",difference:"נדרשת בדיקה מקצועית של עילת החיוב ופרטי העסקה; זו אינה חשבונית רגילה ללקוח."}),
+ "charge":Object.freeze({example:"רישום שעת ייעוץ בסך 500 ₪ לחיוב עתידי.",difference:"חיוב הוא רישום עבודה או הוצאה לריכוז בהמשך. הוא אינו דרישת תשלום, חשבונית או קבלה."})
+});
+export function financeActionGuide(intent){return Object.hasOwn(actionGuides,intent)?actionGuides[intent]:null;}
