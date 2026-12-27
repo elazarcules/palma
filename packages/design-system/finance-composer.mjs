@@ -26,11 +26,12 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
   content.append(el("p","טיוטה סינתטית בלבד · לא משויכת ללקוח, תיק או ישות מנפיקה אמיתיים.","pf-notice"));if(context)content.append(el("p",context,"muted"));
   const stage=el("p",state.stage==="draft"?"1 / 3 · טיוטה":state.stage==="review"?"2 / 3 · סקירה":"3 / 3 · תוצאה מדומה","muted");stage.setAttribute("role","status");content.append(stage);
   if(state.stage==="draft"){
-   const label=el("label","סכום דוגמה (₪)"),input=el("input");input.type="text";input.inputMode="decimal";input.maxLength=10;input.autocomplete="off";input.dir="ltr";input.value=state.amount;label.append(input);
+   const label=el("label","סכום דוגמה (₪)"),input=el("input");input.type="text";input.inputMode="decimal";input.enterKeyHint="next";input.maxLength=10;input.autocomplete="off";input.dir="ltr";input.value=state.amount;label.append(input);
    const error=el("p","יש להזין סכום חיובי עם עד שתי ספרות עשרוניות.","pf-draft-error");error.id=idPrefix+"-error";input.setAttribute("aria-describedby",error.id);
    const review=button("סקירת טיוטה",()=>update("review"),"primary");
    const validate=()=>{const invalid=parseDemoAgorot(input.value)===null;review.disabled=invalid;error.hidden=!invalid||!input.value;input.setAttribute("aria-invalid",String(invalid&&!!input.value));};
    input.addEventListener("input",()=>{if(!allowed()||disposed||!activeKey)return;drafts.set(activeKey,financeDraft(drafts.get(activeKey),"edit",input.value));validate();});
+   input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();if(!review.disabled)review.click();}});
    content.append(label,error);dock.append(review);validate();
   }else if(state.stage==="review"){
    const amount=el("strong",formatDemoAgorot(parseDemoAgorot(state.amount))+" ₪","pf-draft-amount");amount.dir="ltr";

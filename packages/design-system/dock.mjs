@@ -68,6 +68,8 @@ export function createDockGeometry({win,root,base,active}){
  let frame=null,last=null;
  function write(node,name,value){const v=value+"px";if(node.style.getPropertyValue(name)!==v)node.style.setProperty(name,v);}
  function flush(){frame=null;if(!active()||!base.isConnected)return;const v=win.visualViewport;
+  // Freeze the unzoomed reserve during native pinch/pan, then reconcile at scale 1.
+  if(v&&Number.isFinite(v.scale)&&Math.abs(v.scale-1)>.02)return;
   const next=dockViewport({layoutHeight:win.innerHeight,visualHeight:v?.height,offsetTop:v?.offsetTop,scale:v?.scale,baseHeight:base.getBoundingClientRect().height});
   if(last&&Object.keys(next).every(k=>next[k]===last[k]))return;last=next;
   write(root.ownerDocument.documentElement,"--dock-available",next.height);write(root.ownerDocument.documentElement,"--dock-keyboard",next.bottom);write(root,"--dock-base",next.reserve-12);write(root.ownerDocument.documentElement,"--dock-reserve",next.reserve);

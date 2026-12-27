@@ -789,6 +789,26 @@ try{
  assert.equal(await fp.locator("#mobile-nav button[data-page]").count(),5);
  assert.ok(await fp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await fp.close();assert.deepEqual(errors,[]);
+ // Device-only preference flow: no drag required, no hidden destinations.
+ const navPrefs=await browser.newPage({viewport:{width:390,height:740},reducedMotion:"reduce"});
+ await navPrefs.goto("http://127.0.0.1:4173/");await navPrefs.locator("html[data-boot=ready]").waitFor();
+ await navPrefs.locator("#workspace").click();await navPrefs.locator("#settings-toggle").click();
+ const editor=navPrefs.locator(".palma-navigation-settings");
+ await editor.getByLabel("מיקום 1 בסרגל",{exact:true}).selectOption("finance");
+ await editor.getByLabel("מיקום 5 בסרגל",{exact:true}).selectOption("finance");
+ const ids=()=>navPrefs.locator("#mobile-nav button[data-page]").evaluateAll(ns=>ns.map(n=>n.dataset.page));
+ assert.deepEqual(await ids(),["tools","inbox","matters","people","finance"]);
+ await editor.getByRole("button",{name:"הקדמה של כספים ברשימת קיצורים",exact:true}).click();
+ await editor.getByRole("button",{name:"הקדמה של מסמכים ברשימת כלים",exact:true}).click();
+ await navPrefs.locator("#mobile-nav [data-page=tools]").click();
+ assert.equal(await navPrefs.locator(".palma-tools-grid [data-tool]").first().getAttribute("data-tool"),"docs");
+ await navPrefs.locator("#dock-grip").click();
+ assert.equal(await navPrefs.locator("#dock-shelf .dock-quick-grid button").nth(1).innerText(),"כספים");
+ await navPrefs.reload();await navPrefs.locator("html[data-boot=ready]").waitFor();assert.deepEqual(await ids(),["tools","inbox","matters","people","finance"]);
+ await navPrefs.locator("#workspace").click();await navPrefs.locator("#settings-toggle").click();
+ await editor.getByRole("button",{name:"שחזור סדר ברירת המחדל"}).click();assert.deepEqual(await ids(),["today","inbox","matters","people","tools"]);
+ await navPrefs.close();
+
  // Creation and linking across the two entry points, without entering real names.
  const journeys=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
  journeys.on("pageerror",e=>errors.push(e.message));await journeys.goto("http://127.0.0.1:4173/");await journeys.locator("html[data-boot=ready]").waitFor();

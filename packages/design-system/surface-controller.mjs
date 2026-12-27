@@ -130,13 +130,14 @@ export function createInlineCardGroup({allowed=()=>true}={}){
 // Domain state is external; geometry changes never advance a business step.
 export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,family="finance",onClose=()=>{}}){
  const doc=dialog.ownerDocument,win=doc.defaultView,viewport=win.visualViewport;
- let origin=null,disposed=false,unbind=null,session=false,outline=null,outlineAnimation=null;
+ let origin=null,disposed=false,unbind=null,session=false,outline=null,outlineAnimation=null,viewportFrame=null;
  const valid=()=>!disposed&&allowed()&&dialog.isConnected&&!["privacy","locked"].includes(doc.documentElement.dataset.protection);
  const controller=createSurfaceController({family,mode:"docked",collapseTo:()=>"working",onChange:sync});
  const media=win.matchMedia("(prefers-reduced-motion: reduce)");
  const reduced=()=>doc.documentElement.dataset.motion==="reduce"||media.matches;
  function sync(mode=controller.mode){
-  applyBehaviorProfile(dialog,family);applyAttentionProfile(dialog,"execute");dialog.dataset.surfaceMode=mode;
+  applyBehaviorProfile(dialog,family);applyAttentionProfile(dialog,"execute");if(session&&dialog.open&&dialog.dataset.surfaceMode!==mode)dialog.dataset.surfaceTransition="true";
+  dialog.dataset.surfaceMode=mode;
   expand.setAttribute("aria-expanded",String(mode==="expanded"));
   expand.textContent=mode==="expanded"?"כיווץ משטח":"הרחבת משטח";
  }
@@ -160,18 +161,21 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
   return true;
  }
  function geometry(){
-  const visibleHeight=viewport&&Math.abs(viewport.scale-1)<.01&&Number.isFinite(viewport.height)&&viewport.height>0?viewport.height:win.innerHeight;
+  // Native accessibility zoom must not be mistaken for the software keyboard.
+  // Keep the last stable geometry during pinch and recompute at normal scale.
+  if(viewport&&Number.isFinite(viewport.scale)&&Math.abs(viewport.scale-1)>=.01)return;
+  const visibleHeight=viewport&&Number.isFinite(viewport.height)&&viewport.height>0?Math.min(win.innerHeight,viewport.height):win.innerHeight;
   dialog.dataset.shortViewport=String(visibleHeight<=FOCUS_GEOMETRY.shortHeight);
-  // Ignore pinch zoom; the browser retains its native zoom behavior.
-  if(viewport&&Math.abs(viewport.scale-1)<.01&&Number.isFinite(viewport.height)&&viewport.height>0){
-   write(dialog,"--palma-action-viewport",Math.floor(viewport.height)+"px");
+  dialog.dataset.tinyViewport=String(visibleHeight<240);
+  if(viewport&&Number.isFinite(viewport.height)&&viewport.height>0){
+   write(dialog,"--palma-action-viewport",Math.floor(visibleHeight)+"px");
    write(dialog,"--palma-action-top",Math.max(0,Math.floor(viewport.offsetTop))+"px");
-   write(dialog,"--palma-action-bottom",Math.max(0,Math.floor(win.innerHeight-viewport.height-viewport.offsetTop))+"px");
+   write(dialog,"--palma-action-bottom",Math.max(0,Math.floor(win.innerHeight-visibleHeight-viewport.offsetTop))+"px");
   }else{dialog.style.removeProperty("--palma-action-viewport");dialog.style.removeProperty("--palma-action-top");dialog.style.removeProperty("--palma-action-bottom");}
  }
  function cleanup({restore=true,notify=true}={}){
   if(!session)return;
-  session=false;unbind?.();unbind=null;clear();stopOutline();cancelMotion(panel);delete dialog.dataset.entryAnchor;
+  session=false;if(viewportFrame!==null){win.cancelAnimationFrame(viewportFrame);viewportFrame=null;}unbind?.();unbind=null;clear();stopOutline();cancelMotion(panel);delete dialog.dataset.entryAnchor;delete dialog.dataset.surfaceTransition;
   controller.setMode("docked");const trigger=origin;origin=null;
   if(dialog.open)dialog.close();
   if(notify)onClose();
@@ -202,7 +206,21 @@ export function createActionSurface({dialog,panel,expand,close,allowed=()=>true,
  const cancel=e=>{e.preventDefault();closeSurface();};
  const externalClose=()=>{if(!dialog.open)cleanup();};
  const background=()=>{if(doc.hidden)closeSurface({restore:false});};
- const changed=()=>{unbind?.();unbind=null;clear();stopOutline();cancelMotion(panel);geometry();bind();};
+ const changed=()=>{
+  if(!session)return;
+  delete dialog.dataset.surfaceTransition;
+  if(viewportFrame!==null)return;
+  viewportFrame=win.requestAnimationFrame(()=>{
+   viewportFrame=null;if(!session)return;
+   unbind?.();unbind=null;clear();stopOutline();cancelMotion(panel);geometry();bind();
+   if(dialog.dataset.shortViewport!=="true"||dialog.dataset.tinyViewport==="true"||(viewport&&Number.isFinite(viewport.scale)&&Math.abs(viewport.scale-1)>=.01))return;
+   const field=doc.activeElement,body=panel.querySelector(".palma-action-content");
+   if(!body?.contains(field)||!field.matches("input,textarea,select,[contenteditable=true]"))return;
+   const bounds=body.getBoundingClientRect(),rect=field.getBoundingClientRect();
+   if(rect.bottom>bounds.bottom-4)body.scrollTop+=rect.bottom-bounds.bottom+4;
+   else if(rect.top<bounds.top+4)body.scrollTop-=bounds.top+4-rect.top;
+  });
+ };
  const motionChanged=()=>{if(!reduced()&&!win.matchMedia("(forced-colors: active)").matches)return;unbind?.();unbind=null;clear();stopOutline();cancelMotion(panel);bind();};
  const interrupt=()=>stopOutline();dialog.addEventListener("pointerdown",interrupt,true);dialog.addEventListener("keydown",interrupt,true);
  expand.addEventListener("click",toggle);close.addEventListener("click",dismiss);dialog.addEventListener("cancel",cancel);dialog.addEventListener("close",externalClose);

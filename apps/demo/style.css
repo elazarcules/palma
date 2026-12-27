@@ -140,7 +140,7 @@ html:has(.palma-recovery:not([hidden])){scroll-padding-bottom:200px}
  #dock-command .omni-dock{position:static;display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:48px;background:var(--quiet);color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:14px;box-shadow:none}
  #dock-command .omni-dock span{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip}
  #dock-command .omni-dock[aria-expanded=true]{color:var(--accent)}
- #dock-grip{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;min-width:56px;min-height:48px;background:transparent;border:0;padding:2px;font-size:11px;color:var(--muted);touch-action:none;user-select:none}
+ #dock-grip{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;min-width:56px;min-height:48px;background:transparent;border:0;padding:2px;font-size:11px;color:var(--muted);touch-action:pinch-zoom;user-select:none}
  #dock-grip svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
  #dock-grip[aria-expanded=true] svg{transform:rotate(180deg)}
  #dock-navigation{flex:none;border-top:1px solid var(--line)}
@@ -585,8 +585,9 @@ html:has(#focus-review[open]){overflow:hidden}
 .palma-fluid-context-inner{display:grid;gap:var(--palma-space-1);justify-items:start;background:var(--paper);color:var(--ink);border:1px solid var(--hairline);border-radius:var(--palma-radius);padding:var(--palma-space-3);margin-block-start:var(--palma-space-1)}
 .palma-fluid-context-label{font-size:12px;color:var(--muted)}
 .palma-fluid-context-inner h3{font-size:16px;line-height:1.4;margin:0;overflow-wrap:anywhere}
-.palma-fluid-context-inner p{font-size:13px;color:var(--muted);margin:0}
-.palma-fluid-context-inner button{justify-self:start}
+.palma-fluid-context-inner p{font-size:13px;color:var(--ink);margin:0}
+.palma-fluid-context-inner button{justify-self:start;color:var(--accent);border:1px solid var(--field);background:var(--paper)}
+.palma-fluid-context-inner button:focus-visible{outline-color:var(--focus)}
 .palma-fluid-today>.palma-time-dial-compact{align-self:start;align-content:start}
 .palma-fluid-agenda.panel{margin-block-start:var(--palma-space-3);padding:var(--palma-space-3) var(--palma-panel-padding);display:block}
 .palma-fluid-agenda-head{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);min-block-size:var(--palma-target);border-block-end:1px solid var(--hairline)}
@@ -616,7 +617,9 @@ html:has(#focus-review[open]){overflow:hidden}
 @media(forced-colors:active){
  .palma-fluid-focus[data-state=pending],.palma-fluid-context-inner,.palma-fluid-row-mark[data-role]{background:Canvas;color:CanvasText;border:1px solid CanvasText}
  .palma-fluid-focus-actions :is(.primary,.quiet){background:ButtonFace;color:ButtonText;border-color:ButtonText}
- .palma-fluid-focus-actions button:focus-visible{outline-color:Highlight}
+ .palma-fluid-context-inner p,.palma-inline-card-facts dd{color:CanvasText}
+ .palma-fluid-context-inner button{background:ButtonFace;color:ButtonText;border-color:ButtonText}
+ .palma-fluid-context-inner button:focus-visible,.palma-fluid-focus-actions button:focus-visible{outline-color:Highlight}
  .palma-fluid-focus-actions .quiet:hover,.palma-fluid-focus-actions .primary:hover{background:ButtonFace;color:ButtonText}
 }
 
@@ -686,7 +689,7 @@ html:has(#focus-review[open]){overflow:hidden}
 @media(forced-colors:active){.palma-pull-pocket .palma-pull-progress,.palma-pull-pocket .palma-pull-icon{stroke:CanvasText}.palma-pull-pocket .palma-pull-detents i{background:CanvasText}}
 
 /* FL-06 — a real touch target, not a decorative drag-only affordance. */
-.palma-fluid-agenda-expand,.palma-fluid-agenda-grab{touch-action:none;user-select:none}
+.palma-fluid-agenda-expand,.palma-fluid-agenda-grab{touch-action:pinch-zoom;user-select:none}
 .palma-fluid-agenda-grab{display:grid;place-items:center;inline-size:100%;min-block-size:48px;padding:0;background:transparent;border:0}
 .palma-fluid-agenda-grab[hidden]{display:none!important}
 .palma-fluid-agenda-grab span{display:block;inline-size:40px;block-size:4px;border-radius:99px;background:var(--field)}
@@ -846,7 +849,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-inline-card-facts{padding:var(--palma-space-3);margin-block-end:var(--palma-space-3);background:var(--quiet);border:1px solid var(--hairline);border-radius:var(--palma-radius)}
 .palma-inline-card-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:var(--palma-space-3);margin:0}
 .palma-inline-card-facts dt{font-size:13px;color:var(--muted)}
-.palma-inline-card-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere}
+.palma-inline-card-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere;color:var(--ink);font-weight:500}
 @media(max-width:420px){#content .palma-inline-card>.row-item{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-2)}.palma-inline-card-actions{max-inline-size:100%;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.palma-card-disclosure{transition:none!important}}
 :root[data-motion=reduce] .palma-card-disclosure{transition:none!important}
@@ -1006,3 +1009,13 @@ button[data-action-kind]:disabled{opacity:.5}
 :root[data-environment=preview] .matter-context{inset-block-start:calc(88px + var(--palma-announcement-height));max-block-size:calc(100dvh - 104px - var(--palma-announcement-height))}
 .palma-compact-actions{display:flex;justify-content:flex-end;margin-block-end:6px}
 .palma-compact-actions:not(:has(button:not([hidden]))){display:none}
+
+/* Device-only navigation ordering: explicit accessible controls, no drag requirement. */
+.palma-navigation-settings h3{margin-block-start:var(--palma-space-4)}
+.palma-navigation-settings label{display:flex;justify-content:space-between;align-items:center;gap:var(--palma-space-2)}
+.palma-navigation-settings select{min-inline-size:0;max-inline-size:65%}
+.palma-navigation-order{list-style:none;padding:0;margin:0;display:grid;gap:var(--palma-space-1)}
+.palma-navigation-order li{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);flex-wrap:wrap;border-block-end:1px solid var(--hairline);min-block-size:var(--palma-target)}
+.palma-navigation-order-actions{display:flex;gap:var(--palma-space-1)}
+.palma-navigation-order-actions button{min-block-size:var(--palma-target);padding-inline:var(--palma-space-2)}
+#dock-command .omni-dock span{font-weight:600;color:var(--ink)}
