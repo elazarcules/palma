@@ -24,3 +24,27 @@ export function financeDraft(state,action,value){
  default:throw new TypeError("Unknown draft action");
  }
 }
+
+// @palma-gap finance.document-issuance
+// UI intent guidance only: not a tax eligibility decision or a posting engine.
+export const FINANCE_EVENTS=Object.freeze([
+ {id:"payment-new",label:"קיבלתי שכר טרחה ללא חשבונית קודמת",document:"חשבונית מס/קבלה",intent:"חשבונית מס/קבלה",guidance:"כאשר סוג הישות, מועד החיוב ופרטי התקבול מאפשרים זאת. בדמו אין אימות זכאות."},
+ {id:"payment-existing",label:"קיבלתי תשלום על חשבונית קיימת",document:"קבלה",intent:"קבלה",guidance:"מתעדת קבלת תשלום; במוצר נדרש שיוך לחשבונית כדי למנוע הכנסה כפולה."},
+ {id:"request",label:"אני מבקש תשלום",document:"חשבון עסקה / דרישת תשלום",intent:"בקשת תשלום",guidance:"מפרט את הסכום המבוקש, ואינו מעיד שהכסף התקבל."},
+ {id:"service",label:"השלמתי שירות וטרם קיבלתי תשלום",document:"חשבונית מס, אם מועד החיוב מחייב",intent:"הכנת חשבונית",guidance:"הבחירה תלויה בכללי הישות ובמועד החיוב. טיוטת דמה בלבד, לא קביעה חשבונאית."},
+ {id:"quote",label:"אני מכין הצעת שכר טרחה",document:"הצעת שכר טרחה",intent:null,guidance:"הצעה אינה תקבול. מחבר ההצעה טרם מחובר."},
+ {id:"deposit",label:"קיבלתי כסף לפיקדון או לנאמנות",document:"קבלה על פיקדון",intent:null,guidance:"כספי לקוח אינם שכר טרחה; נדרש מסלול פיקדונות נפרד ואישור מקצועי."},
+ {id:"expense",label:"שילמתי הוצאה עבור לקוח",document:"הוצאת לקוח",intent:null,guidance:"יש לשייך ללקוח ולתיק. טיפול במס ובהחזר נקבע לאחר בדיקה."},
+ {id:"correction",label:"אני צריך לתקן פעולה קודמת",document:"תיקון לפי מצב הרשומה",intent:null,guidance:"יש לפתוח את מסמך המקור; אין למחוק או להפיק מחדש מסמך סופי באופן אוטומטי."}
+].map(Object.freeze));
+export function financeEvent(id){return FINANCE_EVENTS.find(e=>e.id===id)??null;}
+// @palma-gap finance.accounting-ledger
+export function draftImpact(state){
+ if(state?.stage!=="review"||!FINANCE_INTENTS.includes(state.intent)||parseDemoAgorot(state.amount)===null)return null;
+ return Object.freeze([
+  Object.freeze(["מסמך","טיוטת דמה בלבד"]),
+  Object.freeze(["רישום ביומן","לא נרשם"]),
+  Object.freeze(["מע״מ","לא חושב"]),
+  Object.freeze(["יתרה לאחר פעולה","לא ידועה"])
+ ]);
+}
