@@ -195,6 +195,10 @@ async function dispatch(req,res,p,d){
   if(!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>999999||!Array.isArray(d.contacts)||d.contacts.length>48||Buffer.byteLength(JSON.stringify(d.contacts),"utf8")>16000)fail(400);
   return rpc(s,"palma_office_profile_save",{p_workspace:w,p_language:d.language,p_expected:d.expected,p_operation:uuid(d.operation),p_contacts:d.contacts});
  }
+ if(p==="/api/letterhead-lifecycle"){
+  if(Object.keys(d).length!==5||!["workspace","template","expected","operation","archived"].every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>999999||typeof d.archived!=="boolean")fail(400);
+  return rpc(s,"palma_letterhead_lifecycle",{p_workspace:w,p_template:uuid(d.template),p_expected:d.expected,p_operation:uuid(d.operation),p_archived:d.archived});
+ }
  if(["/api/letterhead-library","/api/letterhead-named-read","/api/letterhead-named-save","/api/letterhead-family-default","/api/letterhead-select"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   const bounded=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -212,7 +216,7 @@ async function dispatch(req,res,p,d){
   const save=p==="/api/letterhead-named-save";
   if(!exact(["workspace","template","language","family","expected","operation",...(save?["layout"]:[])])||!bounded(d.expected,0,999999))fail(400);
   if(save&&(!d.layout||typeof d.layout!=="object"||Array.isArray(d.layout)||Buffer.byteLength(JSON.stringify(d.layout),"utf8")>32000))fail(400);
-  return rpc(s,save?"palma_letterhead_named_save":"palma_letterhead_family_default",{...scope,p_template:uuid(d.template),p_expected:d.expected,p_operation:uuid(d.operation),...(save?{p_layout:d.layout}:{})});
+  return rpc(s,save?"palma_letterhead_named_save":"palma_letterhead_family_default",{...scope,p_template:!save&&d.template===null?null:uuid(d.template),p_expected:d.expected,p_operation:uuid(d.operation),...(save?{p_layout:d.layout}:{})});
  }
  if(["/api/brand-catalog","/api/brand-stage","/api/brand-read","/api/brand-publish","/api/brand-discard"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
