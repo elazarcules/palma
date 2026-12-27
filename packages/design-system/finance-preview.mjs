@@ -1,14 +1,16 @@
 import {glide,motionEnter,cancelMotion} from "./flow.mjs";
 import {mountFinanceComposer} from "./finance-composer.mjs";
 import {semanticLabel} from "./semantic.mjs";
-import {FINANCE_INTENTS} from "./finance-draft.mjs";
+import {FINANCE_INTENTS,parseDemoAgorot,formatDemoAgorot} from "./finance-draft.mjs";
+import {DOCUMENT_CHOICES,CHARGE_STATES,createFinanceWorkspace} from "./finance-workspace.mjs";
+import {mountActionReview} from "./surface-controller.mjs";
 // F1 synthetic preview: only local demo drafts, no financial records or external operations.
-export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={}){
+export function mountFinancePreview(host,{initial="overview",allowed=()=>true,workspace=createFinanceWorkspace(),scope="demo",data=()=>({people:[],matters:[]})}={}){
  const doc=host.ownerDocument;
  const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
- const tabs=[["overview","סקירה"],["income","הכנסות וגבייה"],["expenses","הוצאות"],["period","דוחות ותקופות"]];
+ const tabs=[["overview","סקירה"],["income","הכנסות וגבייה"],["expenses","הוצאות"],["accounts","חשבונות ונאמנויות"],["period","דוחות ותקופות"]];
  const root=el("section",undefined,"pf-preview");root.setAttribute("aria-label","Palma Finance — תצוגת דוגמה");
- let current=tabs.some(([id])=>id===initial)?initial:"overview",composer=null,disposed=false;
+ let current=tabs.some(([id])=>id===initial)?initial:"overview",composer=null,disposed=false,accountKind="bank",accountId=null,chargeFilter="all",selectedCharges=new Set(),expenseKind="office";
  const button=(label,fn,cls="quiet")=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",()=>{if(!disposed&&allowed()&&root.isConnected)fn();});return b;};
  function card(title,description){const s=el("section",undefined,"pf-card");s.append(el("h2",title));if(description)s.append(el("p",description,"muted"));return s;}
  function pair(parent,title,description,action){const r=el("div",undefined,"pf-row palma-template-row"),body=el("div");body.append(el("h3",title),el("p",description,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
@@ -18,7 +20,62 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={
  const nav=el("nav",undefined,"pf-nav palma-glide-nav");nav.setAttribute("aria-label","ניווט כספים");
  const controls=new Map();for(const [id,label] of tabs){const b=button(label,()=>go(id),"quiet nav-button");b.dataset.financeTab=id;controls.set(id,b);nav.append(b);}
  const body=el("div",undefined,"pf-body");root.append(notice,nav,body);
- const draftComposer=mountFinanceComposer(root,{allowed:()=>!disposed&&allowed(),family:"finance"});root.dispose=()=>{if(disposed)return;disposed=true;draftComposer.destroy();};
+ const draftComposer=mountFinanceComposer(root,{allowed:()=>!disposed&&allowed(),family:"finance"});
+ const review=mountActionReview(root,{family:"finance",allowed:()=>!disposed&&allowed(),idPrefix:"pf-work-review"});
+ root.dispose=()=>{if(disposed)return;disposed=true;draftComposer.destroy();review.destroy();selectedCharges.clear();};
+ const money=n=>new Intl.NumberFormat("he-IL",{style:"currency",currency:"ILS"}).format(n/100);
+ const clientName=id=>data().people.find(p=>p.id===id)?.name??"ללא שיוך";
+ const matterName=id=>data().matters.find(m=>m.id===id)?.title??"ללא תיק";
+ function selectField(parent,label,choices,value,change){const l=el("label",label),s=el("select");s.setAttribute("aria-label",label);for(const [id,name] of choices){const o=el("option",name);o.value=id;s.append(o);}s.value=value;if(change)s.addEventListener("change",()=>change(s.value));l.append(s);parent.append(l);return s;}
+ function confirm(trigger,heading,fields,commit,confirmLabel="אישור הדמיה"){
+  review.open(trigger,{heading,notice:"נתוני דמה בלבד. לא יופק מסמך תקף ולא תתבצע תנועה כספית.",fields,confirmLabel,commit:()=>{if(disposed||!allowed()||!commit())return null;return ()=>render(true);}});
+ }
+ function renderCharges(){
+  const state=workspace.read(scope,data()),p=card("חיובים","חיובי דוגמה לפי לקוח ותיק. רק חיובים שאושרו ניתנים לריכוז.");p.dataset.financeSection="charges";
+  selectField(p,"סטטוס חיוב",[["all","כל הסטטוסים"],...Object.entries(CHARGE_STATES)],chargeFilter,v=>{chargeFilter=v;render();});
+  for(const c of state.charges.filter(c=>chargeFilter==="all"||c.status===chargeFilter)){
+   const actions=el("div",undefined,"pf-work-actions");
+   if(c.status==="approved"){const l=el("label","בחירה"),box=el("input");box.type="checkbox";box.setAttribute("aria-label","בחירת חיוב: "+c.title);box.checked=selectedCharges.has(c.id);box.addEventListener("change",()=>{if(box.checked)selectedCharges.add(c.id);else selectedCharges.delete(c.id);syncGroup();});l.append(box);actions.append(l);}
+   const next={draft:["review","העברה לבחינה"],review:["approved","אישור לחיוב"],approved:["review","החזרה לבחינה"]}[c.status];
+   if(next){const b=button(next[1],()=>confirm(b,next[1],[["חיוב",c.title],["סכום",money(c.amount)],["לקוח",clientName(c.clientId)]],()=>{selectedCharges.delete(c.id);return workspace.transition(scope,data(),c.id,next[0]);}));actions.append(b);}
+   pair(p,c.title,clientName(c.clientId)+" · "+matterName(c.matterId)+" · "+money(c.amount)+" · "+CHARGE_STATES[c.status],actions);
+  }
+  const summary=el("p","","muted");summary.setAttribute("role","status");
+  const actions=el("div",undefined,"pf-work-actions");
+  const group=(type,trigger)=>{const ids=[...selectedCharges],plan=workspace.preview(scope,data(),ids,type);if(!plan)return;confirm(trigger,type==="request"?"ריכוז לחשבון עסקה":"ריכוז לחשבונית מס",[["לקוח",clientName(plan.clientId)],["חיובים",String(ids.length)],["סכום לפני חישוב מס",money(plan.amount)]],()=>{const result=workspace.group(scope,data(),ids,type);if(result)selectedCharges.clear();return result;});};
+  const request=button("ריכוז לחשבון עסקה",()=>group("request",request),"primary"),invoice=button("ריכוז לחשבונית מס",()=>group("invoice",invoice));actions.append(request,invoice);p.append(summary,actions);
+  function syncGroup(){const plan=workspace.preview(scope,data(),[...selectedCharges],"request");summary.textContent=plan?selectedCharges.size+" חיובים · "+money(plan.amount):selectedCharges.size?"יש לבחור חיובים מאושרים של אותו לקוח.":"בחר חיובים מאושרים לריכוז.";request.disabled=invoice.disabled=!plan;}
+  syncGroup();
+  const q=card("חשבונות עסקה וחשבוניות","ריכוזים פנימיים בדמו בלבד, ללא מספור או הפקה חשבונאית.");
+  if(!state.groups.length)q.append(el("p","אין ריכוזים עדיין.","muted"));
+  for(const g of state.groups){let b=null;if(g.type==="request"&&g.status==="open"){b=button("סגירה לחשבונית מס",()=>confirm(b,"סקירת סגירת חשבון עסקה",[["לקוח",clientName(g.clientId)],["סכום",money(g.amount)]],()=>workspace.closeRequest(scope,data(),g.id)));}pair(q,(g.type==="request"?"חשבון עסקה":"חשבונית מס")+" · דמה",clientName(g.clientId)+" · "+money(g.amount)+" · "+(g.status==="closed"?"סגור":g.status==="open"?"פתוח":"חויב בדמו"),b);}
+  body.append(p,q);
+ }
+ function renderExpenses(){
+  const p=card("קליטת הוצאה","הזנת טיוטה מקומית בלבד. אין העלאת מסמכים, רישום בספרים או תשלום.");
+  selectField(p,"סוג הוצאה",[["office","הוצאות משרד"],["client","הוצאות לקוח / תיק"]],expenseKind,v=>{expenseKind=v;render();});
+  const clients=data().people.filter(p=>p.kind==="client");
+  let client=null,matter=null;
+  if(expenseKind==="client"){
+   client=selectField(p,"לקוח להוצאה",[["","בחירת לקוח"],...clients.map(p=>[p.id,p.name])],"",()=>{fillMatters();validate();});
+   matter=selectField(p,"תיק להוצאה",[["","ללא תיק"]],"");
+   function fillMatters(){matter.replaceChildren();for(const [id,name] of [["","ללא תיק"],...data().matters.filter(m=>m.clientIds.includes(client.value)).map(m=>[m.id,m.title])]){const o=el("option",name);o.value=id;matter.append(o);}}
+  }
+  const label=el("label","סכום דוגמה (₪)"),amount=el("input");amount.type="text";amount.inputMode="decimal";amount.maxLength=10;amount.autocomplete="off";label.append(amount);p.append(label);
+  const save=button("סקירת הוצאה",()=>{const draft={kind:expenseKind,clientId:client?.value||null,matterId:matter?.value||null,amount:parseDemoAgorot(amount.value)};confirm(save,"סקירת הוצאה",[["סוג",draft.kind==="office"?"משרד":"לקוח / תיק"],["לקוח",clientName(draft.clientId)],["תיק",matterName(draft.matterId)],["סכום",money(draft.amount)]],()=>workspace.addExpense(scope,data(),draft),"שמירת טיוטת הוצאה");},"primary");
+  function validate(){save.disabled=parseDemoAgorot(amount.value)===null||expenseKind==="client"&&!client?.value;}amount.addEventListener("input",validate);validate();p.append(save);body.append(p);
+  for(const [kind,title] of [["office","הוצאות משרד"],["client","הוצאות לקוחות ותיקים"]]){const q=card(title,"טיוטות הוצאות לפי סיווג");const rows=workspace.read(scope,data()).expenses.filter(e=>e.kind===kind);if(!rows.length)q.append(el("p","אין טיוטות הוצאה.","muted"));for(const e of rows)pair(q,"הוצאה בדמו",money(e.amount)+" · "+(e.kind==="office"?"משרד":clientName(e.clientId)+" · "+matterName(e.matterId))+" · טיוטה");body.append(q);}
+  const self=card("חשבונית עצמית","רישום מתקדם בצד ההוצאות, במקרים המותרים לפי הדין. אינו תחליף לחשבונית רגילה.");pair(self,"סקירת חשבונית עצמית","נדרשים סוג העסקה, פרטי הצד השני, עילת החיוב ואישור חשבונאי.",future("טרם פעיל"));body.append(self);
+ }
+ function renderAccounts(){
+  const p=card("חשבונות וקופות","כספי המשרד מופרדים מכספים המוחזקים עבור לקוחות. יתרות דמה בלבד, ללא חיבור לבנק.");
+  selectField(p,"סוג חשבון",[["bank","חשבונות בנק וקופות משרד"],["trust","חשבונות נאמנות"],["deposit","חשבונות פיקדונות"]],accountKind,v=>{accountKind=v;accountId=null;render();});
+  const accounts=workspace.read(scope,data()).accounts.filter(a=>a.kind===accountKind);
+  for(const a of accounts){const action=button("פתיחת כרטסת",()=>{accountId=a.id;render();});pair(p,a.label,(a.ownership==="general"?"כללי":"ייעודי · "+clientName(a.clientId))+" · יתרה לדוגמה "+money(a.entries.reduce((n,e)=>n+e.amount,0)),action);}
+  body.append(p);
+  const active=accounts.find(a=>a.id===accountId);if(active){const q=card(active.label,"כרטסת דמה. אין אפשרות להזיז כסף.");for(const e of active.entries)pair(q,e.label,(e.clientId?clientName(e.clientId)+" · ":"")+money(e.amount));q.append(button("סגירת כרטסת",()=>{accountId=null;render();}));body.append(q);}
+  const r=card("בקרה והתאמות",accountKind==="bank"?"התאמת יתרה ותנועות למקור הבנק.":"בקרת יתרה לפי חשבון, נהנה ולקוח; אין קיזוז אוטומטי מול הכנסות המשרד.");for(const [t,d] of [["תנועות","קליטה והתאמה מול אסמכתאות"],["הפקדות ומשיכות","רק לאחר הרשאה ואישור"],["דיווח","כרטסות ויתרות לתקופה"]])pair(r,t,d,future("טרם פעיל"));body.append(r);
+ }
  function render(focus=false){
   cancelMotion(body);body.replaceChildren();if(!allowed())return;
   for(const [id,b] of controls){if(id===current)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
@@ -34,21 +91,21 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true}={
    pair(q,"תקבולים להתאמה","שיוך תשלום לחשבונית",button("לגבייה",()=>go("income")));
    pair(q,"סגירת תקופה","מסמכים והתאמות לרואה החשבון",button("לסקירת תקופה",()=>go("period")));body.append(q);
   }else if(current==="income"){
-   const actions=card("מה תרצה לעשות?","אשף פעולה סינתטי לחשבונית ובקשת תשלום. יתר הפעולות הן המחשה בלבד.");
-   const intents=[["בקשת תשלום","דרישת תשלום או שכר טרחה"],["הכנת חשבונית","חיובים שאושרו"],["תיעוד תקבול","רישום תשלום שהתקבל"],["הצעת שכר טרחה","הסכם או הצעה ללקוח"],["תיקון מסמך","זיכוי או תיקון בהתאם לכללים"]];
-   for(const [title,desc] of intents){
-    const trigger=button("המחשה",()=>{if(FINANCE_INTENTS.includes(title))draftComposer.open(title,trigger);else{composer=title;render(true);}},"quiet");trigger.setAttribute("aria-label","המחשה: "+title);pair(actions,title,desc,trigger);
+   const actions=card("חשבוניות וקבלות","בחר את סוג הפעולה. חשבונית מס/קבלה מופיעה ראשונה, אך נדרשת בדיקת התאמה לתשלום ולכללי המס.");
+   const intents=[...DOCUMENT_CHOICES.map(x=>[x.intent,x.label,x.description]),["הצעת שכר טרחה","הצעת שכר טרחה","הסכם או הצעה ללקוח"],["תיקון מסמך","תיקון מסמך","זיכוי או תיקון בהתאם לכללים"]];
+   for(const [intent,title,desc] of intents){
+    const trigger=button("המחשה",()=>{if(FINANCE_INTENTS.includes(intent))draftComposer.open(intent,trigger);else{composer=title;render(true);}},intent==="חשבונית מס/קבלה"?"primary":"quiet");trigger.setAttribute("aria-label","המחשה: "+title);pair(actions,title,desc,trigger);
    }
    if(composer){const p=card("תצוגת אשף — "+composer,"מקום שמור · לא ניתן להזין נתונים או להפיק מסמך.");for(const [t,d] of [["לקוח ותיק","טרם שויך"],["ישות מנפיקה","טרם הוגדרה"],["סכום ומטבע","—"],["מסמך מקור ואישור","טרם זמינים"]])pair(p,t,d);p.append(button("סגירת המחשה",()=>{composer=null;render(true);}));body.append(p);}
-   body.append(actions);const q=card("חיובים וגבייה","מקום שמור לרשומות המקושרות לתיקים ולהסכמי שכר טרחה.");for(const [t,d] of [["חיובים לאישור","מגיעים מ־Palma Time והוצאות"],["מסמכים","תצוגת חשבוניות, קבלות וזיכויים"],["חובות והתאמות","תקבולים חלקיים, שיוכים ומחלוקות"]])pair(q,t,d,future());body.append(q);
+   body.append(actions);renderCharges();
   }else if(current==="expenses"){
-   const p=card("קליטת הוצאה","מקום שמור לשיתוף מסמך דרך Palma Connect. הסריקה והקליטה אינן פעילות כאן.");
-   pair(p,"מסמך מקור","צילום, PDF או דואר אלקטרוני",future());
-   for(const [t,d] of [["ספק ותאריך","שדות שיחולצו ממסמך המקור"],["סכום, מטבע ומע״מ","ערכים ייבדקו לפני אישור"],["סיווג ושיוך","הוצאת משרד או הוצאה עבור לקוח"],["אישור","סקירה לפני רישום או החזר"]])pair(p,t,d);body.append(p,card("הוצאות לסקירה","אין רשומות בדוגמה זו. כאן תופיע רשימת המסמכים שנקלטו."));
+   renderExpenses();
+  }else if(current==="accounts"){
+   renderAccounts();
   }else{
    const p=card("סקירת תקופה","מקום שמור לתהליכי התאמה, דיווח והעברת חומרים לרואה החשבון.");
    for(const [t,d] of [["דוחות רווחיות","מבוססים על חיובים, עבודה והוצאות שאושרו"],["התאמות ותזרים","מידע מאומת ממקורות מורשים"],["העברה לרואה החשבון","מסמכי מקור, דוחות וייצוא מורשה"],["סגירת תקופה","בקרת פריטים פתוחים ואישור"]])pair(p,t,d,future());
-   body.append(p,card("נאמנויות ופיקדונות","יכולת נפרדת שתוצג רק לאחר הגדרה ובדיקת הרשאות. אינה פעילה בדוגמה."));
+   body.append(p);
   }
   if(focus){motionEnter(body,"context");const target=composer&&current==="income"?body.querySelector("h2"):nav.querySelector('[aria-current="page"]');if(target){if(target.tagName==="H2")target.tabIndex=-1;target.focus({preventScroll:true});}}
  }
