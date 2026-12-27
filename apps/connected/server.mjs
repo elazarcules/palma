@@ -13,6 +13,7 @@ const files=new Map([
  ["/time-live-view.mjs",["time-live-view.mjs","text/javascript; charset=utf-8"]],
  ["/evidence-reader.mjs",["evidence-reader.mjs","text/javascript; charset=utf-8"]],
  ["/evidence-reader.css",["evidence-reader.css","text/css; charset=utf-8"]],
+ ["/finance-terms.mjs",["finance-terms.mjs","text/javascript; charset=utf-8"]],
  ["/calendar.mjs",["calendar.mjs","text/javascript; charset=utf-8"]],
  ["/capture.css",["capture.css","text/css; charset=utf-8"]],
  ["/style.css",["../demo/style.css","text/css; charset=utf-8"]],
@@ -161,6 +162,28 @@ async function dispatch(req,res,p,d){
   if(!Array.isArray(result)||result.length>51)fail(502);
   const items=result.slice(0,50);
   return {workspace:w,matter:p==="/api/team-page"?null:d.matter,items,next:result.length>50?items.at(-1).user_id:null};
+ }
+ if(["/api/finance-entities","/api/finance-terms","/api/finance-history","/api/finance-save"].includes(p)){
+  const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+  if(p==="/api/finance-entities"){
+   if(!exact(["workspace","after"]))fail(400);
+   return rpc(s,"palma_finance_term_entities",{p_workspace:w,p_after:d.after===null?null:uuid(d.after)});
+  }
+  const e=uuid(d.entity);
+  if(p==="/api/finance-terms"){
+   if(!exact(["workspace","entity","after"]))fail(400);
+   return rpc(s,"palma_finance_term_list",{p_workspace:w,p_entity:e,p_after:d.after===null?null:uuid(d.after)});
+  }
+  if(p==="/api/finance-history"){
+   if(!exact(["workspace","entity","object","before"])||(d.before!==null&&(!Number.isSafeInteger(d.before)||d.before<1||d.before>1000000)))fail(400);
+   return rpc(s,"palma_finance_term_history",{p_workspace:w,p_entity:e,p_object:uuid(d.object),p_before:d.before});
+  }
+  if(!exact(["workspace","entity","object","operation","expected","kind","title","from","until","terms"])
+   ||!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>999999||!["rate-card","fee-template"].includes(d.kind)
+   ||(d.object===null)!==(d.expected===0)||typeof d.from!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.from)
+   ||(d.until!==null&&(typeof d.until!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.until)))
+   ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
+  return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
  if(p==="/api/time-snapshot")return rpc(s,"palma_time_snapshot",{p_workspace:w});
  if(p==="/api/time-drafts")return rpc(s,"palma_time_drafts",{p_workspace:w});
