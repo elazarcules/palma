@@ -11,12 +11,12 @@ try{
  await page.goto("http://127.0.0.1:4173/finance-fixture");
  await page.evaluate(async()=>{
   const {mountFinanceTerms}=await import("/finance-terms.mjs");
-  window.calls=[];window.records=[];window.versions=[];
+  window.calls=[];window.records=[];window.versions=[];window.openedMatter=null;
   let failOnce=true;
-  window.dispose=mountFinanceTerms(document.querySelector("#host"),{workspace:"workspace-test",current:()=>true,api:async(path,p)=>{
+  window.dispose=mountFinanceTerms(document.querySelector("#host"),{workspace:"workspace-test",current:()=>true,onOpenMatter:id=>window.openedMatter=id,api:async(path,p)=>{
    if(path==="/api/finance-entities")return [{id:"entity-a",label:"ישות א",permission:"edit"},{id:"entity-b",label:"ישות ב",permission:"read"}];
    if(path==="/api/finance-term-receipts")return [];
-   if(path==="/api/finance-review-queue")return [{agreement:"agreement-a",matter:"matter-a",matter_title:"תיק סינתטי לסקירה",template_title:"הסכם סינתטי",version:2,submitted_at:"2026-12-27T18:00:00Z"}];
+   if(path==="/api/finance-review-queue")return p.entity==="entity-a"?[{agreement:"agreement-a",matter:"matter-a",matter_title:"תיק סינתטי לסקירה",template_title:"הסכם סינתטי",version:2,submitted_at:"2026-12-27T18:00:00Z"}]:[];
    if(path==="/api/finance-terms")return p.entity==="entity-a"?window.records:[];
    if(path==="/api/finance-history")return window.versions;
    if(path==="/api/finance-save"){
@@ -35,6 +35,9 @@ try{
  await root.getByText("אין טיוטות שמורות.",{exact:true}).waitFor();
  assert.equal(await root.getByRole("button",{name:"מחירון חדש",exact:true}).count(),0);
  await root.getByLabel("ישות מנפיקה").selectOption("entity-a");
+ await root.getByText("הסכמים הממתינים לסקירה שלי",{exact:true}).click();
+ await root.getByRole("button",{name:"פתיחת תיק: תיק סינתטי לסקירה",exact:true}).click();
+ assert.equal(await page.evaluate(()=>window.openedMatter),"matter-a");
  await root.getByRole("button",{name:"מחירון חדש",exact:true}).click();
  await root.getByLabel("שם טיוטה").fill("מחירון סינתטי");
  await root.getByLabel("תחולה מוצעת",{exact:true}).fill("2027-01-01");
@@ -55,6 +58,9 @@ try{
  await root.getByLabel("ישות מנפיקה").selectOption("entity-b");
  await root.getByText("אין טיוטות שמורות.",{exact:true}).waitFor();
  assert.equal(await root.getByText("מחירון סינתטי",{exact:true}).count(),0);
+ assert.equal(await root.getByText("הסכם סינתטי",{exact:true}).count(),0);
+ await root.getByText("הסכמים הממתינים לסקירה שלי",{exact:true}).click();
+ await root.getByText("אין הסכמים זמינים לסקירה עצמאית.",{exact:true}).waitFor();
  await page.evaluate(()=>window.dispose());assert.equal(await root.locator("details").count(),0);assert.deepEqual(errors,[]);
  console.log("Connected terms: explicit scope, reader, exact retry, immutable history and disposal");
 }finally{await browser.close();}
