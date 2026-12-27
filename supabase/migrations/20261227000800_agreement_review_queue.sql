@@ -29,7 +29,6 @@ declare u uuid:=palma_private.actor();s jsonb;prior palma_private.finance_agreem
 begin
  if u is null or not palma_private.finance_agreement_access(p_workspace,p_entity,p_matter,false) then raise exception 'Access denied' using errcode='42501';end if;
  if p_operation is null or p_version is null or p_version<1 or p_action is null or p_action not in ('submit','approve','return') then raise exception 'Invalid review command' using errcode='22023';end if;
- if (p_action='return' and (reason is null or length(reason)>500 or reason ~ '[[:cntrl:]]')) or (p_action<>'return' and p_reason is not null) then raise exception 'Correction reason required for return only' using errcode='22023';end if;
  -- Same lock order as commercial version save. No approval of an obsolete
  -- version after a new version commits; approvals never transfer to new versions.
  perform pg_advisory_xact_lock(hashtextextended('palma.finance.actor:'||u::text,0));
@@ -52,6 +51,7 @@ begin
   if (prior.workspace_id,prior.entity_id,prior.matter_id,prior.agreement_id,prior.version,prior.action,prior.reason) is distinct from (p_workspace,p_entity,p_matter,p_agreement,p_version,p_action,reason) then raise exception 'Operation mismatch' using errcode='22023';end if;
   return s||jsonb_build_object('status','saved','replayed',true);
  end if;
+ if (p_action='return' and (reason is null or length(reason)>500 or reason ~ '[[:cntrl:]]')) or (p_action<>'return' and p_reason is not null) then raise exception 'Correction reason required for return only' using errcode='22023';end if;
  if not (s->>'latest')::boolean then return s||jsonb_build_object('status','conflict');end if;
  if p_action='submit' then
   if not (s->>'canSubmit')::boolean then raise exception 'Submission unavailable' using errcode='22023';end if;
