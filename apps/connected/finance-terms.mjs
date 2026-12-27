@@ -41,6 +41,7 @@ export function mountFinanceTerms(host,{workspace,api,current}){
   }parent.append(ul);
  }
  function lock(){for(const x of panel.querySelectorAll("button,input,select"))x.disabled=true;}
+ function deny(){stop();tell("הגישה או הטעינה לא אומתו. הנתונים הוסרו מהמסך.");selector.append(btn("בדיקת הרשאות מחדש",()=>void start()));}
  async function start(){
   stop();if(!valid())return;controller=new AbortController();const e=epoch;tell("טוען ישויות מורשות");
   try{entities=await read("/api/finance-entities",{after:null});drawEntities();}
@@ -51,7 +52,7 @@ export function mountFinanceTerms(host,{workspace,api,current}){
   const opts=[["","בחירת ישות"],...entities.map(x=>[x.id,x.label+" · "+(x.permission==="edit"?"עריכה":"קריאה")])];
   const s=select(selector,"ישות מנפיקה",opts,entity?.id??"");
   s.addEventListener("change",()=>{if(!working)void choose(s.value);});
-  if(entities.length%50===0){const more=btn("ישויות נוספות",async()=>{if(working||!valid())return;more.disabled=true;const e=epoch;try{const next=await read("/api/finance-entities",{after:entities.at(-1).id});entities.push(...next);if(next.length)drawEntities();else more.remove();}catch{if(valid()&&e===epoch){tell("לא ניתן לטעון ישויות נוספות.");more.disabled=false;}}});selector.append(more);}
+  if(entities.length%50===0){const more=btn("ישויות נוספות",async()=>{if(working||!valid())return;more.disabled=true;const e=epoch;try{const next=await read("/api/finance-entities",{after:entities.at(-1).id});entities.push(...next);if(next.length)drawEntities();else more.remove();}catch{if(valid()&&e===epoch){deny();}}});selector.append(more);}
   tell(uncertain?"ייתכן ששמירה קודמת בוצעה. בדוק את רשימת הטיוטות לפני יצירה נוספת.":"בחר ישות לניהול טיוטות.");
  }
  async function choose(id){
@@ -67,7 +68,7 @@ export function mountFinanceTerms(host,{workspace,api,current}){
   if(entity.permission==="edit"){if(uncertain){list.append(el("p","תוצאת שמירה קודמת לא אומתה. בדוק את הרשומות לפני המשך."),btn("בדקתי את הרשומות",()=>{uncertain=false;drawList();tell("אפשר להמשיך בעריכת טיוטות.");}));}else list.append(btn("מחירון חדש",()=>edit("rate-card",null,null)),btn("תבנית חדשה",()=>edit("fee-template",null,null)));}
   if(!objects.length)list.append(el("p","אין טיוטות שמורות."));
   for(const o of objects){const row=el("div");row.className="finance-terms-row";row.append(el("strong",o.title),el("p",kinds[o.kind]+" · גרסה "+o.version+" · טיוטה"),btn("גרסאות: "+o.title,()=>void view(o)));list.append(row);}
-  if(objects.length&&objects.length%50===0){const more=btn("טיוטות נוספות",async()=>{if(working||!valid())return;more.disabled=true;const e=epoch;try{const next=await read("/api/finance-terms",{entity:entity.id,after:objects.at(-1).id});objects.push(...next);if(next.length)drawList();else more.remove();}catch{if(valid()&&e===epoch){tell("לא ניתן לטעון טיוטות נוספות.");more.disabled=false;}}});list.append(more);}
+  if(objects.length&&objects.length%50===0){const more=btn("טיוטות נוספות",async()=>{if(working||!valid())return;more.disabled=true;const e=epoch;try{const next=await read("/api/finance-terms",{entity:entity.id,after:objects.at(-1).id});objects.push(...next);if(next.length)drawList();else more.remove();}catch{if(valid()&&e===epoch){deny();}}});list.append(more);}
  }
  let viewEpoch=0;
  async function view(o){
@@ -77,9 +78,9 @@ export function mountFinanceTerms(host,{workspace,api,current}){
    function append(rows){for(const v of rows){const d=el("details");d.append(el("summary","גרסה "+v.version+" · "+v.title+" · "+v.effective_from));displayTerms(d,v,o.kind);d.append(el("p",v.effective_until?"עד "+v.effective_until+" (לא כולל)":"ללא תאריך סיום מוצע"));history.append(d);}}
    history.append(el("h3",o.title+" · היסטוריית גרסאות"));append(rows);
    if(entity.permission==="edit"&&rows[0]?.version===o.version)history.prepend(btn("יצירת גרסה חדשה",()=>edit(o.kind,o,rows[0])),btn("שכפול כטיוטה חדשה",()=>edit(o.kind,null,rows[0])));
-   let before=rows.at(-1)?.version;if(rows.length===50){const more=btn("גרסאות קודמות",async()=>{if(working||!valid())return;more.disabled=true;try{const next=await read("/api/finance-history",{entity:entity.id,object:o.id,before});if(ticket!==viewEpoch)return;more.remove();append(next);before=next.at(-1)?.version;if(next.length===50){more.disabled=false;history.append(more);}}catch{if(valid()&&e===epoch&&ticket===viewEpoch){tell("לא ניתן לטעון גרסאות קודמות.");more.disabled=false;}}});history.append(more);}
+   let before=rows.at(-1)?.version;if(rows.length===50){const more=btn("גרסאות קודמות",async()=>{if(working||!valid())return;more.disabled=true;try{const next=await read("/api/finance-history",{entity:entity.id,object:o.id,before});if(ticket!==viewEpoch)return;more.remove();append(next);before=next.at(-1)?.version;if(next.length===50){more.disabled=false;history.append(more);}}catch{if(valid()&&e===epoch&&ticket===viewEpoch){deny();}}});history.append(more);}
    tell("הגרסאות הקודמות נשמרות ללא שינוי.");
-  }catch{if(valid()&&e===epoch&&ticket===viewEpoch){history.replaceChildren();tell("היסטוריה לא זמינה. בדוק הרשאות מחדש.");}}
+  }catch{if(valid()&&e===epoch&&ticket===viewEpoch){deny();}}
  }
  function edit(kind,o,v){
   if(working||uncertain||!valid()||entity?.permission!=="edit")return;++viewEpoch;history.replaceChildren();editor.replaceChildren();
@@ -114,7 +115,7 @@ export function mountFinanceTerms(host,{workspace,api,current}){
   }
   const initial=v?.terms?.items??[{}];if(initial.length>12){editor.replaceChildren(el("p","גרסה זו מכילה יותר מ-12 רכיבים. עריכה בממשק זה עדיין אינה נתמכת; המקור נשמר."));return;}
   initial.forEach(add);form.append(btn("הוספת "+(kind==="rate-card"?"תעריף":"רכיב"),()=>add()));
-  const save=el("button","שמירת גרסת טיוטה");save.type="submit";save.className="primary";form.append(save);
+  const save=el("button","שמירת גרסת טיוטה");save.type="submit";save.className="primary";form.append(save,btn("ביטול עריכת טיוטה",()=>{if(!working){editor.replaceChildren();tell("העריכה המקומית נסגרה ללא שמירה.");}}));
   form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||working)return;try{
    if(!title.value.trim()||!from.value||(until.value&&until.value<=from.value)||!readers.length)throw Error("fields");
    const terms={currency:"ILS",items:readers.map(r=>r.read())};const keys=terms.items.map(r=>kind==="rate-card"?r.level+":"+r.key:r.id);if(new Set(keys).size!==keys.length||terms.items.some(r=>kind==="rate-card"?r.rate<=0||!/^[A-Za-z0-9_.-]{1,80}$/.test(r.key):r.kind==="success"?r.basisPoints>10000:r.kind==="retainer"?r.overageRate<=0:false)||new TextEncoder().encode(JSON.stringify(terms)).length>6500)throw Error("terms");
