@@ -42,7 +42,7 @@ try{
  await root.getByRole("button",{name:"פתיחת תיק ושיוך"}).click();
  await root.locator(".finance-terms-row strong").filter({hasText:"תיק חדש לדוגמה"}).waitFor();
  await root.getByText("שיוך לתיק קיים",{exact:true}).click();
- const form=root.getByLabel("תיק קיים",{exact:true}).locator("xpath=ancestor::form");
+ const form=root.locator("form").filter({has:page.getByLabel("תיק קיים",{exact:true})});
  await form.getByLabel("תיק קיים",{exact:true}).selectOption("existing");
  await form.getByRole("button",{name:"שיוך לתיק",exact:true}).click();
  await root.locator(".finance-terms-row strong").filter({hasText:"תיק קיים לדוגמה"}).waitFor();
