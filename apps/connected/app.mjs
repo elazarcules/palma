@@ -1,4 +1,5 @@
 import {semanticLabel} from "/packages/design-system/semantic.mjs";
+import {mountPartyDirectory} from "/party-directory.mjs";
 import {mountMatterCommercial} from "/matter-commercial.mjs";
 import {mountFinanceTerms} from "/finance-terms.mjs";
 import {mountConnectedTime} from "/time-live-view.mjs";
@@ -48,6 +49,7 @@ async function load(w){
  if(["firm","project"].includes(data.workspace.kind))disposePeople.push(peopleDirectory($("team"),{workspace:w,current}));
  disposeTime=mountConnectedTime($("time-live"),{workspace:w,api,current});
  disposeFinance=mountFinanceTerms($("finance-terms"),{workspace:w,api,current});
+ disposePeople.push(mountPartyDirectory($("party-directory"),{workspace:w,api,current,matters:data.matters,onMatterChanged:()=>current()?load(w):null}));
  disposeCalendar=mountCalendar($("calendar"),{workspace:w,api,current});
  disposeCapture=mountCapture($("capture"),{workspace:w,workspaceName:$("workspace").selectedOptions[0]?.textContent??"מרחב נבחר",documents:data.resources.filter(r=>r.kind==="document").map(r=>({id:r.id,title:(data.matters.find(m=>m.id===r.matter_id)?.title??"תיק")+" · "+r.title})),api,current});
  status("תיקים ומשימות זמינים");
