@@ -42,9 +42,9 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   if(!Array.isArray(receipts)||receipts.length>50)throw Error("invalid receipts");
  }
  async function choose(id){
-  const selected=entities.find(x=>x.id===id);if(!selected){entity=null;terms=[];agreements=[];receipts=[];draw();return;}
-  const e=epoch;entity=selected;terms=[];agreements=[];receipts=[];lock(true);tell("טוען הסכמים");
-  try{await loadCommercial(e);check(e);busy=false;draw();tell(uncertain?"בדוק רשומות ואישורי שמירה לפני המשך.":"טיוטות בלבד.");}catch{fail(e);}
+  // Remove old entity data immediately, then recheck permissions and fetch anew.
+  if(id){await start(id);if(valid()&&entity?.id===id)body.querySelector('select[aria-label="ישות מנפיקה"]')?.focus({preventScroll:true});return;}
+  entity=null;terms=[];agreements=[];receipts=[];draw();
  }
  function partyForm(parent,mode){
   const form=el("form");form.className="finance-terms-form";parent.append(form);
@@ -73,7 +73,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   body.append(commercial);
   if(!parties.some(p=>p.roles.includes("client"))){commercial.append(el("p","יש לשייך לקוח לתיק לפני יצירת הסכם."));if(uncertain)commercial.append(btn("בדקתי את הרשומות",()=>{uncertain=false;draw();}));return;}
   const s=select(commercial,"ישות מנפיקה",[["","בחירת ישות"],...entities.map(x=>[x.id,x.label+" · "+(x.permission==="edit"?"עריכה":"קריאה")])],entity?.id??"");
-  s.addEventListener("change",()=>{if(valid()&&!busy)void choose(s.value);});
+  s.setAttribute("aria-label","ישות מנפיקה");s.addEventListener("change",()=>{if(valid()&&!busy)void choose(s.value);});
   if(uncertain){commercial.append(el("p","אין ליצור טיוטה נוספת לפני בדיקת הפעולה הקודמת."),btn("בדקתי את הרשומות",()=>{uncertain=false;draw();tell("ניתן להמשיך בעריכת טיוטות.");}));}
   if(!entity)return;
   if(entity.permission==="edit"&&!uncertain)commercial.append(btn("טיוטת הסכם חדשה",()=>edit(editor,null)));
@@ -92,7 +92,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   const e=epoch;lock(true);target.replaceChildren();editor.replaceChildren();tell("טוען גרסאות וצדדים");
   try{
    const s={...scope,entity:entity.id,agreement:a.id};
-   const rows=await pages("/api/finance-agreement-history",s,e,"version","before");
+   const rows=await read("/api/finance-agreement-history",{...s,before:null},e);if(!Array.isArray(rows)||rows.length>50)throw Error("history");
    const rendered=el("div");
    for(const v of rows){
     const b=await read("/api/finance-agreement-parties",{...s,version:v.version},e);
@@ -102,7 +102,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
     if(v.version===a.version&&entity.permission==="edit"&&!uncertain)d.append(btn("יצירת גרסת הסכם חדשה",()=>edit(editor,{...v,id:a.id,parties:b.parties})));
     rendered.append(d);
    }
-   target.append(rendered);lock(false);tell("הגרסאות הקודמות אינן משתנות.");
+   if(rows.length===50)rendered.append(el("p","מוצגות עד 50 גרסאות אחרונות. עיון בגרסאות קודמות יותר טרם נתמך בממשק זה."));target.append(rendered);lock(false);tell("הגרסאות הקודמות אינן משתנות.");
   }catch{fail(e);}
  }
  function edit(target,v){
