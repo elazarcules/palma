@@ -1,0 +1,90 @@
+name: Palma PR before and after
+on:
+  pull_request:
+    paths:
+      - 'apps/demo/**'
+      - 'apps/marketing/**'
+      - 'packages/design-system/**'
+      - 'packages/omnisurface/**'
+      - 'packages/language/**'
+      - 'scripts/build-demo.mjs'
+      - 'scripts/build-marketing.mjs'
+      - 'scripts/visual-review.mjs'
+      - '.github/workflows/pr-visual-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: palma-visual-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      # The merge commit: its first parent is main without this pull request.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build both versions
+        run: |
+          mkdir /tmp/base
+          git archive HEAD^1 | tar -x -C /tmp/base
+          (cd /tmp/base && node scripts/build-demo.mjs)
+          node scripts/build-demo.mjs
+      - name: Install pinned test-only browser runner
+        run: |
+          npm install --prefix /tmp/palma-browser --no-save --no-audit --no-fund --ignore-scripts playwright@1.51.1
+          /tmp/palma-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Capture before and after
+        env:
+          PALMA_PLAYWRIGHT_MODULE: /tmp/palma-browser/node_modules/playwright/index.mjs
+        run: node scripts/visual-review.mjs /tmp/base/dist dist /tmp/visual-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: palma-visual-review
+          path: /tmp/visual-review/
+          retention-days: 14
+  # Holds the write token, so it never checks out or runs pull request code.
+  publish:
+    needs: capture
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: palma-visual-review
+          path: review
+      - name: Publish images and update the review comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          mkdir images
+          find review -maxdepth 1 -name '*.png' -exec cp {} images/ \;
+          url=none
+          if [ -n "$(ls images)" ]; then
+            cd images
+            git init -q
+            git add -- *.png
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Synthetic visual review for PR $PR"
+            # A ref outside refs/heads: no extra branch, replaced on every run.
+            git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$REPO.git" "HEAD:refs/visual-review/pr-$PR"
+            url="https://raw.githubusercontent.com/$REPO/$(git rev-parse HEAD)"
+            cd ..
+          fi
+          sed "s|%IMAGES%|$url|g" review/report.md > comment.md
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- palma-visual-review -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md --silent
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@comment.md --silent
+          fi
