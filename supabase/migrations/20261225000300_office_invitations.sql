@@ -44,13 +44,13 @@ revoke all on function palma_private.can_admin_office(uuid,uuid) from public,ano
 -- Hold the relevant admin membership row through the business transaction.
 -- Call after the workspace row lock; future membership mutations must use the same order.
 create function palma_private.lock_office_admin(a uuid,w uuid)
-returns boolean language plpgsql security definer set search_path='' as $
+returns boolean language plpgsql security definer set search_path='' as $$
 begin
  perform 1 from public.memberships m join public.workspaces x on x.id=m.workspace_id
  where m.user_id=a and m.workspace_id=w and m.active and m.role in ('owner','admin')
  and x.kind in ('firm','project') for share of m;
  return found;
-end $;
+end $$;
 revoke all on function palma_private.lock_office_admin(uuid,uuid) from public,anon,authenticated,service_role;
 
 -- These three operations are accessible only to the server-side WebAuthn verifier.
