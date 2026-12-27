@@ -1,5 +1,5 @@
 // Connected LOCAL synthetic preview. No activation or binding to billable work.
-export function mountFinanceTerms(host,{workspace,api,current}){
+export function mountFinanceTerms(host,{workspace,api,current,onOpenMatter}){
  const doc=host.ownerDocument;
  const el=(tag,t)=>{const e=doc.createElement(tag);if(t!==undefined)e.textContent=t;return e;};
  const root=el("details"),summary=el("summary","מחירונים ותבניות שכר טרחה"),panel=el("div"),notice=el("p"),selector=el("div"),list=el("div"),editor=el("div"),history=el("div");
@@ -62,13 +62,33 @@ export function mountFinanceTerms(host,{workspace,api,current}){
   try{const [o,r]=await Promise.all([read("/api/finance-terms",{entity:id,after:null}),read("/api/finance-term-receipts",{entity:id})]);if(!valid()||e!==epoch)return;objects=o;receipts=r;drawList();tell(uncertain?"בדוק את הרשומות לפני יצירת טיוטה נוספת; תוצאת שמירה קודמת לא אומתה.":"טיוטות בלבד. אין תעריף פעיל.");}
   catch{if(valid()&&e===epoch){objects=[];entity=null;clear();tell("הגישה או הטעינה נכשלה.");selector.append(btn("בדיקת הרשאות מחדש",()=>void start()));}}
  }
+ function reviewQueue(){
+  const d=el("details"),body=el("div");d.append(el("summary","הסכמים הממתינים לסקירה שלי"),body);
+  let ticket=0;
+  d.addEventListener("toggle",async()=>{
+   const t=++ticket;body.replaceChildren();if(!d.open||!valid()||!entity)return;
+   const id=entity.id,e=epoch;const live=()=>valid()&&e===epoch&&ticket===t&&d.isConnected&&d.open;
+   async function page(after=null){
+    const rows=await read("/api/finance-review-queue",{entity:id,after});if(!live())return;
+    if(!rows.length&&!after)body.append(el("p","אין הסכמים זמינים לסקירה עצמאית."));
+    for(const r of rows){
+     const row=el("div");row.className="finance-terms-row";row.append(el("strong",r.template_title),el("p",r.matter_title+" · גרסה "+r.version),el("p","נשלח: "+r.submitted_at));
+     if(typeof onOpenMatter==="function")row.append(btn("פתיחת תיק: "+r.matter_title,()=>{if(live()&&!working)onOpenMatter(r.matter);}));
+     body.append(row);
+    }
+    if(rows.length===50){const more=btn("הסכמים נוספים",async()=>{if(!live()||working)return;more.disabled=true;try{await page(rows.at(-1).agreement);more.remove();}catch{if(live())deny();}});body.append(more);}
+   }
+   try{await page();}catch{if(live())deny();}
+  });
+  return d;
+ }
  function drawList(){
   list.replaceChildren();if(!entity)return;
   list.append(el("h3","מחירונים ותבניות"));
   const recovery=el("details");recovery.append(el("summary","אישורי שמירה אישיים"),el("p","עד 50 אישורים זמינים. היעדר אישור אינו הוכחה לכשל."));
   for(const r of receipts)recovery.append(el("p",(r.created_at??"מועד לא ידוע")+" · גרסה "+r.response?.version+" · "+r.operation_id));
   if(!receipts.length)recovery.append(el("p","אין אישורים זמינים."));
-  list.append(recovery);
+  list.append(recovery,reviewQueue());
   if(entity.permission==="edit"){if(uncertain){list.append(el("p","תוצאת שמירה קודמת לא אומתה. בדוק את הרשומות לפני המשך."),btn("בדקתי את הרשומות",()=>{uncertain=false;drawList();tell("אפשר להמשיך בעריכת טיוטות.");}));}else list.append(btn("מחירון חדש",()=>edit("rate-card",null,null)),btn("תבנית חדשה",()=>edit("fee-template",null,null)));}
   if(!objects.length)list.append(el("p","אין טיוטות שמורות."));
   for(const o of objects){const row=el("div");row.className="finance-terms-row";row.append(el("strong",o.title),el("p",kinds[o.kind]+" · גרסה "+o.version+" · טיוטה"),btn("גרסאות: "+o.title,()=>void view(o)));list.append(row);}
