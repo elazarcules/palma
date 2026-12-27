@@ -73,5 +73,5 @@ export function financeWorkQueue(state,{clientId=null,matterId=null}={}){
 }
 export function financeProvenance(record){
  const labels={fixture:"נתון שהוכן מראש בדמו","local-draft":"נוצר בסביבת ההתנסות","charge-group":"ריכוז חיובים בדמו","request-conversion":"המרת חשבון עסקה בדמו"};
- return {origin:labels[record?.origin]??"מקור לא ידוע",id:typeof record?.id==="string"?record.id:null,source:typeof record?.source==="string"?record.source:null,sourceCount:Array.isArray(record?.ids)?record.ids.length:null};
+ return {origin:Object.hasOwn(labels,record?.origin)?labels[record.origin]:"מקור לא ידוע",id:typeof record?.id==="string"?record.id:null,source:typeof record?.source==="string"?record.source:null,sourceCount:Array.isArray(record?.ids)?record.ids.length:null};
 }
