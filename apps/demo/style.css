@@ -1029,3 +1029,10 @@ button[data-action-kind]:disabled{opacity:.5}
 .pf-work-actions label{display:flex;align-items:center;gap:var(--palma-space-1);min-block-size:var(--palma-target)}
 .pf-work-actions button,.pf-work-form button{min-block-size:var(--palma-target)}
 .pf-work-form input,.pf-work-form select,.pf-card>label input,.pf-card>label select{max-inline-size:100%;min-inline-size:0}
+
+/* Finance intent and impact use the existing review layout and semantic text. */
+.pf-event-advice{min-inline-size:0;overflow-wrap:anywhere;display:grid;gap:var(--palma-space-1)}
+.pf-event-advice:empty{display:none}
+.pf-event-advice h3,.pf-event-advice p,.pf-impact h3{margin:0}
+.pf-impact{display:grid;gap:var(--palma-space-2);min-inline-size:0}
+.pf-card>button[hidden]{display:none}
