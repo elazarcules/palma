@@ -49,7 +49,7 @@ try{
  await root.locator(".finance-terms-row strong").filter({hasText:"משלם סינתטי"}).waitFor();
  await root.getByLabel("ישות מנפיקה").selectOption("entity-a");
  await root.getByRole("button",{name:"טיוטת הסכם חדשה",exact:true}).click();
- const form=root.locator("form").filter({has:root.getByLabel("תבנית שכר טרחה")});
+ const form=root.locator("form").filter({has:page.getByLabel("תבנית שכר טרחה")});
  await form.getByLabel("לקוח סינתטי",{exact:true}).check();
  
  await form.getByLabel("תבנית שכר טרחה").selectOption("template-a:1");
