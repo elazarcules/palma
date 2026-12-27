@@ -1,5 +1,5 @@
 import {createActionSurface,mountExecuteFrame} from "./surface-controller.mjs";
-import {FINANCE_INTENTS,DEMO_OUTCOMES,newFinanceDraft,financeDraft,parseDemoAgorot,formatDemoAgorot} from "./finance-draft.mjs";
+import {FINANCE_INTENTS,DEMO_OUTCOMES,newFinanceDraft,financeDraft,parseDemoAgorot,formatDemoAgorot,draftImpact} from "./finance-draft.mjs";
 // Shared local synthetic composer; each mount owns its drafts, no cross-route persistence.
 export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idPrefix="pf-action",onReview=null}={}){
  const doc=root.ownerDocument,drafts=new Map();
@@ -35,7 +35,9 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
    content.append(label,error);dock.append(review);validate();
   }else if(state.stage==="review"){
    const amount=el("strong",formatDemoAgorot(parseDemoAgorot(state.amount))+" ₪","pf-draft-amount");amount.dir="ltr";
-   content.append(el("p","סכום דוגמה לסקירה"),amount,el("p","אין חישוב מע״מ, מספור, הפקה, חיוב או שליחה.","muted"));
+   content.append(el("p","סכום דוגמה לסקירה"),amount);
+   const impact=el("section",undefined,"pf-impact");impact.setAttribute("aria-label","השפעת הפעולה");impact.append(el("h3","השפעת הפעולה"));
+   const facts=el("dl",undefined,"palma-action-review-facts");for(const [label,value] of draftImpact(state)){const row=el("div");row.append(el("dt",label),el("dd",value));facts.append(row);}impact.append(facts,el("p","במוצר המחובר התצוגה תחושב בשרת לפני אישור. בדמו אין מספור, הפקה, חיוב או שליחה.","muted"));content.append(impact);
    const label=el("label","תרחיש בדיקה"),select=el("select");for(const [value,text] of [["success","הצלחה מדומה"],["failure","כשל מדומה"],["unknown","מצב לא ידוע"],["cancel","ביטול מדומה"]]){const option=el("option",text);option.value=value;select.append(option);}label.append(select);content.append(label);dock.append(button("הצגת תוצאה מדומה",()=>update("simulate",select.value),"primary"),button("חזרה לעריכה",()=>update("back")));
   }else{
    const result=el("p",DEMO_OUTCOMES[state.outcome],"pf-draft-result");result.setAttribute("role","status");content.append(result);
