@@ -96,6 +96,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000092',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000092","session_id":"90000000-0000-0000-0000-000000000092"}',true);
 do $$begin
+ if jsonb_array_length(public.palma_finance_review_queue((select v from ft where k='w'),(select v from ft where k='e')))<>0 then raise exception 'Revoked reviewer queue';end if;
  begin perform public.palma_finance_review_command((select v from ft where k='w'),(select v from ft where k='e'),(select v from ft where k='m'),(select v from ft where k='a'),2,(select v from ft where k='approve-op'),'approve');raise exception 'Revoked replay';exception when insufficient_privilege then null;end;
 end$$;
 rollback;
