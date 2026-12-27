@@ -91,12 +91,12 @@ do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft wh
 end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000091',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000091","session_id":"90000000-0000-0000-0000-000000000091"}',true);
-do $declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');m uuid:=(select v from ft where k='m');a uuid:=(select v from ft where k='a');r jsonb;begin
+do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');m uuid:=(select v from ft where k='m');a uuid:=(select v from ft where k='a');r jsonb;begin
  r:=public.palma_finance_snapshot_create(w,e,m,a,2);
  if r#>>'{payload,review,state}' is distinct from 'internally-reviewed' or r->>'postable' is distinct from 'false' then raise exception 'Independent snapshot';end if;
  if public.palma_finance_snapshot_create(w,e,m,a,1)->>'status' is distinct from 'conflict' then raise exception 'Obsolete snapshot';end if;
  begin perform public.palma_finance_snapshot_read(w,e,(select v from ft where k='legacy'),a,2);raise exception 'Cross matter snapshot';exception when insufficient_privilege then null;end;
-end$;
+end$$;
 reset role;
 update palma_private.finance_review_grants set active=false where actor='10000000-0000-0000-0000-000000000092';
 do $$begin
