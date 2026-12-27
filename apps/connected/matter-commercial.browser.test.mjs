@@ -20,6 +20,7 @@ try{
    if(path==="/api/matter-party-list")return structuredClone(parts);
    if(path==="/api/party-list")return [client,payer];
    if(path==="/api/finance-entities")return [{id:"entity-a",label:"ישות א",permission:window.readOnly?"read":"edit"},{id:"entity-b",label:"ישות ב",permission:"read"}];
+   if(path==="/api/finance-term-version")return {id:p.object,version:p.version,kind:"fee-template",title:"תבנית קבועה",state:"draft",effective_from:"2026-01-01",effective_until:null,terms:{currency:"ILS",items:[{id:"fixed",kind:"fixed",amount:500000}]}};
    if(path==="/api/finance-terms")return p.entity==="entity-a"?[{id:"template-a",version:1,kind:"fee-template",title:"תבנית קבועה"}]:[];
    if(path==="/api/finance-agreement-list")return p.entity==="entity-a"?versions.slice(0,1):[];
    if(path==="/api/finance-agreement-history")return versions;
@@ -54,6 +55,7 @@ try{
  
  await form.getByLabel("תבנית שכר טרחה").selectOption("template-a:1");
  await form.getByLabel("תחולה מוצעת",{exact:true}).fill("2027-01-01");
+ await form.getByRole("region",{name:"סקירת תנאי התמחור"}).getByText(/קבוע.*5,000/).waitFor();
  await form.getByRole("button",{name:"שמירת טיוטת הסכם"}).click();
  await root.getByText("בחר לקוח, משלם ותבנית, ובדוק תאריכים.",{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.calls.length),2);
  await form.getByLabel("משלם סינתטי",{exact:true}).check();await form.getByRole("button",{name:"שמירת טיוטת הסכם"}).click();
@@ -63,6 +65,7 @@ try{
  await root.getByRole("button",{name:"גרסאות הסכם תבנית קבועה"}).click();
  await root.getByText("גרסה 1 · 2027-01-01",{exact:true}).click();
  await root.getByText("משלם · משלם סינתטי",{exact:true}).waitFor();
+ await root.getByText(/קבוע.*5,000/).waitFor();
  await root.getByRole("button",{name:"יצירת גרסת הסכם חדשה"}).click();
  assert.equal(await root.getByLabel("לקוח סינתטי",{exact:true}).isChecked(),true);
  assert.equal(await root.getByLabel("משלם סינתטי",{exact:true}).isChecked(),true);
