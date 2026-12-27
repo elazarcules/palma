@@ -16,11 +16,12 @@ try{
    if(p.workspace!=="w")throw Error("scope");
    if(path==="/api/office-profile-read")return profiles[p.language]??{status:"missing",language:p.language,revision:0,contacts:[]};
    if(path==="/api/office-profile-save"){if(!window.owner)throw Error("owner");const r={status:"saved",language:p.language,revision:p.expected+1,contacts:structuredClone(p.contacts)};profiles[p.language]=r;return r;}
-   if(path==="/api/letterhead-library")return {canManage:window.owner,templates:[...named.values()].map(r=>({id:r.template,title:r.layout.title,language:r.language,family:r.family,revision:r.revision})),defaults};
+   if(path==="/api/letterhead-library")return {canManage:window.owner,templates:[...named.values()].map(r=>({id:r.template,title:r.layout.title,language:r.language,family:r.family,revision:r.revision,archived:!!r.archived,lifecycleRevision:r.lifecycleRevision??0})),defaults};
    if(path==="/api/letterhead-named-read")return named.get(p.template)??{status:"missing"};
    if(path==="/api/letterhead-named-save"){if(!window.owner)throw Error("owner");const r={status:"saved",kind:"named",template:p.template,language:p.language,family:p.family,revision:p.expected+1,layout:structuredClone(p.layout)};named.set(p.template,r);return r;}
-   if(path==="/api/letterhead-family-default"){if(!window.owner)throw Error("owner");defaults.push({language:p.language,family:p.family,template:p.template,revision:p.expected+1});return {status:"saved"};}
-   if(path==="/api/letterhead-select"){if(p.choice==="none")return {status:"none"};const id=p.template??defaults.find(x=>x.language===p.language&&x.family===p.family)?.template;return named.get(id)??{status:"missing"};}
+   if(path==="/api/letterhead-family-default"){if(!window.owner)throw Error("owner");const idx=defaults.findIndex(x=>x.language===p.language&&x.family===p.family);if(idx>=0)defaults.splice(idx,1);defaults.push({language:p.language,family:p.family,template:p.template,revision:p.expected+1});return {status:"saved"};}
+   if(path==="/api/letterhead-lifecycle"){if(!window.owner)throw Error("owner");const r=named.get(p.template);if(!r)throw Error("missing");r.archived=p.archived;r.lifecycleRevision=p.expected+1;return {status:"saved"};}
+   if(path==="/api/letterhead-select"){if(p.choice==="none")return {status:"none"};const id=p.template??defaults.find(x=>x.language===p.language&&x.family===p.family)?.template;const row=named.get(id);return row&&!row.archived?row:{status:"missing"};}
    if(path==="/api/brand-catalog")return window.owner||asset.state==="published"?[asset]:[];
    if(path==="/api/brand-read"){if(p.asset!==asset.id||p.digest!==asset.digest)throw Error("scope");return {...asset,png:"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGPkSon6z8DAwAAACjUByYsPAFAAAAAASUVORK5CYII="};}
    if(path==="/api/brand-publish"){if(!window.owner||p.digest!==asset.digest)throw Error("scope");asset.state="published";return {status:"saved",state:"published"};}
@@ -86,10 +87,17 @@ try{
  await root.getByText("נשמר.",{exact:true}).waitFor();
  const source=root.getByLabel("כותרת עליונה שדה 2 מקור בפרופיל",{exact:true});
  await source.selectOption({label:"שם משרד מרכזי"});
+ await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
+ assert.equal(await root.getByLabel("שפת תבנית",{exact:true}).inputValue(),"he");
+ await root.getByText("יש לשמור או לבטל את העריכה לפני מעבר לתבנית אחרת.",{exact:true}).waitFor();
+ assert.equal(await root.getByLabel("כותרת עליונה שדה 2 תוכן",{exact:true}).inputValue(),"שם משרד מרכזי");
+ await root.getByText("פרטי המשרד המרכזיים",{exact:true}).click();
+ assert.equal(await root.getByRole("button",{name:"שמירת פרופיל המשרד",exact:true}).isDisabled(),true);
  await root.getByRole("button",{name:"שמירת תבנית",exact:true}).click();
  await root.getByText("נשמר.",{exact:true}).waitFor();
  await root.getByText("פרטי המשרד המרכזיים",{exact:true}).click();
  await root.getByLabel("פרט משרד 1 תוכן",{exact:true}).fill("שם משרד מעודכן");
+ assert.equal(await root.getByRole("button",{name:"שמירת תבנית",exact:true}).isDisabled(),true);
  await root.getByRole("button",{name:"שמירת פרופיל המשרד",exact:true}).click();
  await root.getByText("נשמר.",{exact:true}).waitFor();
  assert.equal(await root.getByLabel("כותרת עליונה שדה 2 תוכן",{exact:true}).inputValue(),"שם משרד מרכזי");
@@ -99,6 +107,21 @@ try{
  assert.equal(await root.getByLabel("כותרת עליונה שדה 2 מקור בפרופיל",{exact:true}).inputValue(),"");
  await root.getByRole("button",{name:"שמירת תבנית",exact:true}).click();
  await root.getByText("נשמר.",{exact:true}).waitFor();
+ await root.getByLabel("שם התבנית",{exact:true}).fill("טיוטה שלא נשמרה");
+ await root.getByRole("button",{name:"ביטול עריכות שלא נשמרו",exact:true}).click();
+ assert.equal(await root.getByLabel("שם התבנית",{exact:true}).inputValue(),"הסכם סינתטי");
+ await root.getByText("ניהול מחזור חיי התבנית",{exact:true}).click();
+ await root.getByRole("button",{name:"הסר ברירת מחדל: הסכמים",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ await root.getByText("ניהול מחזור חיי התבנית",{exact:true}).click();
+ await root.getByRole("button",{name:"העברה לארכיון",exact:true}).click();
+ await root.getByRole("button",{name:"אישור העברה לארכיון",exact:true}).click();
+ await root.getByText("תבנית בארכיון. אפשר לעיין בגרסאות קודמות, אך לא לבחור אותה למסמך חדש.",{exact:true}).waitFor();
+ assert.equal(await root.getByRole("button",{name:"שמירת תבנית",exact:true}).count(),0);
+ await root.getByText("ניהול מחזור חיי התבנית",{exact:true}).click();
+ await root.getByRole("button",{name:"שחזור תבנית מהארכיון",exact:true}).click();
+ await root.getByRole("button",{name:"אישור שחזור",exact:true}).click();
+ await root.getByRole("button",{name:"שמירת תבנית",exact:true}).waitFor();
  await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
  await paper.waitFor();
  assert.equal(await paper.getAttribute("dir"),"ltr");
