@@ -188,6 +188,25 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ if(["/api/letterhead-library","/api/letterhead-named-read","/api/letterhead-named-save","/api/letterhead-family-default","/api/letterhead-select"].includes(p)){
+  const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+  const bounded=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+  if(p==="/api/letterhead-library"){if(!exact(["workspace"]))fail(400);return rpc(s,"palma_letterhead_library",{p_workspace:w});}
+  if(p==="/api/letterhead-named-read"){
+   if(!exact(["workspace","template","revision"])||(d.revision!==null&&!bounded(d.revision,1,1000000)))fail(400);
+   return rpc(s,"palma_letterhead_named_read",{p_workspace:w,p_template:uuid(d.template),p_revision:d.revision});
+  }
+  if(!["he","en","ar"].includes(d.language)||!["general","contract","litigation","accounting","report","letter","custom"].includes(d.family))fail(400);
+  const scope={p_workspace:w,p_language:d.language,p_family:d.family};
+  if(p==="/api/letterhead-select"){
+   if(!exact(["workspace","language","family","choice","template","revision"])||!["auto","named","legacy","none"].includes(d.choice)||(d.choice==="named")!==(d.template!==null)||(d.revision!==null&&!bounded(d.revision,1,1000000))||(["auto","none"].includes(d.choice)&&d.revision!==null))fail(400);
+   return rpc(s,"palma_letterhead_select",{...scope,p_choice:d.choice,p_template:d.template===null?null:uuid(d.template),p_revision:d.revision});
+  }
+  const save=p==="/api/letterhead-named-save";
+  if(!exact(["workspace","template","language","family","expected","operation",...(save?["layout"]:[])])||!bounded(d.expected,0,999999))fail(400);
+  if(save&&(!d.layout||typeof d.layout!=="object"||Array.isArray(d.layout)||Buffer.byteLength(JSON.stringify(d.layout),"utf8")>32000))fail(400);
+  return rpc(s,save?"palma_letterhead_named_save":"palma_letterhead_family_default",{...scope,p_template:uuid(d.template),p_expected:d.expected,p_operation:uuid(d.operation),...(save?{p_layout:d.layout}:{})});
+ }
  if(["/api/brand-catalog","/api/brand-stage","/api/brand-read","/api/brand-publish","/api/brand-discard"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   if(p==="/api/brand-catalog"){if(!exact(["workspace"]))fail(400);return rpc(s,"palma_brand_catalog",{p_workspace:w});}
@@ -525,7 +544,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=="POST"||typeof p!=="string"||!p.startsWith("/api/"))fail(404);
   if(req.headers.origin!==ORIGIN||req.headers["sec-fetch-site"]==="cross-site")fail(403);
   if(p==="/api/original-export"){await originalExport(req,res,await body(req));return;}
-  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/brand-stage"?710000:p==="/api/letterhead-save"?36000:8192));reply(res,200,result);
+  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/brand-stage"?710000:["/api/letterhead-save","/api/letterhead-named-save"].includes(p)?36000:8192));reply(res,200,result);
  }catch(e){if(!res.headersSent)reply(res,e instanceof HttpError?e.status:500,{error:"request_failed"});else res.end();}
 });
 server.requestTimeout=20000;server.headersTimeout=10000;server.maxHeadersCount=64;
