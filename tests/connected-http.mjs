@@ -84,6 +84,18 @@ try{
  assert.equal((await call("/api/finance-agreement-parties",{...agreementScope,agreement:savedAgreement.data.agreement,version:2},b.cookie)).status,403);
  assert.equal((await call("/api/finance-agreement-save-bound",{...boundProposal,operation:randomUUID(),expected:2,parties:[{party:canonicalClient,role:"client"},{party:canonicalClient,role:"payer"}]},a.cookie)).status,403);
 
+ const stationeryScope={workspace:firm.data};
+ const stationeryStyle={font:"sans",size:11,color:"#202020",lineHeight:1.3,align:"start",direction:"rtl",bold:false,underline:false,strike:false,slant:"normal",gap:2};
+ const stationeryLayout={title:"Synthetic stationery",margins:{top:18,right:18,bottom:18,left:18},header:{style:stationeryStyle,rows:[{field:"office-name",text:"Synthetic office",style:null}]},footer:{style:stationeryStyle,rows:[]}};
+ const stationeryCatalog=await call("/api/letterhead-catalog",stationeryScope,a.cookie);assert.equal(stationeryCatalog.status,200);assert.equal(stationeryCatalog.data.canManage,true);
+ const stationerySave={...stationeryScope,language:"he",expected:0,operation:randomUUID(),layout:stationeryLayout};
+ const stationerySaved=await call("/api/letterhead-save",stationerySave,a.cookie);assert.equal(stationerySaved.status,200);assert.equal(stationerySaved.data.revision,1);
+ assert.equal((await call("/api/letterhead-save",stationerySave,a.cookie)).data.replayed,true);
+ assert.equal((await call("/api/letterhead-resolve",{...stationeryScope,language:null,revision:null},a.cookie)).data.layout.header.rows[0].text,"Synthetic office");
+ assert.equal((await call("/api/letterhead-save",{...stationerySave,operation:randomUUID(),layout:{...stationeryLayout,header:{...stationeryLayout.header,style:{...stationeryStyle,color:"url(https://example.invalid)"}}}},a.cookie)).status,400);
+ assert.equal((await call("/api/letterhead-catalog",stationeryScope,b.cookie)).status,403);
+ assert.equal((await call("/api/letterhead-save",stationerySave,b.cookie)).status,403);
+ assert.equal((await call("/api/letterhead-resolve",{...stationeryScope,language:"ar",revision:null},a.cookie)).data.status,"missing");
  const reviewScope={...agreementScope,agreement:savedAgreement.data.agreement,version:2};
  const reviewInitial=await call("/api/finance-review-status",reviewScope,a.cookie);assert.equal(reviewInitial.status,200);assert.equal(reviewInitial.data.canSubmit,true);assert.equal(reviewInitial.data.postable,false);
  const missingSnapshot=await call("/api/finance-snapshot-read",reviewScope,a.cookie);assert.equal(missingSnapshot.status,200);assert.equal(missingSnapshot.data.canCreate,false);

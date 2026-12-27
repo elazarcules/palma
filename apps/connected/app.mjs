@@ -1,4 +1,5 @@
 import {semanticLabel} from "/packages/design-system/semantic.mjs";
+import {mountLetterheads} from "/letterheads.mjs";
 import {mountPartyDirectory} from "/party-directory.mjs";
 import {mountMatterCommercial} from "/matter-commercial.mjs";
 import {mountFinanceTerms} from "/finance-terms.mjs";
@@ -52,6 +53,7 @@ async function load(w){
   if(!current())return;const panel=document.getElementById("matter-"+id),details=panel?.querySelector("details.matter-commercial");
   if(!details)return;details.open=true;details.querySelector("summary")?.focus({preventScroll:true});details.scrollIntoView({block:"nearest",behavior:"auto"});
  }});
+ disposePeople.push(mountLetterheads($("letterheads"),{workspace:w,api,current}));
  disposePeople.push(mountPartyDirectory($("party-directory"),{workspace:w,api,current,matters:data.matters,onMatterChanged:()=>current()?load(w):null}));
  disposeCalendar=mountCalendar($("calendar"),{workspace:w,api,current});
  disposeCapture=mountCapture($("capture"),{workspace:w,workspaceName:$("workspace").selectedOptions[0]?.textContent??"מרחב נבחר",documents:data.resources.filter(r=>r.kind==="document").map(r=>({id:r.id,title:(data.matters.find(m=>m.id===r.matter_id)?.title??"תיק")+" · "+r.title})),api,current});

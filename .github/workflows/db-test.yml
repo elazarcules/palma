@@ -108,6 +108,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-agreement-review.sql
       - name: Run solo agreement review assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-solo-review.sql
+      - name: Run workspace stationery assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/workspace-letterheads.sql
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
