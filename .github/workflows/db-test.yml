@@ -98,6 +98,8 @@ jobs:
         run: node tests/worktime-http.mjs
       - name: Run versioned commercial terms SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-terms.sql
+      - name: Run scoped agreement draft assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-agreement-drafts.sql
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
