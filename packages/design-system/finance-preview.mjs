@@ -1,7 +1,7 @@
 import {glide,motionEnter,cancelMotion} from "./flow.mjs";
 import {mountFinanceComposer} from "./finance-composer.mjs";
 import {semanticLabel} from "./semantic.mjs";
-import {FINANCE_INTENTS,parseDemoAgorot} from "./finance-draft.mjs";
+import {FINANCE_INTENTS,parseDemoAgorot,FINANCE_EVENTS,financeEvent} from "./finance-draft.mjs";
 import {DOCUMENT_CHOICES,CHARGE_STATES,createFinanceWorkspace} from "./finance-workspace.mjs";
 import {mountActionReview} from "./surface-controller.mjs";
 // Synthetic workspace preview: only in-memory fixture records and no external operations.
@@ -31,6 +31,18 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
  function confirm(trigger,heading,fields,commit,confirmLabel="אישור הדמיה"){
   review??=mountActionReview(root,{family:"finance",allowed:()=>!disposed&&allowed(),idPrefix:"pf-work-review"});
   review.open(trigger,{heading,notice:"נתוני דמה בלבד. לא יופק מסמך תקף ולא תתבצע תנועה כספית.",fields,confirmLabel,commit:()=>{if(disposed||!allowed()||!commit())return null;return ()=>render(true);}});
+ }
+ function eventChooser(){
+  const section=card("מה קרה?","בחר את הפעולה שביצעת או שברצונך לבצע. ההמלצה היא המחשה בלבד, לא קביעה של חבות מס.");
+  section.dataset.financeSection="intent";
+  const select=selectField(section,"מה קרה?",[["","בחירת פעולה"],...FINANCE_EVENTS.map(e=>[e.id,e.label])],"");
+  const advice=el("div",undefined,"pf-event-advice");advice.setAttribute("role","status");advice.setAttribute("aria-live","polite");
+  const start=button("פתיחת טיוטת דמה",()=>{const event=financeEvent(select.value);if(event?.intent)draftComposer.open(event.intent,start,{contextLabel:contextMatter?matterName(contextMatter)+" · תיק דמה":contextClient?clientName(contextClient)+" · לקוח דמה":""});},"primary");
+  function refresh(){const event=financeEvent(select.value);advice.replaceChildren();start.disabled=!event?.intent;start.hidden=!event?.intent;if(!event)return;
+   advice.append(el("h3",event.document),el("p",event.guidance,"muted"));
+   if(!event.intent)advice.append(el("p","מסלול זה טרם מחובר לאשף.","muted"));
+  }
+  select.addEventListener("change",refresh);section.append(advice,start);refresh();return section;
  }
  function renderCharges(){
   const state=workspace.read(scope,data()),p=card("חיובים","חיובי דוגמה לפי לקוח ותיק. רק חיובים שאושרו ניתנים לריכוז.");p.dataset.financeSection="charges";
@@ -116,7 +128,7 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
    for(const [label,sub,role,metric] of [["נגבה החודש","תקבולים שהתאמתם אומתה","inflow"],["יתרת חובות","לאחר שיוך תקבולים וזיכויים","neutral","receivables"],["עבודה שטרם חויבה","רק עבודה שאושרה לחיוב","review","unbilled"],["הוצאות החודש","הוצאות שטרם סווגו בנפרד","outflow"]]){
     const item=el("div",undefined,"pf-metric palma-template-metric"),head=semanticLabel(doc,role,label,{tag:"h2",metric});item.append(head,el("strong","—","pf-value"),el("p",sub,"muted"));metrics.append(item);
    }body.append(metrics);
-   const quick=card("חשבוניות וקבלות","הכנה מהירה של טיוטת חשבונית מס/קבלה או בחירת סוג אחר.");const primary=button("חשבונית מס/קבלה",()=>draftComposer.open("חשבונית מס/קבלה",primary),"primary");quick.append(primary,button("כל סוגי החשבוניות והקבלות",()=>go("income")));body.append(quick);
+   const quick=card("חשבוניות וקבלות","הכנה מהירה של טיוטת חשבונית מס/קבלה או בחירת סוג אחר.");const primary=button("חשבונית מס/קבלה",()=>draftComposer.open("חשבונית מס/קבלה",primary),"primary");quick.append(primary,button("כל סוגי החשבוניות והקבלות",()=>go("income")));body.append(quick,eventChooser());
    const q=card("דורש טיפול","כאן יופיעו פריטים שבאמת מחייבים תשומת לב.");
    pair(q,"חיובים שממתינים לסקירה","שעות, שכר טרחה והוצאות",button("לסקירת הכנסות",()=>go("income")));
    pair(q,"הוצאות לסיווג","מקורות שנקלטו דרך Palma Connect",button("לסקירת הוצאות",()=>go("expenses")));
@@ -129,7 +141,7 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
     const trigger=button("המחשה",()=>{if(FINANCE_INTENTS.includes(intent))draftComposer.open(intent,trigger,{contextLabel:contextMatter?matterName(contextMatter)+" · תיק דמה":contextClient?clientName(contextClient)+" · לקוח דמה":""});else{composer=title;render(true);}},intent==="חשבונית מס/קבלה"?"primary":"quiet");trigger.setAttribute("aria-label","המחשה: "+title);pair(actions,title,desc,trigger);
    }
    if(composer){const p=card("תצוגת אשף — "+composer,"מקום שמור · לא ניתן להזין נתונים או להפיק מסמך.");for(const [t,d] of [["לקוח ותיק","טרם שויך"],["ישות מנפיקה","טרם הוגדרה"],["סכום ומטבע","—"],["מסמך מקור ואישור","טרם זמינים"]])pair(p,t,d);p.append(button("סגירת המחשה",()=>{composer=null;render(true);}));body.append(p);}
-   body.append(actions);renderCharges();
+   body.append(actions,eventChooser());renderCharges();
   }else if(current==="expenses"){
    renderExpenses();
   }else if(current==="accounts"){
