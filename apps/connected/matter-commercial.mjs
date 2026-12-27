@@ -119,11 +119,16 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   if(!Object.hasOwn(names,review.state))throw Error("state");
   const section=el("section");section.setAttribute("aria-label","סקירה פנימית");
   section.append(el("h4","סקירה פנימית"),el("p",names[review.state]+(review.latest?"":" · גרסה קודמת")),el("p","סקירה פנימית אינה חתימת לקוח, אישור משפטי או הרשאה לחיוב."));
-  for(const event of review.events){const actions={submit:"נשלח לסקירה",approve:"אושר פנימית",return:"הוחזר לתיקון"};if(!Object.hasOwn(actions,event.action))throw Error("event");section.append(el("p",actions[event.action]+" · "+event.at));}
+  for(const event of review.events){const actions={submit:"נשלח לסקירה",approve:"אושר פנימית",return:"הוחזר לתיקון"};if(!Object.hasOwn(actions,event.action))throw Error("event");section.append(el("p",actions[event.action]+" · "+event.at));if(event.reason)section.append(el("p","סיבת תיקון: "+event.reason));}
   if(review.latest&&!uncertain){
-   const send=action=>void commit("/api/finance-review-command",{...request,operation:crypto.randomUUID(),action});
+   const send=(action,reason)=>void commit("/api/finance-review-command",{...request,operation:crypto.randomUUID(),action,...(reason?{reason}:{})});
    if(review.canSubmit)section.append(btn("שליחה לסקירה פנימית",()=>send("submit")));
-   if(review.canDecide)section.append(btn("אישור פנימי בלבד",()=>send("approve")),btn("החזרה לתיקון",()=>send("return")));
+   if(review.canDecide){
+    section.append(btn("אישור פנימי בלבד",()=>send("approve")));
+    const form=el("form"),label=el("label","סיבת החזרה לתיקון (נתוני בדיקה בלבד)"),input=el("input"),submit=el("button","החזרה לתיקון");
+    input.maxLength=500;input.required=true;input.autocomplete="off";submit.type="submit";label.append(input);form.append(label,submit);section.append(form);
+    form.addEventListener("submit",ev=>{ev.preventDefault();if(valid()&&!busy&&!uncertain&&form.isConnected&&input.value.trim())send("return",input.value.trim());});
+   }
   }
   target.append(section);
  }
