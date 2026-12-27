@@ -27,6 +27,8 @@ do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft wh
  b:=jsonb_build_array(jsonb_build_object('party',c,'role','client'),jsonb_build_object('party',p,'role','payer'));
  r:=public.palma_finance_agreement_save_bound(w,e,m,null,gen_random_uuid(),0,t,1,null,null,'2027-01-01',null,b);a:=(r->>'agreement')::uuid;
  insert into ft values('a',a),('c',c),('p',p),('t',t);
+ if public.palma_finance_snapshot_read(w,e,m,a,1)->>'canCreate' is distinct from 'false' then raise exception 'Unreviewed snapshot';end if;
+ begin perform public.palma_finance_snapshot_create(w,e,m,a,1);raise exception 'Unreviewed creation';exception when insufficient_privilege then null;end;
  if public.palma_finance_review_status(w,e,m,a,1)->>'canSelfReview' is distinct from 'false' then raise exception 'Implicit solo access';end if;
  begin perform public.palma_finance_review_command(w,e,m,a,1,gen_random_uuid(),'self-review');raise exception 'Unprovisioned self-review';exception when insufficient_privilege then null;end;
 end$$;
@@ -39,6 +41,9 @@ do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft wh
  begin perform public.palma_finance_review_command(w,e,m,a,1,gen_random_uuid(),'approve');raise exception 'Independent approval bypass';exception when insufficient_privilege then null;end;
  r:=public.palma_finance_review_command(w,e,m,a,1,op,'self-review');
  if r->>'state' is distinct from 'self-reviewed' or r->>'postable' is distinct from 'false' or r#>>'{events,0,action}' is distinct from 'self-review' or r->>'canSelfReview' is distinct from 'false' then raise exception 'Unsafe self review %',r;end if;
+ r:=public.palma_finance_snapshot_create(w,e,m,a,1);
+ if r->>'status' is distinct from 'saved' or r->>'postable' is distinct from 'false' or r#>>'{payload,review,state}' is distinct from 'self-reviewed' or r#>>'{payload,signed}' is distinct from 'false' or r#>>'{payload,template,terms,items,0,amount}' is distinct from '50000' or jsonb_array_length(r#>'{payload,parties}')<>2 or length(r->>'digest')<>64 then raise exception 'Snapshot invalid %',r;end if;
+ if public.palma_finance_snapshot_create(w,e,m,a,1)->>'digest' is distinct from r->>'digest' or public.palma_finance_snapshot_create(w,e,m,a,1)->>'replayed' is distinct from 'true' then raise exception 'Snapshot replay';end if;
  if public.palma_finance_review_command(w,e,m,a,1,op,'self-review')->>'replayed' is distinct from 'true' then raise exception 'Replay';end if;
  begin perform public.palma_finance_review_command(w,e,m,a,1,gen_random_uuid(),'self-review');raise exception 'Duplicate decision';exception when insufficient_privilege then null;end;
  b:=jsonb_build_array(jsonb_build_object('party',(select v from ft where k='c'),'role','client'),jsonb_build_object('party',(select v from ft where k='p'),'role','payer'));
@@ -47,12 +52,20 @@ do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft wh
  if public.palma_finance_review_command(w,e,m,a,1,gen_random_uuid(),'self-review')->>'status' is distinct from 'conflict' then raise exception 'Stale review';end if;
 end$$;
 reset role;
+do $$begin
+ if has_table_privilege('authenticated','palma_private.finance_agreement_snapshots','SELECT') or has_function_privilege('anon','public.palma_finance_snapshot_read(uuid,uuid,uuid,uuid,integer)','EXECUTE') then raise exception 'Snapshot direct access';end if;
+ if not exists(select 1 from palma_private.finance_agreement_snapshots where digest=encode(sha256(convert_to(payload_text,'UTF8')),'hex')) then raise exception 'Snapshot digest mismatch';end if;
+ begin delete from palma_private.finance_agreement_snapshots;raise exception 'Mutable snapshot';exception when object_not_in_prerequisite_state then null;end;
+end$$;
+update palma_private.finance_entities set label='Changed label fixture' where id=(select v from ft where k='e');
 insert into public.memberships(workspace_id,user_id,role) values((select v from ft where k='w'),'10000000-0000-0000-0000-000000000092','staff');
 set local role authenticated;
 do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');m uuid:=(select v from ft where k='m');a uuid:=(select v from ft where k='a');begin
  if public.palma_finance_review_status(w,e,m,a,2)->>'canSelfReview' is distinct from 'false' then raise exception 'Shared firm self-review';end if;
  begin perform public.palma_finance_review_command(w,e,m,a,2,gen_random_uuid(),'self-review');raise exception 'Shared firm decision';exception when insufficient_privilege then null;end;
  begin perform public.palma_finance_review_command(w,e,m,a,1,(select v from ft where k='op'),'self-review');raise exception 'Shared firm replay';exception when insufficient_privilege then null;end;
+ if public.palma_finance_snapshot_read(w,e,m,a,1)#>>'{payload,entity,label}' is distinct from 'Synthetic solo entity' then raise exception 'Frozen label changed';end if;
+ if public.palma_finance_snapshot_read(w,e,m,a,2)->>'status' is distinct from 'missing' then raise exception 'Snapshot inherited';end if;
  if public.palma_finance_review_status(w,e,m,a,1)->>'state' is distinct from 'self-reviewed' then raise exception 'Historical record lost';end if;
 end$$;
 reset role;
