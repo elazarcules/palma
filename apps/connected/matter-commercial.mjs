@@ -1,18 +1,18 @@
 // Local synthetic preview. Server remains authoritative for every scope and command.
-export function mountMatterCommercial(host,{workspace,matter,api,current,onMatterCreated}){
+export function mountMatterCommercial(host,{workspace,matter,api,current}){
  const doc=host.ownerDocument,el=(tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;return n;};
  const root=el("details"),status=el("p"),body=el("div");root.className="palma-disclosure matter-commercial";
  root.append(el("summary","צדדים והסכמי שכר טרחה"),status,body);status.setAttribute("role","status");host.replaceChildren(root);
  let epoch=0,controller=null,disposed=false,busy=false,pending=null,uncertain=false;
- let parties=[],directory=[],entities=[],entity=null,terms=[],agreements=[],receipts=[];
+ let parties=[],directory=[],entities=[],entity=null,terms=[],agreements=[],receipts=[],canLink=false;
  const labels={client:"לקוח",payer:"משלם","service-recipient":"מקבל שירות",beneficiary:"מוטב","opposing-party":"צד שכנגד",other:"אחר"};
  const scope={workspace,matter},valid=()=>!disposed&&current()&&root.isConnected&&root.open&&!doc.hidden;
  const tell=t=>status.textContent=t;
  const btn=(t,fn)=>{const b=el("button",t);b.type="button";b.addEventListener("click",()=>{if(valid()&&!busy)fn();});return b;};
  function field(parent,label,type="text",value=""){const l=el("label",label),i=el("input");i.type=type;i.value=value;i.autocomplete="off";l.append(i);parent.append(l);return i;}
  function select(parent,label,options,value=""){const l=el("label",label),s=el("select");for(const [v,t] of options){const o=el("option",t);o.value=v;s.append(o);}s.value=value;l.append(s);parent.append(l);return s;}
- function clear(){parties=[];directory=[];entities=[];terms=[];agreements=[];receipts=[];entity=null;body.replaceChildren();}
- function stop(){epoch++;controller?.abort();controller=null;if(pending||busy&&pending)uncertain=true;pending=null;busy=false;clear();}
+ function clear(){parties=[];directory=[];entities=[];terms=[];agreements=[];receipts=[];entity=null;canLink=false;body.replaceChildren();}
+ function stop(){epoch++;controller?.abort();controller=null;if(pending)uncertain=true;pending=null;busy=false;clear();}
  function lock(v){busy=v;for(const x of body.querySelectorAll("button,input,select"))x.disabled=v;}
  function check(e){if(!valid()||epoch!==e)throw Error("stale");}
  async function read(path,p,e){const result=await api(path,p,controller.signal);check(e);return result;}
@@ -29,9 +29,10 @@ export function mountMatterCommercial(host,{workspace,matter,api,current,onMatte
  async function start(preferred=null){
   stop();if(!valid())return;controller=new AbortController();const e=epoch;busy=true;tell("טוען צדדים והרשאות");
   try{
-   [parties,directory,entities]=await Promise.all([pages("/api/matter-party-list",scope,e),pages("/api/party-list",{workspace},e),pages("/api/finance-entities",{workspace},e)]);
+   const [p,d,en,permissions]=await Promise.all([pages("/api/matter-party-list",scope,e),pages("/api/party-list",{workspace},e),pages("/api/finance-entities",{workspace},e),read("/api/matter-party-capabilities",scope,e)]);
+   check(e);if(typeof permissions?.can_link!=="boolean")throw Error("capability");parties=p;directory=d;entities=en;canLink=permissions.can_link;
    check(e);entity=entities.find(x=>x.id===preferred)??null;
-   if(entity)await loadCommercial(e);
+   if(entity&&parties.some(p=>p.roles.includes('client')))await loadCommercial(e);else entity=null;
    check(e);busy=false;draw();tell(uncertain?"תוצאת שמירה קודמת אינה ודאית. בדוק את הרשומות ואישורי הפעולה לפני המשך.":"נתוני בדיקה בלבד. אין אישור הסכם או חיוב.");
   }catch{fail(e);}
  }
@@ -52,7 +53,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current,onMatte
   if(mode==="create"){name=field(form,"שם צד חדש");name.required=true;name.maxLength=160;kind=select(form,"סוג צד",[["unspecified","טרם סווג"],["individual","אדם"],["organization","ארגון"]],"unspecified");}
   else{party=select(form,"צד קיים",[["","בחירת צד"],...directory.filter(x=>x.can_link).map(x=>[x.id,x.display_name])]);party.required=true;}
   const save=el("button",mode==="create"?"יצירה ושיוך לתיק":"שיוך לתיק");save.type="submit";form.append(save);
-  form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain)return;
+  form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!canLink)return;
    if(mode==="create"&&!name.value.trim()||mode==="link"&&!party.value)return;
    void commit("/api/party-command",{workspace,matter,operation:crypto.randomUUID(),action:mode,party:party?.value??null,name:name?.value.trim()??null,kind:kind?.value??null,role:role.value,title:null});
   });
@@ -62,7 +63,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current,onMatte
   const partySection=el("section");partySection.append(el("h4","צדדים בתיק"));
   if(!parties.length)partySection.append(el("p","אין צדדים משויכים."));
   for(const p of parties){const row=el("div");row.className="finance-terms-row";row.append(el("strong",p.display_name),el("p",p.roles.map(r=>labels[r]??r).join(" · ")));partySection.append(row);}
-  if(!uncertain){
+  if(!uncertain&&canLink){
    for(const [mode,title] of [["create","יצירת צד חדש"],["link","שיוך צד קיים"]]){
     const d=el("details");d.append(el("summary",title));partyForm(d,mode);partySection.append(d);
    }
@@ -70,6 +71,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current,onMatte
   body.append(partySection);
   const commercial=el("section");commercial.append(el("h4","הסכמי שכר טרחה"),el("p","טיוטות בלבד. אין חתימה, תחולה או חיוב."));
   body.append(commercial);
+  if(!parties.some(p=>p.roles.includes("client"))){commercial.append(el("p","יש לשייך לקוח לתיק לפני יצירת הסכם."));if(uncertain)commercial.append(btn("בדקתי את הרשומות",()=>{uncertain=false;draw();}));return;}
   const s=select(commercial,"ישות מנפיקה",[["","בחירת ישות"],...entities.map(x=>[x.id,x.label+" · "+(x.permission==="edit"?"עריכה":"קריאה")])],entity?.id??"");
   s.addEventListener("change",()=>{if(valid()&&!busy)void choose(s.value);});
   if(uncertain){commercial.append(el("p","אין ליצור טיוטה נוספת לפני בדיקת הפעולה הקודמת."),btn("בדקתי את הרשומות",()=>{uncertain=false;draw();tell("ניתן להמשיך בעריכת טיוטות.");}));}
@@ -131,7 +133,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current,onMatte
   });
  }
  async function commit(path,p){
-  if(!valid()||busy)return;pending={path,p};lock(true);const e=epoch,selected=entity?.id;tell("שומר טיוטה");
+  if(!valid()||busy)return;pending={path,p};lock(true);const e=epoch,selected=p.entity??entity?.id;tell("שומר טיוטה");
   try{
    const r=await api(path,p);check(e);
    if(r?.status==="conflict"){pending=null;busy=false;await start(selected);if(valid())tell("הגרסה השתנתה; בחר את הגרסה העדכנית.");return;}
