@@ -52,7 +52,18 @@ export function mountLetterheads(host,{workspace,api,current}){
   if(record.revision<latest)tools.append(button("גרסה עדכנית",()=>void load(lang)));
   if(uncertain){tools.append(button("בדקתי את הגרסה השמורה",()=>{uncertain=false;draw();}));}
   const preview=el("section");preview.className="letterhead-preview";preview.setAttribute("aria-label","תצוגה מקדימה של נייר מכתבים");
-  const refresh=()=>preview.replaceChildren(renderLetterhead(doc,layout,lang));
+  function refresh(){
+   preview.replaceChildren(renderLetterhead(doc,layout,lang));
+   let weak=false;
+   for(const zone of ["header","footer"])for(const row of layout[zone].rows){
+    const s=row.style??layout[zone].style;
+    if(!/^#[a-f0-9]{6}$/i.test(s.color)){weak=true;continue;}
+    const rgb=[1,3,5].map(i=>parseInt(s.color.slice(i,i+2),16)/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
+    const contrast=1.05/(0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2]+0.05);
+    if(contrast<4.5)weak=true;
+   }
+   if(weak)preview.append(el("p","אזהרה: חלק מהטקסט על רקע נייר לבן בניגודיות נמוכה. מומלץ לבחור צבע כהה יותר."));
+  }
   const editable=catalog.canManage&&!uncertain&&record.revision===latest;
   if(editable){
    const form=el("form");form.className="finance-terms-form";body.append(form);
