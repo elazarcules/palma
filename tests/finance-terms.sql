@@ -5,6 +5,7 @@ do $$begin
  or has_table_privilege('authenticated','palma_private.finance_term_versions','INSERT')
  or has_table_privilege('service_role','palma_private.finance_term_versions','UPDATE')
  or has_function_privilege('anon','public.palma_finance_term_save(uuid,uuid,uuid,uuid,integer,text,text,date,date,jsonb)','EXECUTE')
+ or has_function_privilege('anon','public.palma_finance_term_entities(uuid,uuid)','EXECUTE')
  or has_function_privilege('authenticated','palma_private.finance_terms_access(uuid,uuid,boolean)','EXECUTE') then raise exception 'Finance direct privilege';end if;
 end$$;
 insert into auth.users(id,email,email_confirmed_at,role,aud) values
@@ -41,6 +42,7 @@ declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k
  terms jsonb:='{"currency":"ILS","items":[{"level":"default","key":"default","rate":60000,"unit":6,"rounding":"up"}]}';
  updated jsonb:='{"currency":"ILS","items":[{"level":"default","key":"default","rate":65000,"unit":6,"rounding":"up"}]}';
 begin
+ if jsonb_array_length(public.palma_finance_term_entities(w))<>2 then raise exception 'Editor entity discovery';end if;
  r:=public.palma_finance_term_save(w,e,null,op,0,'rate-card','Fixture rate','2026-01-01',null,terms);
  if r->>'status' is distinct from 'saved' or r->>'postable' is distinct from 'false' or r->>'state' is distinct from 'draft' then raise exception 'Unexpected save %',r;end if;
  o:=(r->>'object')::uuid;insert into ft values('object',o);
@@ -74,12 +76,14 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000092',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000092","session_id":"90000000-0000-0000-0000-000000000092"}',true);
 do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');begin
+ if jsonb_array_length(public.palma_finance_term_entities(w))<>1 or public.palma_finance_term_entities(w)#>>'{0,permission}' is distinct from 'read' then raise exception 'Reader entity discovery';end if;
  if jsonb_array_length(public.palma_finance_term_list(w,e))<>2 then raise exception 'Reader list denied';end if;
  begin perform public.palma_finance_term_save(w,e,null,gen_random_uuid(),0,'rate-card','Reader','2027-01-01',null,'{}');raise exception 'Reader edited';exception when insufficient_privilege then null;end;
 end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000093',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000093","session_id":"90000000-0000-0000-0000-000000000093"}',true);
 do $$begin
+ if jsonb_array_length(public.palma_finance_term_entities((select v from ft where k='w')))<>0 then raise exception 'Owner discovered restricted entity';end if;
  begin perform public.palma_finance_term_list((select v from ft where k='w'),(select v from ft where k='e'));raise exception 'Owner inherited finance access';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
@@ -88,6 +92,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000091',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000091","session_id":"90000000-0000-0000-0000-000000000091"}',true);
 do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');begin
+ if jsonb_array_length(public.palma_finance_term_entities(w))<>1 then raise exception 'Revoked entity discovery';end if;
  begin perform public.palma_finance_term_list(w,e);raise exception 'Revoked read';exception when insufficient_privilege then null;end;
  begin perform public.palma_finance_term_save(w,e,null,(select v from ft where k='op'),0,'rate-card','Fixture rate','2026-01-01',null,'{"currency":"ILS","items":[{"level":"default","key":"default","rate":60000,"unit":6,"rounding":"up"}]}');raise exception 'Revoked replay';exception when insufficient_privilege then null;end;
  begin perform public.palma_finance_term_list((select v from ft where k='other'),(select v from ft where k='e3'));raise exception 'Other workspace no explicit grant';exception when insufficient_privilege then null;end;
