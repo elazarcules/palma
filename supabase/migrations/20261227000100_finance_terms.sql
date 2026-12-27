@@ -198,3 +198,20 @@ end$$;
 revoke all on function palma_private.finance_immutable(),palma_private.finance_uint(jsonb,numeric,numeric),palma_private.finance_exact(jsonb,text[]),palma_private.finance_terms_valid(text,jsonb),palma_private.finance_terms_access(uuid,uuid,boolean) from public,anon,authenticated,service_role;
 revoke all on function public.palma_finance_term_save(uuid,uuid,uuid,uuid,integer,text,text,date,date,jsonb),public.palma_finance_term_history(uuid,uuid,uuid,integer),public.palma_finance_term_list(uuid,uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.palma_finance_term_save(uuid,uuid,uuid,uuid,integer,text,text,date,date,jsonb),public.palma_finance_term_history(uuid,uuid,uuid,integer),public.palma_finance_term_list(uuid,uuid,uuid) to authenticated;
+
+-- Discovery is permission-filtered, including entity labels. A workspace
+-- member without any explicit grant receives an empty list.
+create function public.palma_finance_term_entities(p_workspace uuid,p_after uuid default null) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare result jsonb;
+begin
+ if not palma_private.is_member(p_workspace) then raise exception 'Access denied' using errcode='42501';end if;
+ select coalesce(jsonb_agg(to_jsonb(q) order by q.id),'[]'::jsonb) into result from
+ (select e.id,e.label,g.permission from palma_private.finance_entities e
+ join palma_private.finance_terms_grants g on g.workspace_id=e.workspace_id and g.entity_id=e.id
+ where e.workspace_id=p_workspace and e.active and g.active and g.actor=palma_private.actor()
+ and (p_after is null or e.id>p_after) order by e.id limit 50) q;
+ return result;
+end$$;
+revoke all on function public.palma_finance_term_entities(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.palma_finance_term_entities(uuid,uuid) to authenticated;
