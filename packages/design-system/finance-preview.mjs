@@ -1,3 +1,7 @@
+// @palma-gap finance.accounting-ledger
+// @palma-gap finance.bank-reconciliation
+// @palma-gap finance.trust-controls
+// @palma-gap finance.tax-reporting
 import {glide,motionEnter,cancelMotion} from "./flow.mjs";
 import {mountFinanceComposer} from "./finance-composer.mjs";
 import {semanticLabel} from "./semantic.mjs";
