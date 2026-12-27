@@ -3,6 +3,8 @@ import {mountFinanceComposer} from "./finance-composer.mjs";
 import {semanticLabel} from "./semantic.mjs";
 import {FINANCE_INTENTS,parseDemoAgorot,FINANCE_EVENTS,financeEvent,financeActionGuide} from "./finance-draft.mjs";
 import {DOCUMENT_CHOICES,CHARGE_STATES,createFinanceWorkspace,financeWorkQueue,financeProvenance} from "./finance-workspace.mjs";
+import {hourlyDemo} from "./finance-pricing.mjs";
+import {previewDemoCredit} from "./finance-correction-reference.mjs";
 import {mountActionReview} from "./surface-controller.mjs";
 // Synthetic workspace preview: only in-memory fixture records and no external operations.
 export function mountFinancePreview(host,{initial="overview",allowed=()=>true,workspace=createFinanceWorkspace(),scope="demo",data=()=>({people:[],matters:[]}),contextMatter=null,contextClient=null}={}){
@@ -42,6 +44,21 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
   review??=mountActionReview(root,{family:"finance",allowed:()=>!disposed&&allowed(),idPrefix:"pf-work-review"});
   const revision=workspace.revision(scope,data());
   review.open(trigger,{heading,notice:"נתוני דמה בלבד. לא יופק מסמך תקף ולא תתבצע תנועה כספית.",fields:[...fields,["בקרת סקירה","אם הנתונים ישתנו, יש לפתוח סקירה חדשה"]],confirmLabel,commit:()=>{if(disposed||!allowed()||workspace.revision(scope,data())!==revision||!commit())return null;return ()=>render(true);}});
+ }
+ function calculators(){
+  const p=card("כלי תמחור ותיקון","מחשבונים סינתטיים בלבד. אינם משנים חיובים, מסמכים או יתרות.");
+  const field=(parent,label)=>{const l=el("label",label),i=el("input");i.type="text";i.inputMode="decimal";i.setAttribute("autocomplete","off");l.append(i);parent.append(l);return i;};
+  const rateBox=el("details",undefined,"pf-optional-guide");rateBox.append(el("summary","מחירון שעתי - בדיקת חישוב"));
+  const form=el("div",undefined,"pf-work-form");const rate=field(form,"תעריף לשעה בדמו (₪)"),minutes=field(form,"דקות עבודה בדמו");
+  minutes.inputMode="numeric";const unit=selectField(form,"יחידת חיוב בדמו",[[1,"דקה"],[6,"6 דקות"],[15,"15 דקות"],[30,"30 דקות"]],"6");
+  const rounding=selectField(form,"עיגול זמן בדמו",[["up","למעלה"],["nearest","לקרוב"],["down","למטה"]],"up");
+  const result=el("p","הזן תעריף ודקות עבודה.","pf-event-advice");result.setAttribute("role","status");
+  function calculate(){if(disposed||!allowed()||!root.isConnected)return;const r=hourlyDemo({rate:parseDemoAgorot(rate.value),minutes:/^\d{1,6}$/.test(minutes.value)?Number(minutes.value):NaN,unit:Number(unit.value),rounding:rounding.value});result.textContent=r.ok?"זמן בפועל: "+r.actualMinutes+" דקות · לחיוב: "+r.billableMinutes+" דקות · "+money(r.amount)+" לפני מע״מ":"נדרש תעריף חיובי וזמן תקין.";}
+  form.append(button("חישוב מחיר לדוגמה",calculate),result);rateBox.append(form);
+  const creditBox=el("details",undefined,"pf-optional-guide");creditBox.append(el("summary","זיכוי חלקי - בדיקת השפעה"),el("p","חשבונית מס/קבלה מדומה ששולמה במלואה: "+money(118000)+". אין פעולה כספית.","muted"));
+  const creditForm=el("div",undefined,"pf-work-form"),credit=field(creditForm,"סכום זיכוי בדמו (₪)"),effect=el("p","הזן סכום לבדיקת השפעה.","pf-event-advice");effect.setAttribute("role","status");
+  const fixture={mode:"synthetic-only",entity:"demo",id:"demo-invoice",revision:1,kind:"invoice-receipt",issuance:"issued-fixture",outcome:"known",period:"open-fixture",currency:"ILS",paid:118000,refunded:0,lines:[{id:"line",gross:118000,credited:0}]};
+  creditForm.append(button("סקירת זיכוי לדוגמה",()=>{const r=previewDemoCredit(fixture,{entity:"demo",revision:1,lines:[{id:"line",amount:parseDemoAgorot(credit.value)}]});effect.textContent=r.ok?"יתרה לזכות הלקוח: "+money(r.customerCredit)+" · יתרה לחיוב: "+money(r.receivable)+" · נדרשת סקירת רכיב התקבול. לא הוחזר כסף ולא חושב מע״מ.":"הזן סכום חיובי שאינו עולה על סכום המקור.";}),effect);creditBox.append(creditForm);p.append(rateBox,creditBox);return p;
  }
  function eventChooser(){
   const section=el("details",undefined,"pf-optional-guide");section.append(el("summary","לא בטוח מה לבחור? מה קרה?"),el("p","בחר את האירוע לקבלת הכוונה. זו המחשה בלבד, לא קביעה של חבות מס.","muted"));
@@ -179,7 +196,7 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
     const trigger=button(label,()=>{if(supported)draftComposer.open(intent,trigger,{contextLabel:contextLabel()});else{composer=title;render(true);}},intent==="חשבונית מס/קבלה"?"primary":"quiet");trigger.setAttribute("aria-label",label+": "+title);pair(actions,title,desc,trigger);
    }
    if(composer){const p=card("תצוגת אשף — "+composer,"מקום שמור · לא ניתן להזין נתונים או להפיק מסמך.");for(const [t,d] of [["לקוח ותיק","טרם שויך"],["ישות מנפיקה","טרם הוגדרה"],["סכום ומטבע","—"],["מסמך מקור ואישור","טרם זמינים"]])pair(p,t,d);p.append(button("סגירת המחשה",()=>{composer=null;render(true);}));body.append(p);}
-   actions.append(button("חיוב חדש",openCharge),eventChooser());body.append(actions);if(contextMatter||contextClient)body.append(workQueue());renderCharges();
+   actions.append(button("חיוב חדש",openCharge),eventChooser());body.append(actions);if(contextMatter||contextClient)body.append(workQueue());renderCharges();if(!contextMatter&&!contextClient)body.append(calculators());
   }else if(current==="expenses"){
    renderExpenses();
   }else if(current==="accounts"){

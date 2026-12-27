@@ -835,6 +835,18 @@ try{
  assert.ok((await fpRoot.locator("[data-finance-record]").allTextContents()).some(x=>x.includes("מבוטל")));
  await firstCharge.check();await secondCharge.check();await fpRoot.getByRole("button",{name:"ריכוז לחשבון עסקה",exact:true}).click();await workReview.getByRole("button",{name:"אישור הדמיה",exact:true}).click();
  await fpRoot.getByRole("button",{name:"סגירה לחשבונית מס",exact:true}).click();await workReview.getByRole("button",{name:"אישור הדמיה",exact:true}).click();assert.equal(await fpRoot.getByRole("button",{name:"סגירה לחשבונית מס",exact:true}).count(),0);
+ await fpRoot.getByText("מחירון שעתי - בדיקת חישוב",{exact:true}).click();
+ await fpRoot.getByLabel("תעריף לשעה בדמו (₪)",{exact:true}).fill("600");
+ await fpRoot.getByLabel("דקות עבודה בדמו",{exact:true}).fill("17");
+ await fpRoot.getByRole("button",{name:"חישוב מחיר לדוגמה",exact:true}).click();
+ assert.match(await fpRoot.getByText(/זמן בפועל: 17 דקות/).innerText(),/לחיוב: 18 דקות.*180/);
+ await fpRoot.getByText("זיכוי חלקי - בדיקת השפעה",{exact:true}).click();
+ await fpRoot.getByLabel("סכום זיכוי בדמו (₪)",{exact:true}).fill("236");
+ await fpRoot.getByRole("button",{name:"סקירת זיכוי לדוגמה",exact:true}).click();
+ assert.match(await fpRoot.getByText(/יתרה לזכות הלקוח:/).innerText(),/236.*לא הוחזר כסף/);
+ await fpRoot.getByLabel("סכום זיכוי בדמו (₪)",{exact:true}).fill("1180.01");
+ await fpRoot.getByRole("button",{name:"סקירת זיכוי לדוגמה",exact:true}).click();
+ await fpRoot.getByText("הזן סכום חיובי שאינו עולה על סכום המקור.",{exact:true}).waitFor();
  await fpRoot.locator('[data-finance-tab=expenses]').click();await fpRoot.getByLabel("סכום דוגמה (₪)",{exact:true}).fill("25.50");await fpRoot.getByRole("button",{name:"סקירת הוצאה",exact:true}).click();await workReview.getByRole("button",{name:"שמירת טיוטת הוצאה",exact:true}).click();await fpRoot.getByRole("heading",{name:"הוצאה בדמו",exact:true}).waitFor();
  await fpRoot.locator('[data-finance-tab=accounts]').click();await fpRoot.getByLabel("סוג חשבון",{exact:true}).selectOption("trust");await fpRoot.getByRole("button",{name:"פתיחת כרטסת: נאמנות כללית (דמה)",exact:true}).click();
  await fpRoot.getByLabel("לקוח לתנועה",{exact:true}).selectOption({index:2});await fpRoot.getByLabel("סוג תנועה",{exact:true}).selectOption("out");await fpRoot.getByLabel("סכום תנועה לדוגמה (₪)",{exact:true}).fill("10");
