@@ -63,6 +63,7 @@ jobs:
           node apps/connected/finance-terms.browser.test.mjs
           node apps/connected/matter-commercial.browser.test.mjs
           node apps/connected/party-directory.browser.test.mjs
+          node apps/connected/letterheads.browser.test.mjs
 
       - name: Upload synthetic Fluid visual evidence
         if: always()
