@@ -206,7 +206,7 @@ async function dispatch(req,res,p,d){
    (d.role!==null&&!["client","payer","service-recipient","beneficiary","opposing-party","other"].includes(d.role)))fail(400);
   return rpc(s,"palma_party_command",{p_workspace:w,p_operation:uuid(d.operation),p_action:d.action,p_party:d.party===null?null:uuid(d.party),p_matter:d.matter===null?null:uuid(d.matter),p_name:d.name===null?null:text(d.name,160),p_kind:d.kind,p_role:d.role,p_title:d.title===null?null:text(d.title,240)});
  }
- if(["/api/finance-agreement-list","/api/finance-agreement-history","/api/finance-agreement-save","/api/finance-agreement-receipts"].includes(p)){
+ if(["/api/finance-agreement-list","/api/finance-agreement-history","/api/finance-agreement-save","/api/finance-agreement-receipts","/api/finance-agreement-save-bound","/api/finance-agreement-parties"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   const scope={p_workspace:w,p_entity:uuid(d.entity),p_matter:uuid(d.matter)};
   const version=n=>Number.isSafeInteger(n)&&n>=1&&n<=1000000;
@@ -222,12 +222,21 @@ async function dispatch(req,res,p,d){
    if(!exact(["workspace","entity","matter"]))fail(400);
    return rpc(s,"palma_finance_agreement_receipts",scope);
   }
-  if(!exact(["workspace","entity","matter","agreement","operation","expected","template","templateVersion","rate","rateVersion","from","until"])
+  if(p==="/api/finance-agreement-parties"){
+   if(!exact(["workspace","entity","matter","agreement","version"])||!version(d.version))fail(400);
+   return rpc(s,"palma_finance_agreement_parties",{...scope,p_agreement:uuid(d.agreement),p_version:d.version});
+  }
+  const bound=p==="/api/finance-agreement-save-bound";
+  const keys=["workspace","entity","matter","agreement","operation","expected","template","templateVersion","rate","rateVersion","from","until"];
+  if(bound)keys.push("parties");
+  if(bound&&(!Array.isArray(d.parties)||d.parties.length<2||d.parties.length>32||d.parties.some(b=>!b||typeof b!=="object"||Array.isArray(b)||Object.keys(b).length!==2||!Object.hasOwn(b,"party")||!Object.hasOwn(b,"role")||!["client","payer","service-recipient"].includes(b.role))))fail(400);
+  const parties=bound?d.parties.map(b=>({party:uuid(b.party),role:b.role})):null;
+  if(!exact(keys)
    ||!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>=1000000||(d.agreement===null)!==(d.expected===0)
    ||!version(d.templateVersion)||(d.rate===null?d.rateVersion!==null:!version(d.rateVersion))
    ||typeof d.from!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.from)
    ||(d.until!==null&&(typeof d.until!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.until))))fail(400);
-  return rpc(s,"palma_finance_agreement_save",{...scope,p_agreement:d.agreement===null?null:uuid(d.agreement),p_operation:uuid(d.operation),p_expected:d.expected,p_template:uuid(d.template),p_template_version:d.templateVersion,p_rate:d.rate===null?null:uuid(d.rate),p_rate_version:d.rateVersion,p_from:d.from,p_until:d.until});
+  return rpc(s,bound?"palma_finance_agreement_save_bound":"palma_finance_agreement_save",{...scope,p_agreement:d.agreement===null?null:uuid(d.agreement),p_operation:uuid(d.operation),p_expected:d.expected,p_template:uuid(d.template),p_template_version:d.templateVersion,p_rate:d.rate===null?null:uuid(d.rate),p_rate_version:d.rateVersion,p_from:d.from,p_until:d.until,...(bound?{p_parties:parties}:{})});
  }
  if(p==="/api/time-snapshot")return rpc(s,"palma_time_snapshot",{p_workspace:w});
  if(p==="/api/time-drafts")return rpc(s,"palma_time_drafts",{p_workspace:w});
