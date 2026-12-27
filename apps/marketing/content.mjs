@@ -1,3 +1,4 @@
+// @palma-gap marketing.public-measurement
 // Public copy is authored for Palma. No claims inherited from Commit without evidence.
 export const DOMAINS=Object.freeze({marketing:"https://palma.co.il",app:"https://hi.palma.co.il",demo:"https://demo.palma.co.il"});
 export const FEATURE_STATUS=Object.freeze({matters:"preview",documents:"preview",time:"preview",finance:"preview",sheilta:"preview",export:"planned",integrations:"planned",production:"planned"});
