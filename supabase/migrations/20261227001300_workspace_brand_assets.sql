@@ -14,6 +14,18 @@ create table palma_private.brand_assets(
  check(normalized is null or (digest=encode(sha256(normalized),'hex') and width between 1 and 1024 and height between 1 and 1024))
 );
 alter table palma_private.brand_assets enable row level security;
+-- Preserve published bytes and immutable identity even under accidental privileged writes.
+create function palma_private.brand_asset_transition() returns trigger language plpgsql set search_path='' as $$
+begin
+ if tg_op='DELETE' then raise exception 'Brand asset history retained' using errcode='55000';end if;
+ if (new.workspace_id,new.id,new.actor,new.operation_id,new.label,new.source_digest,new.created_at) is distinct from (old.workspace_id,old.id,old.actor,old.operation_id,old.label,old.source_digest,old.created_at) then raise exception 'Immutable asset identity' using errcode='55000';end if;
+ if old.state='pending' and new.state in ('normalized','rejected') then return new;end if;
+ if old.state='normalized' and new.state='published' and (new.normalized,new.digest,new.width,new.height) is not distinct from (old.normalized,old.digest,old.width,old.height) then return new;end if;
+ if old.state='normalized' and new.state='rejected' and new.normalized is null and new.digest is null and new.width is null and new.height is null then return new;end if;
+ raise exception 'Immutable asset state' using errcode='55000';
+end$$;
+create trigger brand_asset_guard before update or delete on palma_private.brand_assets for each row execute function palma_private.brand_asset_transition();
+revoke all on function palma_private.brand_asset_transition() from public,anon,authenticated,service_role;
 revoke all on table palma_private.brand_assets from public,anon,authenticated,service_role;
 create function public.palma_brand_catalog(p_workspace uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
@@ -58,6 +70,7 @@ begin
   if length(p_png)>699052 or p_png !~ '^[A-Za-z0-9+/]+={0,2}$' or p_width is null or p_height is null or p_width not between 1 and 1024 or p_height not between 1 and 1024 then raise exception 'Invalid normalized image' using errcode='22023';end if;
   b:=decode(p_png,'base64');
   if octet_length(b) not between 24 and 524288 or substring(b from 1 for 8)<>decode('89504e470d0a1a0a','hex') then raise exception 'Invalid PNG' using errcode='22023';end if;
+   if substring(b from 13 for 4)<>decode('49484452','hex') or (get_byte(b,16)::bigint*16777216+get_byte(b,17)*65536+get_byte(b,18)*256+get_byte(b,19))<>p_width or (get_byte(b,20)::bigint*16777216+get_byte(b,21)*65536+get_byte(b,22)*256+get_byte(b,23))<>p_height then raise exception 'PNG dimensions mismatch' using errcode='22023';end if;
  end if;
  if a.state<>'pending' then return (a.state='rejected' and b is null) or (a.state in ('normalized','published') and a.normalized=b and a.width=p_width and a.height=p_height);end if;
  update palma_private.brand_assets set raw=null,normalized=b,digest=case when b is not null then encode(sha256(b),'hex') end,width=case when b is not null then p_width end,height=case when b is not null then p_height end,state=case when b is null then 'rejected' else 'normalized' end where workspace_id=p_workspace and id=p_asset;
@@ -75,6 +88,20 @@ begin
  if a.state='normalized' then update palma_private.brand_assets set state='published',published_at=clock_timestamp() where workspace_id=p_workspace and id=p_asset;end if;
  return jsonb_build_object('status','saved','id',a.id,'state','published','replayed',a.state='published');
 end$$;
+create function public.palma_brand_discard(p_workspace uuid,p_asset uuid) returns jsonb language plpgsql security definer set search_path='' as $$
+declare a palma_private.brand_assets%rowtype;
+begin
+ if not palma_private.letterhead_owner(p_workspace) then raise exception 'Access denied' using errcode='42501';end if;
+ perform pg_advisory_xact_lock(hashtextextended('palma.letterhead:'||p_workspace::text,0));
+ perform 1 from public.memberships where workspace_id=p_workspace and user_id=palma_private.actor() and active and role='owner' for share;
+ if not found then raise exception 'Access denied' using errcode='42501';end if;
+ select * into a from palma_private.brand_assets where workspace_id=p_workspace and id=p_asset for update;
+ if not found or a.state='published' then raise exception 'Asset unavailable' using errcode='42501';end if;
+ if a.state<>'rejected' then update palma_private.brand_assets set state='rejected',raw=null,normalized=null,digest=null,width=null,height=null where workspace_id=p_workspace and id=p_asset;end if;
+ return jsonb_build_object('status','saved','id',a.id,'state','rejected','replayed',a.state='rejected');
+end$$;
+revoke all on function public.palma_brand_discard(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.palma_brand_discard(uuid,uuid) to authenticated;
 create function public.palma_brand_read(p_workspace uuid,p_asset uuid,p_digest text) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare a palma_private.brand_assets%rowtype;
 begin
