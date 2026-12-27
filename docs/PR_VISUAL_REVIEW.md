@@ -1,10 +1,10 @@
 # Pull request review
 
 ## Before and after images
-The workflow `.github/workflows/pr-visual-review.yml` runs when a pull request changes the synthetic demo. It builds `main` and the merged pull request, captures each screen in three views (mobile light, mobile dark, desktop light) and posts one comment with the screens that changed. A new push updates the same comment.
+The workflow `.github/workflows/pr-visual-review.yml` runs when a pull request changes the synthetic demo. It builds `main` and the merged pull request, captures each screen in three views (mobile light, mobile dark, desktop light) and creates a private review artifact. A new push updates the same comment with the authenticated artifact link. Download and extract the ZIP, then open report.html locally to view the before/after images.
 
-- The capture job has read-only access. A separate job publishes the images and does not run pull request code.
-- Images are stored at `refs/visual-review/pr-<number>`, outside the branch list. Each run replaces them. The repository is public, so the images are public. They contain synthetic data only.
+- The capture job has read-only access and writes screenshots, results.json, report.md and an offline report.html to the artifact. Artifacts expire after 14 days. Repository access is required.
+- A separate comment job has pull-request write permission only; it posts fixed metadata and the artifact link without checking out PR code or downloading the artifact. No raw URLs, custom Git refs or public image hosting. Older refs and comments from the public era may still exist; review them separately. Screenshots must always use synthetic data only.
 - The result does not block a merge. A screen that does not load is listed at the top of the comment.
 - Differences of 24 pixels or fewer are treated as rendering noise.
 - GitHub does not run the workflow while the pull request has merge conflicts. Pull requests from forks get the capture artifact but no comment.
