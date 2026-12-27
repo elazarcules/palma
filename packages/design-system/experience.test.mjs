@@ -197,3 +197,34 @@ test("Device navigation preferences validate slots, preserve Tools and reorder s
  assert.equal(moveNavigationItem(d,"tools","welcome",-1).tools[8],"welcome");
  assert.deepEqual(d,navigationPreferences());assert.deepEqual(Object.keys(navigationPreferences({query:"confidential"})).sort(),["mobile","shortcuts","tools"]);
 });
+test("preferences isolate users and devices, inherit defaults and reject private payloads",async()=>{
+ const {createPreferenceScopes,browserDeviceId}=await import("./preference-scopes.mjs");
+ const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+ const a=createPreferenceScopes({storage,actor:"alice",deviceId:"phone"}),b=createPreferenceScopes({storage,actor:"alice",deviceId:"desktop"}),other=createPreferenceScopes({storage,actor:"bob",deviceId:"phone"});
+ a.save("theme","dark","account");assert.equal(b.read("theme"),"dark");assert.equal(other.read("theme"),"system");
+ b.save("theme","light");assert.equal(a.read("theme"),"dark");assert.equal(b.read("theme"),"light");
+ a.save("theme","system","account");assert.equal(b.read("theme"),"light");b.resetDevice("theme");assert.equal(b.read("theme"),"system");
+ a.save("navigation",{mobile:["finance","docs","people","matters","tools"],query:"secret"},"account");assert.equal(b.read("navigation").mobile[0],"finance");
+ assert.ok(!values.get("palma-preferences-v2:alice").includes("secret"));assert.notEqual(other.read("navigation").mobile[0],"finance");
+ assert.equal(browserDeviceId(storage,()=>"device-one"),"device-one");assert.equal(browserDeviceId(storage,()=>"different"),"device-one");
+ assert.throws(()=>a.save("documents",{}));assert.throws(()=>a.save("theme","dark","unknown"));
+});
+test("finance synthetic charges group once, close requests and isolate clients and workspaces",async()=>{
+ const {createFinanceWorkspace,DOCUMENT_CHOICES}=await import("./finance-workspace.mjs");
+ const data={people:[{id:"a",kind:"client"},{id:"b",kind:"client"}],matters:[{id:"ma",clientIds:["a"]},{id:"mb",clientIds:["b"]}]};
+ const f=createFinanceWorkspace();assert.equal(DOCUMENT_CHOICES[0].label,"חשבונית מס/קבלה");assert.equal(f.preview("a",data,["c1","c5"],"request"),null);assert.equal(f.preview("a",data,["c1","c1"],"request"),null);assert.equal(f.preview("a",data,["c3"],"invoice"),null);
+ assert.equal(f.transition("a",data,"c3","approved"),false);assert.equal(f.transition("a",data,"c3","review"),true);assert.equal(f.transition("a",data,"c3","approved"),true);
+ const g=f.group("a",data,["c1","c2"],"request");assert.equal(g.amount,200000);assert.equal(f.group("a",data,["c1"],"invoice"),null);
+ assert.equal(f.closeRequest("a",data,g.id),true);assert.equal(f.closeRequest("a",data,g.id),false);assert.equal(f.read("a",data).groups.find(x=>x.source===g.id).status,"simulated");assert.equal(f.read("b",data).charges[0].status,"approved");
+ assert.equal(f.addExpense("a",data,{kind:"office",clientId:"a",amount:100}),null);
+ assert.equal(f.addExpense("a",data,{kind:"client",clientId:"a",matterId:"mb",amount:100}),null);
+ assert.ok(f.addExpense("a",data,{kind:"client",clientId:"a",matterId:"ma",amount:100}));
+ assert.equal(f.addAccount("a",data,{kind:"bank",ownership:"private",clientId:"a"}),null);
+ assert.equal(f.addAccount("a",data,{kind:"trust",ownership:"private",clientId:"foreign"}),null);
+ const trust=f.addAccount("a",data,{kind:"trust",ownership:"private",clientId:"a"});assert.ok(trust);
+ const entry=(accountId,clientId,direction,amount)=>f.recordAccountEntry("a",data,{accountId,clientId,direction,amount});
+ assert.equal(entry(trust.id,"b","in",100),null);assert.ok(entry(trust.id,"a","in",100));assert.equal(entry(trust.id,"a","out",101),null);assert.ok(entry(trust.id,"a","out",100));
+ assert.equal(entry("trust-general","b","out",100),null);assert.ok(entry("trust-general","b","in",100));assert.equal(entry("trust-general","b","out",101),null);
+ assert.equal(entry("bank","a","in",100),null);assert.equal(f.read("b",data).expenses.length,0);
+ f.reset("a");assert.equal(f.read("a",data).groups.length,0);
+});
