@@ -40,6 +40,7 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-00000000
 do $$
 declare w uuid:=(select v from ft where k='w');m uuid:=(select v from ft where k='m');m2 uuid:=(select v from ft where k='m2');other uuid:=(select v from ft where k='other');p uuid;r jsonb;op uuid:=gen_random_uuid();nm uuid;pp uuid;legacy uuid:=(select v from ft where k='legacy');
 begin
+ if public.palma_matter_party_capabilities(w,m)->>'can_link' is distinct from 'true' then raise exception 'Editor capability';end if;
  if jsonb_array_length(public.palma_party_list(w))<>1 then raise exception 'Hidden legacy party leaked';end if;
  begin perform public.palma_party_command(w,gen_random_uuid(),'link',legacy,m2,null,null,'client',null);raise exception 'Inferred link grant';exception when insufficient_privilege then null;end;
  r:=public.palma_party_command(w,op,'create',null,null,'Synthetic organization','organization',null,null);p:=(r->>'party')::uuid;
@@ -64,6 +65,7 @@ end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000092',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000092","session_id":"90000000-0000-0000-0000-000000000092"}',true);
 do $$declare w uuid:=(select v from ft where k='w');p uuid:=(select v from ft where k='party');m uuid:=(select v from ft where k='m');begin
+ if public.palma_matter_party_capabilities(w,m)->>'can_link' is distinct from 'false' then raise exception 'Reader capability';end if;
  if jsonb_array_length(public.palma_party_list(w))<>3 then raise exception 'Reader party scope';end if;
  if jsonb_array_length(public.palma_party_matter_list(w,p))<>1 or public.palma_party_matter_list(w,p)#>>'{0,id}' is distinct from m::text then raise exception 'Other matter association leaked';end if;
  begin perform public.palma_matter_party_list(w,(select v from ft where k='m2'));raise exception 'Hidden matter read';exception when insufficient_privilege then null;end;
