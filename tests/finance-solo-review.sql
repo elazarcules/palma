@@ -52,11 +52,11 @@ do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft wh
  if public.palma_finance_review_command(w,e,m,a,1,gen_random_uuid(),'self-review')->>'status' is distinct from 'conflict' then raise exception 'Stale review';end if;
 end$$;
 reset role;
-do $begin
+do $$begin
  if has_table_privilege('authenticated','palma_private.finance_agreement_snapshots','SELECT') or has_function_privilege('anon','public.palma_finance_snapshot_read(uuid,uuid,uuid,uuid,integer)','EXECUTE') then raise exception 'Snapshot direct access';end if;
  if not exists(select 1 from palma_private.finance_agreement_snapshots where digest=encode(sha256(convert_to(payload_text,'UTF8')),'hex')) then raise exception 'Snapshot digest mismatch';end if;
  begin delete from palma_private.finance_agreement_snapshots;raise exception 'Mutable snapshot';exception when object_not_in_prerequisite_state then null;end;
-end$;
+end$$;
 update palma_private.finance_entities set label='Changed label fixture' where id=(select v from ft where k='e');
 insert into public.memberships(workspace_id,user_id,role) values((select v from ft where k='w'),'10000000-0000-0000-0000-000000000092','staff');
 set local role authenticated;
