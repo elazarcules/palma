@@ -57,12 +57,18 @@ do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft wh
  r:=public.palma_finance_review_command(w,e,m,a,1,op,'submit');if r->>'state' is distinct from 'in-review' or r->>'postable' is distinct from 'false' then raise exception 'Submission %',r;end if;
  r:=public.palma_finance_review_command(w,e,m,a,1,op,'submit');if r->>'replayed' is distinct from 'true' then raise exception 'Replay';end if;
  begin perform public.palma_finance_review_command(w,e,m,a,1,gen_random_uuid(),'approve');raise exception 'Self review';exception when insufficient_privilege then null;end;
+ if jsonb_array_length(public.palma_finance_review_queue(w,e))<>0 then raise exception 'Self review queued';end if;
 end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000092',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000092","session_id":"90000000-0000-0000-0000-000000000092"}',true);
 do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');m uuid:=(select v from ft where k='m');a uuid:=(select v from ft where k='a');r jsonb;op uuid:=gen_random_uuid();begin
  r:=public.palma_finance_review_status(w,e,m,a,1);if r->>'canDecide' is distinct from 'true' then raise exception 'Reviewer unavailable';end if;
- r:=public.palma_finance_review_command(w,e,m,a,1,op,'return');if r->>'state' is distinct from 'changes-requested' then raise exception 'Return failed';end if;
+ if jsonb_array_length(public.palma_finance_review_queue(w,e))<>1 then raise exception 'Review queue missing';end if;
+ begin perform public.palma_finance_review_command(w,e,m,a,1,gen_random_uuid(),'return');raise exception 'Missing reason accepted';exception when invalid_parameter_value then null;end;
+ r:=public.palma_finance_review_decision(w,e,m,a,1,op,'return','Check proposed scope');if r->>'state' is distinct from 'changes-requested' then raise exception 'Return failed';end if;
+ if r#>>'{events,1,reason}' is distinct from 'Check proposed scope' then raise exception 'Reason missing';end if;
+ begin perform public.palma_finance_review_decision(w,e,m,a,1,op,'return','Changed reason');raise exception 'Changed reason replay';exception when invalid_parameter_value then null;end;
+ if jsonb_array_length(public.palma_finance_review_queue(w,e))<>0 then raise exception 'Returned item still queued';end if;
  begin perform public.palma_finance_review_command(w,e,m,a,1,op,'approve');raise exception 'Changed replay';exception when invalid_parameter_value then null;end;
 end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000091',true);
@@ -78,6 +84,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000092'
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000092","session_id":"90000000-0000-0000-0000-000000000092"}',true);
 do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');m uuid:=(select v from ft where k='m');a uuid:=(select v from ft where k='a');r jsonb;op uuid:=gen_random_uuid();begin
  r:=public.palma_finance_review_command(w,e,m,a,2,op,'approve');if r->>'state' is distinct from 'internally-reviewed' or r->>'postable' is distinct from 'false' then raise exception 'Approval unsafe %',r;end if;
+ if jsonb_array_length(public.palma_finance_review_queue(w,e))<>0 then raise exception 'Approved item still queued';end if;
  insert into ft values('approve-op',op);
 end$$;
 reset role;
