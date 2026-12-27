@@ -11,9 +11,12 @@ try{
  await page.goto("http://127.0.0.1:4173/letterhead-fixture");
  await page.evaluate(async()=>{
   const {mountLetterheads}=await import("/letterheads.mjs");
-  const records={he:[],en:[],ar:[]},ops=new Map();let language="he",defaultRevision=0,lose=true;window.owner=true;window.calls=[];
+  const records={he:[],en:[],ar:[]},ops=new Map();let language="he",defaultRevision=0,lose=true;window.owner=true;window.calls=[];const asset={id:"asset-fixture",label:"לוגו סינתטי",state:"normalized",digest:"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134",width:2,height:1};
   window.dispose=mountLetterheads(document.querySelector("#host"),{workspace:"w",current:()=>true,api:async(path,p)=>{
    if(p.workspace!=="w")throw Error("scope");
+   if(path==="/api/brand-catalog")return window.owner||asset.state==="published"?[asset]:[];
+   if(path==="/api/brand-read"){if(p.asset!==asset.id||p.digest!==asset.digest)throw Error("scope");return {...asset,png:"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGPkSon6z8DAwAAACjUByYsPAFAAAAAASUVORK5CYII="};}
+   if(path==="/api/brand-publish"){if(!window.owner||p.digest!==asset.digest)throw Error("scope");asset.state="published";return {status:"saved",state:"published"};}
    if(path==="/api/letterhead-catalog")return {canManage:window.owner,defaultLanguage:language,defaultRevision,templates:Object.entries(records).filter(([,a])=>a.length).map(([language,a])=>({language,revision:a.length,title:a.at(-1).layout.title}))};
    if(path==="/api/letterhead-resolve"){const l=p.language??language;return records[l][(p.revision??records[l].length)-1]??{status:"missing",language:l,revision:0};}
    if(path==="/api/letterhead-save"||path==="/api/letterhead-default"){
@@ -43,6 +46,18 @@ try{
  await root.getByRole("button",{name:"בדיקת אותה שמירה מחדש",exact:true}).click();
  await root.getByText("נשמר.",{exact:true}).waitFor();
  assert.deepEqual(await page.evaluate(()=>window.calls[0]),await page.evaluate(()=>window.calls[1]));
+ await root.getByText("לוגואים משרדיים",{exact:true}).click();
+ await root.getByRole("button",{name:"הצגת לוגו לוגו סינתטי",exact:true}).click();
+ await root.getByRole("button",{name:"אישור שימוש בלוגו לוגו סינתטי",exact:true}).click();
+ await root.getByLabel("לוגו בכותרת עליונה",{exact:true}).selectOption("asset-fixture");
+ await root.getByLabel("כותרת עליונה רוחב לוגו במ״מ",{exact:true}).fill("50");
+ await root.getByLabel("כותרת עליונה יישור לוגו",{exact:true}).selectOption("center");
+ await paper.locator("header canvas[width='2'][height='1']").waitFor();
+ await root.getByRole("button",{name:"שמירת תבנית",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.calls.at(-1).layout.logos.header.digest),"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134");
+ assert.equal(await page.evaluate(()=>window.calls.at(-1).layout.logos.header.widthMm),50);
+
  await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
  await paper.waitFor();
  assert.equal(await paper.getAttribute("dir"),"ltr");
