@@ -15,5 +15,5 @@ export function previewDemoCredit(original,{entity,revision,lines}={}){
  const seen=new Set();let credit=0n;
  for(const l of lines){if(!l||!id(l.id)||seen.has(l.id)||!map.has(l.id)||!amount(l.amount)||l.amount===0)return blocked("invalid-credit");seen.add(l.id);const source=map.get(l.id);if(l.amount>source.gross-source.credited)return blocked("overcredit");credit+=BigInt(l.amount);}
  const corrected=gross-prior-credit,netPaid=paid-refunded,difference=corrected-netPaid;
- return Object.freeze({ok:true,mode:"synthetic-only",originalId:original.id,revision,credit:Number(credit),remainingCreditable:Number(corrected),receivable:Number(difference>0n?difference:0n),customerCredit:Number(difference<0n?-difference:0n),refundExecuted:false,receiptCorrectionRequired:original.kind==="invoice-receipt",tax:"not-calculated",postable:false});
+ return Object.freeze({ok:true,mode:"synthetic-only",originalId:original.id,revision,credit:Number(credit),remainingCreditable:Number(corrected),receivable:Number(difference>0n?difference:0n),customerCredit:Number(difference<0n?-difference:0n),refundExecuted:false,receiptReviewRequired:original.kind==="invoice-receipt",tax:"not-calculated",postable:false});
 }
