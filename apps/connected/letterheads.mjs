@@ -161,6 +161,26 @@ export function mountLetterheads(host,{workspace,api,current}){
     }
    }
   }else if(!catalog.canManage)tools.append(el("p","צפייה בלבד. ניהול תבניות לבעלי המרחב."));
+  const chooser=el("details"),result=el("section");chooser.append(el("summary","בחירת תבנית למסמך"),el("p","בדיקת בחירה בלבד. עדיין לא מופק מסמך."));body.append(chooser);
+  let docLang=lang,docFamily="general",choice="auto",explicit=null,ticket=0;
+  control(chooser,"שפת המסמך","select",docLang,v=>{docLang=v;options();},{options:Object.entries(languages)});
+  control(chooser,"סוג המסמך","select",docFamily,v=>{docFamily=v;options();},{options:Object.entries(families)});
+  const choices=el("div");chooser.append(choices,result);
+  function options(){
+   ticket++;result.replaceChildren();choices.replaceChildren();choice="auto";explicit=null;
+   control(choices,"בחירת תבנית","select","auto",v=>{ticket++;result.replaceChildren();choice=v.startsWith("id:")?"named":v;explicit=choice==="named"?v.slice(3):null;},{options:[["auto","ברירת מחדל לסוג המסמך"],["legacy","תבנית כללית קיימת"],["none","ללא נייר מכתבים"],...library.templates.filter(t=>t.language===docLang).map(t=>["id:"+t.id,t.title+" · "+families[t.family]])]});
+  }
+  options();chooser.append(button("בדיקת התבנית שנבחרה",async()=>{
+   const e=epoch,t=++ticket;result.replaceChildren(el("p","טוען בחירה"));
+   try{const r=await read("/api/letterhead-select",{language:docLang,family:docFamily,choice,template:explicit,revision:null},e);
+    if(t!==ticket||!chooser.isConnected||!chooser.open)return;result.replaceChildren();
+    if(r.status==="missing"){result.append(el("p","אין תבנית מתאימה בשפת המסמך. יש לבחור במפורש או ללא נייר מכתבים."));return;}
+    if(r.status==="none"){result.append(el("p","נבחר מסמך ללא נייר מכתבים."));return;}
+    if(r.status!=="saved"||r.language!==docLang||!Number.isSafeInteger(r.revision)||!r.layout)throw Error("selection");
+    result.append(el("p",r.layout.title+" · גרסה "+r.revision),renderLetterhead(doc,r.layout,r.language,(canvas,placement)=>void paintLogo(canvas,placement)));
+   }catch{if(valid()&&epoch===e&&ticket===t)result.replaceChildren(el("p","לא ניתן לאמת בחירה."));}
+  }));
+  chooser.addEventListener("toggle",()=>{if(!chooser.open){ticket++;result.replaceChildren();}});
   body.append(el("h4","תצוגה מקדימה"),el("p","המחשת פריסה, לא דף מודפס או PDF מאומת. גופנים תלויים בזמינות במכשיר."),preview);refresh();
  }
  async function commit(path,p){
