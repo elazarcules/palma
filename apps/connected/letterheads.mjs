@@ -90,7 +90,7 @@ export function mountLetterheads(host,{workspace,api,current}){
   control(tools,"שפת תבנית","select",lang,v=>navigate(v),{options:Object.entries(languages)});
   tools.append(el("p","ברירת מחדל: "+languages[catalog.defaultLanguage]+" · "+(record.revision?"גרסה "+record.revision:"טרם נשמרה תבנית בשפה זו")));
   const latest=named?(library.templates.find(t=>t.id===named)?.revision??0):(catalog.templates.find(t=>t.language===lang)?.revision??0);
-  control(tools,"תבנית בשפה זו","select",named??"",v=>navigate(lang,null,v||null),{options:[["","תבנית כללית קיימת"],...library.templates.filter(t=>t.language===lang).map(t=>[t.id,t.title+" · "+families[t.family]])]});
+  control(tools,"תבנית בשפה זו","select",named??"",v=>navigate(lang,null,v||null),{options:[["","תבנית כללית קיימת"],...library.templates.filter(t=>t.language===lang).map(t=>[t.id,t.title+" · "+families[t.family]+(t.archived?" · בארכיון":"")])]});
   if(named)tools.append(el("p","משפחת מסמכים: "+families[family]));
   if(record.revision>1)tools.append(button("גרסה קודמת",()=>navigate(lang,record.revision-1,named)));
   if(record.revision<latest)tools.append(button("גרסה עדכנית",()=>navigate(lang,null,named)));
@@ -110,7 +110,21 @@ export function mountLetterheads(host,{workspace,api,current}){
    }
    if(weak)preview.append(el("p","אזהרה: חלק מהטקסט על רקע נייר לבן בניגודיות נמוכה. מומלץ לבחור צבע כהה יותר."));
   }
-  const editable=catalog.canManage&&!uncertain&&record.revision===latest;
+  const item=named?library.templates.find(t=>t.id===named):null;
+  const editable=catalog.canManage&&!uncertain&&record.revision===latest&&!item?.archived;
+  if(item?.archived)tools.append(el("p","תבנית בארכיון. אפשר לעיין בגרסאות קודמות, אך לא לבחור אותה למסמך חדש."));
+  if(item&&catalog.canManage&&!uncertain&&record.revision===latest){
+   const lifecycle=el("details");lifecycle.append(el("summary","ניהול מחזור חיי התבנית"));tools.append(lifecycle);
+   const activeDefaults=library.defaults.filter(d=>d.template===named);
+   if(activeDefaults.length&&!item.archived){
+    lifecycle.append(el("p","כדי להעביר לארכיון, יש להסיר או להחליף תחילה את ברירות המחדל הבאות."));
+    for(const d of activeDefaults)lifecycle.append(button("הסר ברירת מחדל: "+families[d.family],()=>void commit("/api/letterhead-family-default",{workspace,template:null,language:d.language,family:d.family,expected:d.revision,operation:crypto.randomUUID()})));
+   }else lifecycle.append(button(item.archived?"שחזור תבנית מהארכיון":"העברה לארכיון",()=>{
+    if(lifecycle.querySelector("[data-confirm-lifecycle]"))return;
+    lifecycle.append(el("p",item.archived?"התבנית תחזור לספריית הבחירה. ברירות מחדל קודמות לא ישוחזרו.":"התבנית לא תהיה זמינה למסמכים חדשים. גרסאות קודמות יישמרו."));
+    const confirm=button(item.archived?"אישור שחזור":"אישור העברה לארכיון",()=>void commit("/api/letterhead-lifecycle",{workspace,template:named,expected:item.lifecycleRevision??0,operation:crypto.randomUUID(),archived:!item.archived}));confirm.dataset.confirmLifecycle="true";lifecycle.append(confirm);
+   }));
+  }
   const identity=el("details");identity.append(el("summary","פרטי המשרד המרכזיים"),el("p",languages[lang]+" · "+(profile.revision?"גרסה "+profile.revision:"טרם נשמר פרופיל")),el("p","פרטים המיועדים להצגה חיצונית בלבד. פרופיל זה אינו משנה את זהות הישות המשפטית או החשבונאית."));tools.append(identity);
   if(catalog.canManage&&!uncertain){
    const form=el("form"),list=el("div"),contacts=profileDraft;form.dataset.editDomain="profile";
@@ -222,7 +236,7 @@ export function mountLetterheads(host,{workspace,api,current}){
   const choices=el("div");chooser.append(choices,result);
   function options(){
    ticket++;result.replaceChildren();choices.replaceChildren();choice="auto";explicit=null;
-   control(choices,"בחירת תבנית","select","auto",v=>{ticket++;result.replaceChildren();choice=v.startsWith("id:")?"named":v;explicit=choice==="named"?v.slice(3):null;},{options:[["auto","ברירת מחדל לסוג המסמך"],["legacy","תבנית כללית קיימת"],["none","ללא נייר מכתבים"],...library.templates.filter(t=>t.language===docLang).map(t=>["id:"+t.id,t.title+" · "+families[t.family]])]});
+   control(choices,"בחירת תבנית","select","auto",v=>{ticket++;result.replaceChildren();choice=v.startsWith("id:")?"named":v;explicit=choice==="named"?v.slice(3):null;},{options:[["auto","ברירת מחדל לסוג המסמך"],["legacy","תבנית כללית קיימת"],["none","ללא נייר מכתבים"],...library.templates.filter(t=>t.language===docLang&&!t.archived).map(t=>["id:"+t.id,t.title+" · "+families[t.family]])]});
   }
   options();chooser.append(button("בדיקת התבנית שנבחרה",async()=>{
    const e=epoch,t=++ticket;result.replaceChildren(el("p","טוען בחירה"));
