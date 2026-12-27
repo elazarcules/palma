@@ -751,6 +751,15 @@ try{
  assert.equal(await finance.locator(".pf-metric h2[data-role=outflow] path").getAttribute("d"),semanticMetrics[3].path);
  await fp.emulateMedia({forcedColors:"none"});
  assert.deepEqual(await finance.locator(".pf-value").allTextContents(),["—","—","—","—"]);
+ const chooser=finance.locator('[data-finance-section="intent"]');
+ assert.equal(await chooser.getByRole("button",{name:"פתיחת טיוטת דמה"}).count(),0);
+ await chooser.getByRole("combobox",{name:"מה קרה?"}).selectOption("deposit");
+ assert.equal(await chooser.getByRole("heading",{name:"קבלה על פיקדון",exact:true}).count(),1);
+ assert.equal(await chooser.getByRole("button",{name:"פתיחת טיוטת דמה"}).count(),0);
+ await chooser.getByRole("combobox",{name:"מה קרה?"}).selectOption("payment-existing");
+ await chooser.getByRole("button",{name:"פתיחת טיוטת דמה"}).click();
+ await finance.getByRole("heading",{name:"תצוגת אשף - קבלה",exact:true}).waitFor();
+ await finance.locator(".palma-action-dialog[open]").getByRole("button",{name:"סגירת המחשה"}).click();
  await finance.getByRole("button",{name:"הכנסות וגבייה",exact:true}).click();
  for(const title of ["חשבונית מס/קבלה","קבלה","חשבונית מס","חשבון עסקה / דרישת תשלום","הצעת שכר טרחה","תיקון מסמך"])assert.equal(await finance.getByRole("button",{name:"המחשה: "+title,exact:true}).count(),1);
  await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"חשבונית מס",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
@@ -765,6 +774,7 @@ try{
  await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"חשבונית מס",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
  assert.equal(await draftInput.inputValue(),"123.45");await reviewDraft.click();
  assert.equal(await actionDialog.locator(".pf-draft-amount").textContent(),"123.45 ₪");
+ assert.deepEqual(await actionDialog.locator(".pf-impact dd").allTextContents(),["טיוטת דמה בלבד","לא נרשם","לא חושב","לא ידועה"]);
  await actionDialog.getByLabel("תרחיש בדיקה").selectOption("unknown");await actionDialog.getByRole("button",{name:"הצגת תוצאה מדומה"}).click();
  assert.ok((await actionDialog.locator(".pf-draft-result").textContent()).includes("אין ניסיון חוזר אוטומטי"));
  assert.equal(await actionDialog.getByRole("button",{name:"הצגת תוצאה מדומה"}).count(),0);
