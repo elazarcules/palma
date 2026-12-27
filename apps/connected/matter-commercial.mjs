@@ -46,6 +46,31 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   if(id){await start(id);if(valid()&&entity?.id===id)body.querySelector('select[aria-label="ישות מנפיקה"]')?.focus({preventScroll:true});return;}
   entity=null;terms=[];agreements=[];receipts=[];draw();
  }
+ async function exactTerm(key,kind,e){
+  if(!key)return null;const [object,version]=key.split(":");
+  const t=await read("/api/finance-term-version",{workspace,entity:entity.id,object,version:Number(version)},e);
+  if(t?.id!==object||t.version!==Number(version)||t.kind!==kind||t.state!=="draft"||t.terms?.currency!=="ILS"||!Array.isArray(t.terms.items))throw Error("term");
+  return t;
+ }
+ function showTerms(parent,t){
+  if(!t)return;const d=el("section");d.append(el("h4",t.title+" · גרסה "+t.version),el("p","תחולה מוצעת: "+t.effective_from+(t.effective_until?" עד "+t.effective_until+" (לא כולל)":"")));
+  const money=n=>(n/100).toLocaleString("he-IL",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₪";
+  const rounding={up:"כלפי מעלה",down:"כלפי מטה",nearest:"לקרוב"};
+  const levels={default:"ברירת מחדל",role:"תפקיד",person:"משתמש",activity:"פעילות"};
+  const list=el("ul");
+  for(const r of t.terms.items){
+   let line;
+   if(t.kind==="rate-card")line=(levels[r.level]??r.level)+" · "+r.key+" · "+money(r.rate)+" לשעה · "+r.unit+" דקות · "+rounding[r.rounding];
+   else if(r.kind==="hourly")line="שעתי · "+r.unit+" דקות · "+rounding[r.rounding];
+   else if(r.kind==="fixed")line="קבוע · "+money(r.amount);
+   else if(r.kind==="retainer")line="ריטיינר · "+money(r.amount)+" · "+r.includedMinutes+" דקות כלולות · "+money(r.overageRate)+" לשעת חריגה";
+   else if(r.kind==="success")line="הצלחה · "+r.basisPoints/100+"% (הצעה בלבד)";
+   else if(r.kind==="pro-bono")line="פרו-בונו · ללא שכר טרחה";
+   else throw Error("unknown term");
+   list.append(el("li",line));
+  }
+  d.append(list);parent.append(d);
+ }
  function partyForm(parent,mode){
   const form=el("form");form.className="finance-terms-form";parent.append(form);
   const role=select(form,"תפקיד בתיק",Object.entries(labels),"client");
@@ -92,17 +117,28 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   const e=epoch;lock(true);target.replaceChildren();editor.replaceChildren();tell("טוען גרסאות וצדדים");
   try{
    const s={...scope,entity:entity.id,agreement:a.id};
-   const rows=await read("/api/finance-agreement-history",{...s,before:null},e);if(!Array.isArray(rows)||rows.length>50)throw Error("history");
-   const rendered=el("div");
-   for(const v of rows){
-    const b=await read("/api/finance-agreement-parties",{...s,version:v.version},e);
+   const rendered=el("div");target.append(rendered);
+   async function appendPage(before=null){
+    const rows=await read("/api/finance-agreement-history",{...s,before},e);if(!Array.isArray(rows)||rows.length>50)throw Error("history");
+    for(const v of rows){
+     const d=el("details"),detail=el("div");d.append(el("summary","גרסה "+v.version+" · "+v.effective_from),detail);rendered.append(d);
+     let loaded=false,loading=false;
+     d.addEventListener("toggle",async()=>{if(!d.open||loaded||loading||!valid()||epoch!==e||!d.isConnected)return;loading=true;detail.append(el("p","טוען תנאים וצדדים"));
+     try{
+      const [b,t,r]=await Promise.all([read("/api/finance-agreement-parties",{...s,version:v.version},e),exactTerm(v.template_id+":"+v.template_version,"fee-template",e),exactTerm(v.rate_id?v.rate_id+":"+v.rate_version:"","rate-card",e)]);
+      if(!d.isConnected||!d.open)return;detail.replaceChildren();
     if(!Array.isArray(b?.parties)||!["explicit-draft","unbound-legacy-draft"].includes(b.binding)||b.postable!==false)throw Error("binding");
-    const d=el("details");d.append(el("summary","גרסה "+v.version+" · "+v.effective_from),el("p",b.binding==="explicit-draft"?"שיוך מפורש":"טיוטה ישנה ללא שיוך מפורש"),el("p","גרסת תבנית "+v.template_version+" · גרסת מחירון "+(v.rate_version??"לא נבחר")));
-    for(const p of b.parties)d.append(el("p",(labels[p.role]??p.role)+" · "+p.name));
-    if(v.version===a.version&&entity.permission==="edit"&&!uncertain)d.append(btn("יצירת גרסת הסכם חדשה",()=>edit(editor,{...v,id:a.id,parties:b.parties})));
-    rendered.append(d);
+    detail.append(el("p",b.binding==="explicit-draft"?"שיוך מפורש":"טיוטה ישנה ללא שיוך מפורש"));
+    for(const p of b.parties)detail.append(el("p",(labels[p.role]??p.role)+" · "+p.name));
+    showTerms(detail,t);showTerms(detail,r);
+    if(v.version===a.version&&entity.permission==="edit"&&!uncertain)detail.append(btn("יצירת גרסת הסכם חדשה",()=>edit(editor,{...v,id:a.id,parties:b.parties})));
+    loaded=true;
+    }catch{if(d.isConnected)fail(e);}finally{loading=false;if(!loaded)detail.replaceChildren();}
+    });
    }
-   if(rows.length===50)rendered.append(el("p","מוצגות עד 50 גרסאות אחרונות. עיון בגרסאות קודמות יותר טרם נתמך בממשק זה."));target.append(rendered);lock(false);tell("הגרסאות הקודמות אינן משתנות.");
+   if(rows.length===50){const more=btn("גרסאות קודמות",async()=>{if(!valid()||epoch!==e)return;more.disabled=true;try{await appendPage(rows.at(-1).version);more.remove();}catch{fail(e);}});rendered.append(more);}
+   }
+   await appendPage();lock(false);tell("הגרסאות הקודמות אינן משתנות.");
   }catch{fail(e);}
  }
  function edit(target,v){
@@ -124,8 +160,23 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
   const tpl=select(form,"תבנית שכר טרחה",options("fee-template",v?.template_id,v?.template_version),v?v.template_id+":"+v.template_version:"");
   const rate=select(form,"מחירון (נדרש לרכיב שעתי)",options("rate-card",v?.rate_id,v?.rate_version),v?.rate_id?v.rate_id+":"+v.rate_version:"");
   tpl.required=true;const from=field(form,"תחולה מוצעת","date",v?.effective_from??""),until=field(form,"סיום מוצע (לא כולל)","date",v?.effective_until??"");from.required=true;
+  const preview=el("section");preview.setAttribute("aria-label","סקירת תנאי התמחור");form.append(preview);
   const save=el("button","שמירת טיוטת הסכם");save.type="submit";save.className="primary";form.append(save,btn("ביטול עריכה",()=>target.replaceChildren()));
-  form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain)return;
+  let reviewTicket=0,reviewed=null;
+  async function review(){
+   const ticket=++reviewTicket,e=epoch,tk=tpl.value,rk=rate.value;reviewed=null;save.disabled=true;preview.replaceChildren();
+   if(!tk){preview.append(el("p","בחר תבנית לצפייה בתנאיה."));return;}
+   preview.append(el("p","טוען תנאי תמחור"));
+   try{
+    const [t,r]=await Promise.all([exactTerm(tk,"fee-template",e),exactTerm(rk,"rate-card",e)]);
+    if(ticket!==reviewTicket||!form.isConnected)return;
+    preview.replaceChildren();showTerms(preview,t);showTerms(preview,r);
+    if(t.terms.items.some(x=>x.kind==="hourly")&&!r){preview.append(el("p","רכיב שעתי מחייב בחירת מחירון."));return;}
+    reviewed={tk,rk};save.disabled=false;
+   }catch{if(ticket===reviewTicket&&form.isConnected)fail(e);}
+  }
+  tpl.addEventListener("change",()=>void review());rate.addEventListener("change",()=>void review());void review();
+  form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!reviewed||reviewed.tk!==tpl.value||reviewed.rk!==rate.value)return;
    const bindings=chosen.filter(x=>x.input.checked).map(({party,role})=>({party,role}));
    if(bindings.length>32||!bindings.some(x=>x.role==="client")||!bindings.some(x=>x.role==="payer")||!tpl.value||!from.value||until.value&&until.value<=from.value){tell("בחר לקוח, משלם ותבנית, ובדוק תאריכים.");return;}
    const [template,templateVersion]=tpl.value.split(":"),[r,rv]=rate.value.split(":");
