@@ -186,6 +186,10 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ if(p==="/api/matter-party-capabilities"){
+  if(Object.keys(d).length!==2||!Object.hasOwn(d,"workspace")||!Object.hasOwn(d,"matter"))fail(400);
+  return rpc(s,"palma_matter_party_capabilities",{p_workspace:w,p_matter:uuid(d.matter)});
+ }
  if(["/api/party-command","/api/party-list","/api/matter-party-list","/api/party-matter-list"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   const cursor=()=>d.after===null?null:uuid(d.after);
