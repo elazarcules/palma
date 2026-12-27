@@ -1087,3 +1087,7 @@ button[data-action-kind]:disabled{opacity:.5}
 .letterhead-paper header,.letterhead-paper footer{flex:none;min-inline-size:0}
 .letterhead-body{flex:1;min-block-size:160px;display:grid;place-items:center;color:#555;border-block:1px dashed #888;font-size:12pt}
 @media(forced-colors:active){.letterhead-paper{forced-color-adjust:auto}}
+
+.letterhead-logo{max-inline-size:100%;margin-block:4px}
+.letterhead-logo canvas,.letterhead-asset-preview{max-inline-size:100%;block-size:auto;vertical-align:middle}
+.letterhead-asset-preview{display:block;inline-size:min(180px,100%);background:#fff;border:1px solid #888}
