@@ -97,6 +97,13 @@ try{
  assert.equal((await call("/api/brand-publish",logoScope,a.cookie)).status,403);
  assert.equal((await call("/api/brand-catalog",stationeryScope,b.cookie)).status,403);
  const logoCatalog=await call("/api/brand-catalog",stationeryScope,a.cookie);assert.equal(logoCatalog.status,200);assert.ok(logoCatalog.data.every(x=>!("raw" in x)&&!("png" in x)));
+ const contactId=randomUUID(),profileRequest={...stationeryScope,language:"he",expected:0,operation:randomUUID(),contacts:[{id:contactId,field:"office-name",text:"Synthetic office"}]};
+ const profileSaved=await call("/api/office-profile-save",profileRequest,a.cookie);assert.equal(profileSaved.status,200);assert.equal(profileSaved.data.revision,1);
+ assert.equal((await call("/api/office-profile-save",profileRequest,a.cookie)).data.replayed,true);
+ assert.equal((await call("/api/office-profile-read",{...stationeryScope,language:"en",revision:null},a.cookie)).data.status,"missing");
+ assert.equal((await call("/api/office-profile-read",{...stationeryScope,language:"he",revision:null},b.cookie)).status,403);
+ assert.equal((await call("/api/office-profile-save",profileRequest,b.cookie)).status,403);
+ assert.equal((await call("/api/office-profile-save",{...profileRequest,expected:1,operation:randomUUID(),contacts:[...profileRequest.contacts,...profileRequest.contacts]},a.cookie)).status,400);
  const namedTemplate=randomUUID(),namedRequest={...stationeryScope,template:namedTemplate,language:"he",family:"contract",expected:0,operation:randomUUID(),layout:stationeryLayout};
  const namedSaved=await call("/api/letterhead-named-save",namedRequest,a.cookie);assert.equal(namedSaved.status,200);assert.equal(namedSaved.data.revision,1);
  assert.equal((await call("/api/letterhead-named-save",namedRequest,a.cookie)).data.replayed,true);
