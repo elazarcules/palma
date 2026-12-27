@@ -1,3 +1,4 @@
+import {createPreferenceScopes,browserDeviceId} from "./packages/design-system/preference-scopes.mjs";
 import {initialEntry,entryTransition} from "./packages/design-system/identity-preview.mjs";
 import {applyBehaviorProfile,surfaceDuration} from "./packages/design-system/surface-behavior.mjs";
 import {animateVisual,cancelMotion,motionEnter} from "./packages/design-system/flow.mjs";
@@ -6,7 +7,7 @@ import {createSense,createWebTone} from "./packages/design-system/sense.mjs";
 const $=id=>document.getElementById(id),root=document.documentElement,mark=document.querySelector(".welcome-mark");
 const sections=["entry","step","consent","complete"],media=matchMedia("(prefers-reduced-motion: reduce)");
 let state=initialEntry(),appearance=appearancePreferences(),prefs=null;
-try{appearance=appearancePreferences(JSON.parse(localStorage.getItem("palma-appearance-v1")??"null"));prefs=JSON.parse(localStorage.getItem("palma-experience-v1")??"null");}catch{}
+try{const actor="10000000-0000-0000-0000-000000000003",scoped=createPreferenceScopes({storage:localStorage,actor,deviceId:browserDeviceId(localStorage)});if(localStorage.getItem("palma-preferences-v2:"+actor)){appearance=scoped.read("appearance");prefs=scoped.read("experience");const theme=scoped.read("theme");if(theme!=="system")root.dataset.theme=theme;}else{appearance=appearancePreferences(JSON.parse(localStorage.getItem("palma-appearance-v1")??"null"));prefs=JSON.parse(localStorage.getItem("palma-experience-v1")??"null");}}catch{}
 root.dataset.motion=appearance.motion?"full":"reduce";
 const tone=createWebTone(),sense=createSense({play:tone.play,stopSound:tone.stop});
 // Web cannot verify OS silent mode. Only explicit stored opt-in with silent-mode
@@ -61,4 +62,4 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)reset();});
 media.addEventListener?.("change",()=>{if(media.matches)stopVisuals();});
 addEventListener("pagehide",reset);
 addEventListener("pageshow",e=>{if(e.persisted)reset();});
-render();wake();
+render();

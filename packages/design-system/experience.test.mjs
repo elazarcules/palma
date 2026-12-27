@@ -147,3 +147,104 @@ test("Nested return trail restores exact source, ignores same route and clears o
  trail.navigate(list,matter,{key:"m1"});trail.navigate(matter,r("inbox"));assert.equal(trail.parent(matter),null);
  trail.navigate(list,matter,{key:"m1"});trail.clear();assert.equal(trail.parent(matter),null);
 });
+test("Route choreography leaves the focused surface and reading surfaces still; anchored cue is exclusive",async()=>{
+ const {choreographRoute}=await import("./flow.mjs");
+ const doc={hidden:false,activeElement:null,documentElement:{dir:"rtl",dataset:{protection:"normal"}},defaultView:{matchMedia:()=>({matches:false})}};
+ const calls=[],focused={};let readingRoute=false;
+ function surface(name,{reading=false,containsFocus=false}={}){
+  return {ownerDocument:doc,isConnected:true,matches:selector=>selector==="[data-section-kind=reading]"?reading:true,closest:()=>null,getClientRects:()=>[{}],contains:node=>containsFocus&&node===focused,animate:(frames,timing)=>{calls.push({name,frames,timing});return {cancel(){}};}};
+ }
+ const a=surface("heading"),b=surface("focused",{containsFocus:true}),c=surface("legal-text",{reading:true}),d=surface("queue");
+ const root={...surface("root"),children:[a,b,c,d],closest:selector=>selector==="[data-route-family=reading]"&&readingRoute?{}:null};
+ doc.activeElement=focused;
+ assert.equal(choreographRoute(root).length,2);
+ assert.deepEqual(calls.map(x=>x.name),["heading","queue"]);
+ assert.ok(calls[0].frames[0].transform.includes("-10px"));
+ calls.length=0;assert.deepEqual(choreographRoute(root,{anchor:a}),[]);assert.equal(calls.length,0);
+ readingRoute=true;assert.deepEqual(choreographRoute(root),[]);assert.equal(calls.length,0);
+ readingRoute=false;doc.documentElement.dataset.motion="reduce";assert.deepEqual(choreographRoute(root),[]);assert.equal(calls.length,0);
+});
+test("Surface gesture release uses latest coordinates, rejects horizontal motion and restores capture",async()=>{
+ const {bindSurfaceDrag}=await import("./flow.mjs");
+ function harness(open=false){
+  const handlers=new Map(),global=new Map(),results=[],previews=[];let capture=null,allowed=true;
+  const target=map=>({addEventListener:(name,fn)=>map.set(name,fn),removeEventListener:name=>map.delete(name)});
+  const doc={...target(global),defaultView:target(global)};
+  const handle={...target(handlers),ownerDocument:doc,setPointerCapture:id=>capture=id,hasPointerCapture:id=>capture===id,releasePointerCapture:()=>capture=null};
+  const dispose=bindSurfaceDrag(handle,{isOpen:()=>open,allowed:()=>allowed,preview:(offset,armed)=>previews.push([offset,armed]),finish:(commit,offset)=>results.push([commit,offset])});
+  const event=(name,x=0,y=0)=>handlers.get(name)({pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y});
+  return {event,dispose,results,previews,disable:()=>allowed=false,get capture(){return capture;},handlers};
+ }
+ const a=harness();a.event("pointerdown",0,100);a.event("pointermove",0,85);a.event("pointerup",0,15);
+ assert.equal(a.results[0][0],true);assert.equal(a.capture,null);a.dispose();assert.equal(a.handlers.size,0);
+ const b=harness();b.event("pointerdown",0,100);b.event("pointermove",0,10);b.event("pointerup",0,95);assert.deepEqual(b.results,[[false,0]]);
+ const c=harness();c.event("pointerdown",0,100);c.event("pointermove",30,98);c.event("pointerup",0,5);assert.deepEqual(c.results,[[false,0]]);
+ const d=harness(true);d.event("pointerdown",0,10);d.event("pointerup",0,90);assert.equal(d.results[0][0],true);
+ const e=harness();e.event("pointerdown",0,100);e.event("pointermove",0,10);e.disable();e.event("pointercancel");assert.equal(e.results[0][0],false);assert.equal(e.capture,null);
+});
+
+
+test("Device navigation preferences validate slots, preserve Tools and reorder shortcuts without private state",async()=>{
+ const {navigationPreferences,replaceMobileSlot,moveNavigationItem}=await import("./navigation-preferences.mjs");
+ const d=navigationPreferences();assert.deepEqual(d.mobile,["today","inbox","matters","people","tools"]);
+ assert.deepEqual(navigationPreferences({mobile:["bad"],person:"secret"}),d);
+ const malformed=navigationPreferences({mobile:["sheilta","sheilta","unknown","finance","docs","tasks","time"],shortcuts:["settings","settings","unknown"],tools:["welcome","history","welcome"]});
+ assert.equal(malformed.mobile.length,5);assert.equal(new Set(malformed.mobile).size,5);assert.ok(malformed.mobile.includes("tools"));assert.equal(malformed.shortcuts.length,8);assert.equal(malformed.tools.length,10);
+ const x=replaceMobileSlot(d,0,"sheilta");assert.deepEqual(x.mobile,["sheilta","inbox","matters","people","tools"]);
+ assert.deepEqual(replaceMobileSlot(x,4,"finance"),x);
+ const swapped=replaceMobileSlot(x,4,"sheilta");assert.deepEqual(swapped.mobile,["tools","inbox","matters","people","sheilta"]);
+ assert.equal(moveNavigationItem(d,"shortcuts","finance",-1).shortcuts[1],"finance");
+ assert.equal(moveNavigationItem(d,"tools","welcome",-1).tools[8],"welcome");
+ assert.deepEqual(d,navigationPreferences());assert.deepEqual(Object.keys(navigationPreferences({query:"confidential"})).sort(),["mobile","shortcuts","tools"]);
+});
+test("preferences isolate users and devices, inherit defaults and reject private payloads",async()=>{
+ const {createPreferenceScopes,browserDeviceId}=await import("./preference-scopes.mjs");
+ const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+ const a=createPreferenceScopes({storage,actor:"alice",deviceId:"phone"}),b=createPreferenceScopes({storage,actor:"alice",deviceId:"desktop"}),other=createPreferenceScopes({storage,actor:"bob",deviceId:"phone"});
+ a.save("theme","dark","account");assert.equal(b.read("theme"),"dark");assert.equal(other.read("theme"),"system");
+ b.save("theme","light");assert.equal(a.read("theme"),"dark");assert.equal(b.read("theme"),"light");
+ a.save("theme","system","account");assert.equal(b.read("theme"),"light");b.resetDevice("theme");assert.equal(b.read("theme"),"system");
+ a.save("navigation",{mobile:["finance","docs","people","matters","tools"],query:"secret"},"account");assert.equal(b.read("navigation").mobile[0],"finance");
+ assert.ok(!values.get("palma-preferences-v2:alice").includes("secret"));assert.notEqual(other.read("navigation").mobile[0],"finance");
+ assert.equal(browserDeviceId(storage,()=>"device-one"),"device-one");assert.equal(browserDeviceId(storage,()=>"different"),"device-one");
+ assert.throws(()=>a.save("documents",{}));assert.throws(()=>a.save("theme","dark","unknown"));
+});
+test("finance synthetic charges group once, close requests and isolate clients and workspaces",async()=>{
+ const {createFinanceWorkspace,DOCUMENT_CHOICES}=await import("./finance-workspace.mjs");
+ const data={people:[{id:"a",kind:"client"},{id:"b",kind:"client"}],matters:[{id:"ma",clientIds:["a"]},{id:"mb",clientIds:["b"]}]};
+ const f=createFinanceWorkspace();assert.equal(DOCUMENT_CHOICES[0].label,"חשבונית מס/קבלה");assert.equal(f.preview("a",data,["c1","c5"],"request"),null);assert.equal(f.preview("a",data,["c1","c1"],"request"),null);assert.equal(f.preview("a",data,["c3"],"invoice"),null);
+ assert.equal(f.transition("a",data,"c3","approved"),false);assert.equal(f.transition("a",data,"c3","review"),true);assert.equal(f.transition("a",data,"c3","approved"),true);
+ const g=f.group("a",data,["c1","c2"],"request");assert.equal(g.amount,200000);assert.equal(f.group("a",data,["c1"],"invoice"),null);
+ assert.equal(f.closeRequest("a",data,g.id),true);assert.equal(f.closeRequest("a",data,g.id),false);assert.equal(f.read("a",data).groups.find(x=>x.source===g.id).status,"simulated");assert.equal(f.read("b",data).charges[0].status,"approved");
+ assert.equal(f.addExpense("a",data,{kind:"office",clientId:"a",amount:100}),null);
+ assert.equal(f.addExpense("a",data,{kind:"client",clientId:"a",matterId:"mb",amount:100}),null);
+ assert.ok(f.addExpense("a",data,{kind:"client",clientId:"a",matterId:"ma",amount:100}));
+ assert.equal(f.addAccount("a",data,{kind:"bank",ownership:"private",clientId:"a"}),null);
+ assert.equal(f.addAccount("a",data,{kind:"trust",ownership:"private",clientId:"foreign"}),null);
+ const trust=f.addAccount("a",data,{kind:"trust",ownership:"private",clientId:"a"});assert.ok(trust);
+ const entry=(accountId,clientId,direction,amount)=>f.recordAccountEntry("a",data,{accountId,clientId,direction,amount});
+ assert.equal(entry(trust.id,"b","in",100),null);assert.ok(entry(trust.id,"a","in",100));assert.equal(entry(trust.id,"a","out",101),null);assert.ok(entry(trust.id,"a","out",100));
+ assert.equal(entry("trust-general","b","out",100),null);assert.ok(entry("trust-general","b","in",100));assert.equal(entry("trust-general","b","out",101),null);
+ assert.equal(entry("bank","a","in",100),null);assert.equal(f.read("b",data).expenses.length,0);
+ f.reset("a");assert.equal(f.read("a",data).groups.length,0);
+});
+
+test("finance provenance, pending queue and correction preserve source records and scoped revisions",async()=>{
+ const {createFinanceWorkspace,financeWorkQueue,financeProvenance}=await import("./finance-workspace.mjs");
+ const data={people:[{id:"a",kind:"client"},{id:"b",kind:"client"}],matters:[{id:"ma",clientIds:["a"]},{id:"mb",clientIds:["b"]}]};
+ const f=createFinanceWorkspace(),v=f.revision("a",data),other=f.revision("b",data);
+ assert.deepEqual(financeWorkQueue(f.read("a",data)).map(r=>r.id),["c3","c4"]);
+ assert.equal(financeWorkQueue(f.read("a",data),{clientId:"b"}).length,0);
+ assert.equal(financeProvenance(f.read("a",data).charges[0]).origin,"נתון שהוכן מראש בדמו");
+ assert.equal(financeProvenance({origin:"__proto__"}).origin,"מקור לא ידוע");
+ assert.equal(f.transition("a",data,"c3","approved"),false);assert.equal(f.revision("a",data),v);
+ assert.ok(f.transition("a",data,"c3","review"));assert.notEqual(f.revision("a",data),v);assert.equal(f.revision("b",data),other);
+ const g=f.group("a",data,["c1","c2"],"request");assert.equal(financeProvenance(g).sourceCount,2);
+ assert.equal(f.cancelRequest("b",data,g.id),false);assert.equal(f.cancelRequest("a",data,g.id),true);assert.equal(f.cancelRequest("a",data,g.id),false);assert.equal(f.closeRequest("a",data,g.id),false);
+ let s=f.read("a",data);assert.equal(s.groups.find(x=>x.id===g.id).status,"cancelled");assert.deepEqual(s.groups.find(x=>x.id===g.id).ids,g.ids);assert.ok(s.charges.filter(c=>g.ids.includes(c.id)).every(c=>c.status==="approved"&&!c.groupId));
+ const next=f.group("a",data,g.ids,"request");assert.notEqual(next.id,g.id);assert.ok(f.closeRequest("a",data,next.id));assert.equal(f.cancelRequest("a",data,next.id),false);
+ s=f.read("a",data);const invoice=s.groups.find(x=>x.source===next.id);assert.equal(financeProvenance(invoice).source,next.id);assert.equal(f.cancelRequest("a",data,invoice.id),false);
+ const e=f.addExpense("a",data,{kind:"client",clientId:"a",matterId:"ma",amount:100});const entry=f.recordAccountEntry("a",data,{accountId:"trust-general",clientId:"b",direction:"in",amount:100});
+ const all=financeWorkQueue(f.read("a",data)),context=financeWorkQueue(f.read("a",data),{clientId:"a",matterId:"ma"});assert.ok(all.some(r=>r.id===entry.id));assert.ok(context.some(r=>r.id===e.id));assert.ok(!context.some(r=>r.kind==="account"));assert.equal(financeWorkQueue(f.read("a",data),{clientId:"b",matterId:"mb"}).length,0);
+ const beforeReset=f.revision("a",data);f.reset("a");assert.notEqual(f.revision("a",data),beforeReset);assert.equal(f.read("a",data).groups.length,0);
+});

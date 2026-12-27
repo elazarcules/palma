@@ -101,13 +101,9 @@ do $$ begin
 end $$;
 reset role;
 update public.memberships set active=true where workspace_id=(select v::uuid from fx where k='w') and user_id='b1000000-0000-0000-0000-000000000001';
-insert into public.memberships(workspace_id,user_id,role,active) values((select v::uuid from fx where k='w'),'b1000000-0000-0000-0000-000000000003','staff',false);
+
 set local role authenticated;
 do $$ begin
- begin
-  perform public.palma_accept_office_invite(repeat('3',64));
-  raise exception 'Disabled membership reactivated';
- exception when insufficient_privilege then null; end;
  begin
   perform public.palma_accept_office_invite(repeat('1',64));
   raise exception 'Revoked token accepted';
@@ -122,7 +118,27 @@ do $$ begin
  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
-do $$ begin
+-- With a live inviter and no existing membership, an unconfirmed recipient is denied.
+update auth.users set email_confirmed_at=null where id='b1000000-0000-0000-0000-000000000003';
+set local role authenticated;
+do $ begin
+ begin
+  perform public.palma_accept_office_invite(repeat('3',64));
+  raise exception 'Unconfirmed recipient accepted';
+ exception when insufficient_privilege then null; end;
+end $;
+reset role;
+update auth.users set email_confirmed_at=now() where id='b1000000-0000-0000-0000-000000000003';
+insert into public.memberships(workspace_id,user_id,role,active) values((select v::uuid from fx where k='w'),'b1000000-0000-0000-0000-000000000003','staff',false);
+set local role authenticated;
+do $ begin
+ begin
+  perform public.palma_accept_office_invite(repeat('3',64));
+  raise exception 'Disabled membership reactivated';
+ exception when insufficient_privilege then null; end;
+end $;
+reset role;
+do $ begin
  if (select count(*) from palma_private.audit_events where action in ('office.invitation.created','office.invitation.accepted'))<>2 then raise exception 'Audit mismatch'; end if;
  if (select count(*) from palma_private.office_invitations where state='accepted')<>1 then raise exception 'Invitation state mismatch'; end if;
  if (select count(*) from palma_private.audit_events where action='office.invitation.revoked')<>1 then raise exception 'Revoke audit mismatch'; end if;

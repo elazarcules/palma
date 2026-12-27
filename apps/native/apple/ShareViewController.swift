@@ -1,3 +1,4 @@
+// @palma-gap connect.apple-share
 import UIKit
 import UniformTypeIdentifiers
 

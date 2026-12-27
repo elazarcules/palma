@@ -1,0 +1,23 @@
+name: Palma Sign reference tests
+on:
+  pull_request:
+    paths:
+      - 'packages/sign/**'
+      - '.github/workflows/sign-reference.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/sign/**'
+      - '.github/workflows/sign-reference.yml'
+permissions:
+  contents: read
+jobs:
+  sign-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test packages/sign/*.test.mjs

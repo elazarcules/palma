@@ -12,7 +12,7 @@ button.quiet{background:transparent;border-color:transparent;color:var(--accent)
 @media(hover:hover){button:not(:disabled):hover{background:var(--soft)}button.primary:not(:disabled):hover{background:var(--accent-hover)}}
 @media(prefers-reduced-motion:no-preference){button{transition:background-color var(--palma-feedback),transform var(--palma-press)}button:active:not(:disabled){transform:scale(.985)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-.palma-mark{display:inline-block;flex:none;width:32px;height:32px;background:var(--brand-ink);mask:url("./mark-32.svg") center/contain no-repeat;-webkit-mask:url("./mark-32.svg") center/contain no-repeat}
+.palma-mark{display:inline-block;flex:none;width:32px;height:32px;background:var(--accent);mask:url("./mark-32.svg") center/contain no-repeat;-webkit-mask:url("./mark-32.svg") center/contain no-repeat}
 @media(max-width:700px){.palma-mark{width:24px;height:24px;mask-image:url("./mark-24.svg");-webkit-mask-image:url("./mark-24.svg")}}
 @media(forced-colors:active){.palma-mark{forced-color-adjust:none;background:CanvasText}}
 

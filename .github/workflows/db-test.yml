@@ -98,6 +98,24 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/worktime-clocks.sql
       - name: Run concurrent worktime and mixed-clock HTTP smoke
         run: node tests/worktime-http.mjs
+      - name: Run versioned commercial terms SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-terms.sql
+      - name: Run scoped agreement draft assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-agreement-drafts.sql
+      - name: Run canonical party directory assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/canonical-parties.sql
+      - name: Run agreement party binding assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/agreement-party-bindings.sql
+      - name: Run agreement internal review assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-agreement-review.sql
+      - name: Run solo agreement review assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-solo-review.sql
+      - name: Run workspace stationery assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/workspace-letterheads.sql
+      - name: Run workspace brand asset assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/workspace-brand-assets.sql
+      - name: Run named stationery library assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/workspace-template-library.sql
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup

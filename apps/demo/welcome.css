@@ -1,4 +1,5 @@
 @import url("./packages/design-system/tokens.css");
+@import url("./packages/design-system/brand.css");
 :root{color-scheme:light dark;--welcome-bg:#f8f8f6;--welcome-fg:#191b19;--welcome-muted:#606862;--welcome-line:#d5d9d5;--welcome-surface:#fff;--welcome-accent:#203d34;--welcome-button:#fff}
 @media(prefers-color-scheme:dark){:root{--welcome-bg:#000;--welcome-fg:#eee;--welcome-muted:#a9afa9;--welcome-line:#353936;--welcome-surface:#111;--welcome-accent:#e2e9e4;--welcome-button:#111}}
 *{box-sizing:border-box}body{margin:0;background:var(--welcome-bg);color:var(--welcome-fg);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.5}button,input,a{font:inherit}button,a,input{touch-action:manipulation}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:4px}[hidden]{display:none!important}
@@ -14,3 +15,5 @@
 .check{min-block-size:var(--palma-target)}
 #step-status:not([hidden]){border-inline-start:3px solid currentColor;padding-inline-start:var(--palma-space-2)}
 @media(forced-colors:active){.welcome-mark{color:CanvasText}}
+
+.identity .palma-primary-logo{display:block;margin-inline:auto}

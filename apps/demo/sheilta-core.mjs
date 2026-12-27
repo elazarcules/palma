@@ -1,3 +1,5 @@
+// @palma-gap sheilta.model-gateway
+// @palma-gap sheilta.legal-research
 // Synthetic only. No model calls, storage, network, or trusted ACL claims.
 export function examplesFor(data,matter=null){
  const matters=data.matters.filter(m=>matter===null||m.id===matter);

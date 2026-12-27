@@ -1,4 +1,10 @@
+// @palma-gap documents.claim-analysis
+// @palma-gap documents.comparison-workflow
 import {semanticLabel} from "/packages/design-system/semantic.mjs";
+import {mountLetterheads} from "/letterheads.mjs";
+import {mountPartyDirectory} from "/party-directory.mjs";
+import {mountMatterCommercial} from "/matter-commercial.mjs";
+import {mountFinanceTerms} from "/finance-terms.mjs";
 import {mountConnectedTime} from "/time-live-view.mjs";
 import {mountCalendar} from "/calendar.mjs";
 import {mountEvidenceReader} from "/evidence-reader.mjs";
@@ -10,14 +16,14 @@ import {discover,propose,executeReviewed} from "/packages/omnisurface/engine.mjs
 import {createContext} from "/packages/omnisurface/context.mjs";
 const $=id=>document.getElementById(id);
 let ctx=null,active=null,data=null,generation=0,busy=false,readScope=null,stopSkeletons=[],searchAbort=null,pendingIntake=null;
-let disposeCalendar=null,disposeCapture=null,disposeTime=null,disposeExports=[],disposePeople=[];
+let disposeCalendar=null,disposeCapture=null,disposeTime=null,disposeFinance=null,disposeExports=[],disposePeople=[];
 const deadlineReads=new Set();
 const route={palma_complete_task:"/api/complete-task",palma_request_comparison_in_workspace:"/api/compare"};
 function el(tag,text){let e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
 function button(t,fn){let b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;}
 function status(t){$("status").textContent=t;}
 async function api(path,p={},signal){const requestGeneration=generation;const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error",signal});if(signal?.aborted)throw new DOMException("Aborted","AbortError");if(!r.ok){if(r.status===401&&path!=="/api/login"&&generation===requestGeneration)clear();throw Error("הבקשה לא אושרה");}return r.json();}
-function stopReads(){for(const dispose of disposePeople)dispose();disposePeople=[];disposeTime?.();disposeTime=null;disposeCalendar?.();disposeCalendar=null;for(const dispose of disposeExports)dispose();disposeExports=[];disposeCapture?.();disposeCapture=null;for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
+function stopReads(){for(const dispose of disposePeople)dispose();disposePeople=[];disposeTime?.();disposeTime=null;disposeFinance?.();disposeFinance=null;disposeCalendar?.();disposeCalendar=null;for(const dispose of disposeExports)dispose();disposeExports=[];disposeCapture?.();disposeCapture=null;for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
 function clear(){cancelMotion($("app"));pendingIntake=null;stopReads();generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email","client-name","intake-title"])$(id).value="";}
 async function workspaces(preferred,known){const t=generation;let list=known??await api("/api/workspaces");if(t!==generation||!ctx)return;const select=$("workspace");select.replaceChildren();for(const w of list){let o=el("option",w.name);o.value=w.id;select.append(o);}if(preferred&&list.some(x=>x.id===preferred))select.value=preferred;if(!select.value)throw Error("אין מרחב זמין");await load(select.value);}
 async function load(w){
@@ -45,6 +51,12 @@ async function load(w){
  data={...primary.value,versions:[]};renderMatters();suggestions();
  if(["firm","project"].includes(data.workspace.kind))disposePeople.push(peopleDirectory($("team"),{workspace:w,current}));
  disposeTime=mountConnectedTime($("time-live"),{workspace:w,api,current});
+ disposeFinance=mountFinanceTerms($("finance-terms"),{workspace:w,api,current,onOpenMatter:id=>{
+  if(!current())return;const panel=document.getElementById("matter-"+id),details=panel?.querySelector("details.matter-commercial");
+  if(!details)return;details.open=true;details.querySelector("summary")?.focus({preventScroll:true});details.scrollIntoView({block:"nearest",behavior:"auto"});
+ }});
+ disposePeople.push(mountLetterheads($("letterheads"),{workspace:w,api,current}));
+ disposePeople.push(mountPartyDirectory($("party-directory"),{workspace:w,api,current,matters:data.matters,onMatterChanged:()=>current()?load(w):null}));
  disposeCalendar=mountCalendar($("calendar"),{workspace:w,api,current});
  disposeCapture=mountCapture($("capture"),{workspace:w,workspaceName:$("workspace").selectedOptions[0]?.textContent??"מרחב נבחר",documents:data.resources.filter(r=>r.kind==="document").map(r=>({id:r.id,title:(data.matters.find(m=>m.id===r.matter_id)?.title??"תיק")+" · "+r.title})),api,current});
  status("תיקים ומשימות זמינים");
@@ -221,12 +233,12 @@ function peopleDirectory(root,{workspace,matter=null,current}){
 function renderMatters(){
  $("matters").replaceChildren(el("h2","תיקים ומשימות"));
  for(const m of data.matters){
-  let panel=el("section");panel.className="panel";panel.append(el("h3",m.title));
+  let panel=el("section");panel.className="panel";panel.id="matter-"+m.id;panel.append(el("h3",m.title));
   const intake=data.intakes?.find(x=>x.matter_id===m.id);if(intake){const line=el("p","לקוח: ");line.append(el("bdi",intake.client_name));panel.append(line);}
   for(const r of data.resources.filter(r=>r.matter_id===m.id)){let row=el("div");row.className="palma-resource-row";row.append(el("span",r.title),semanticLabel(document,r.kind==="task"?(r.status==="completed"?"success":"review"):"document",r.kind==="task"?(r.status==="completed"?"הושלמה":"משימה"):"מסמך",{pill:true}));if(r.kind==="task"&&r.status!=="completed")row.append(button("סקירה והשלמה",()=>{select("task",r.id);choose("task.complete");}));panel.append(row);}
   const input=el("input");input.maxLength=240;input.placeholder="כותרת סינתטית";input.setAttribute("aria-label","כותרת משימה או מסמך בתיק "+m.title);
   const create=kind=>async()=>{if(!input.value.trim()||busy)return;busy=true;const g=generation;try{await api("/api/create-"+kind,{workspace:active,matter:m.id,title:input.value});if(g===generation)await load(active);}catch{status("יצירת הפריט נכשלה");}finally{busy=false;}};
-  panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));panel.append(deadlinePanel(m),professionalAuditPanel(m));const people=el("section");panel.append(people);const g=generation,w=active;disposePeople.push(peopleDirectory(people,{workspace:w,matter:m.id,current:()=>ctx!==null&&active===w&&generation===g}));$("matters").append(panel);
+  panel.append(input,button("משימה חדשה",create("task")),button("רשומת מסמך",create("document")));panel.append(deadlinePanel(m),professionalAuditPanel(m));const people=el("section");panel.append(people);const g=generation,w=active;disposePeople.push(peopleDirectory(people,{workspace:w,matter:m.id,current:()=>ctx!==null&&active===w&&generation===g}));const commercial=el("section");panel.append(commercial);disposePeople.push(mountMatterCommercial(commercial,{workspace:w,matter:m.id,api,current:()=>ctx!==null&&active===w&&generation===g}));$("matters").append(panel);
  }
 }
 

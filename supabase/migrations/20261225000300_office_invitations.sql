@@ -41,6 +41,18 @@ returns boolean language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function palma_private.can_admin_office(uuid,uuid) from public,anon,authenticated,service_role;
 
+-- Hold the relevant admin membership row through the business transaction.
+-- Call after the workspace row lock; future membership mutations must use the same order.
+create function palma_private.lock_office_admin(a uuid,w uuid)
+returns boolean language plpgsql security definer set search_path='' as $
+begin
+ perform 1 from public.memberships m join public.workspaces x on x.id=m.workspace_id
+ where m.user_id=a and m.workspace_id=w and m.active and m.role in ('owner','admin')
+ and x.kind in ('firm','project') for share of m;
+ return found;
+end $;
+revoke all on function palma_private.lock_office_admin(uuid,uuid) from public,anon,authenticated,service_role;
+
 -- These three operations are accessible only to the server-side WebAuthn verifier.
 create function public.palma_begin_office_invite_challenge(p_actor uuid,p_session uuid,p_workspace uuid,p_email text,p_role text,p_challenge text,p_credentials text[])
 returns uuid language plpgsql security definer set search_path='' as $$
@@ -99,7 +111,7 @@ declare a uuid:=palma_private.actor(); c palma_private.office_invite_challenges%
 begin
  if a is null or not palma_private.can_admin_office(a,p_workspace) then raise exception 'Invitation unavailable' using errcode='42501'; end if;
  perform 1 from public.workspaces where id=p_workspace for update;
- if not palma_private.can_admin_office(a,p_workspace) or palma_private.actor() is distinct from a
+ if not palma_private.lock_office_admin(a,p_workspace) or palma_private.actor() is distinct from a
  then raise exception 'Invitation unavailable' using errcode='42501'; end if;
  select * into c from palma_private.office_invite_challenges where id=p_proof for update;
  if not found or c.actor is distinct from a or c.session_id::text is distinct from auth.jwt()->>'session_id'
@@ -127,9 +139,9 @@ begin
  if not found then raise exception 'Invitation unavailable' using errcode='42501'; end if;
  perform 1 from public.workspaces where id=w for update;
  select * into inv from palma_private.office_invitations where workspace_id=w and token_hash=extensions.digest(p_token,'sha256') for update;
- select lower(email) into e from auth.users where id=a and email_confirmed_at is not null;
+ select lower(btrim(email)) into e from auth.users where id=a and email_confirmed_at is not null for share;
  if inv.id is null or inv.state<>'pending' or inv.expires_at<=clock_timestamp() or inv.recipient_email is distinct from e
- or not palma_private.can_admin_office(inv.inviter,w) or palma_private.actor() is distinct from a
+ or not palma_private.lock_office_admin(inv.inviter,w) or palma_private.actor() is distinct from a
  then raise exception 'Invitation unavailable' using errcode='42501'; end if;
  -- Existing or disabled memberships are not elevated or reactivated by an invitation.
  insert into public.memberships(workspace_id,user_id,role) values(w,a,inv.requested_role) on conflict do nothing;
@@ -144,7 +156,7 @@ declare a uuid:=palma_private.actor();
 begin
  if a is null or not palma_private.can_admin_office(a,p_workspace) then raise exception 'Invitation unavailable' using errcode='42501'; end if;
  perform 1 from public.workspaces where id=p_workspace for update;
- if not palma_private.can_admin_office(a,p_workspace) or palma_private.actor() is distinct from a
+ if not palma_private.lock_office_admin(a,p_workspace) or palma_private.actor() is distinct from a
  then raise exception 'Invitation unavailable' using errcode='42501'; end if;
  update palma_private.office_invitations set state='revoked' where id=p_invitation and workspace_id=p_workspace and state='pending';
  if not found then return false; end if;
