@@ -1,10 +1,10 @@
 import {glide,motionEnter,cancelMotion} from "./flow.mjs";
 import {mountFinanceComposer} from "./finance-composer.mjs";
 import {semanticLabel} from "./semantic.mjs";
-import {FINANCE_INTENTS,parseDemoAgorot,formatDemoAgorot} from "./finance-draft.mjs";
+import {FINANCE_INTENTS,parseDemoAgorot} from "./finance-draft.mjs";
 import {DOCUMENT_CHOICES,CHARGE_STATES,createFinanceWorkspace} from "./finance-workspace.mjs";
 import {mountActionReview} from "./surface-controller.mjs";
-// F1 synthetic preview: only local demo drafts, no financial records or external operations.
+// Synthetic workspace preview: only in-memory fixture records and no external operations.
 export function mountFinancePreview(host,{initial="overview",allowed=()=>true,workspace=createFinanceWorkspace(),scope="demo",data=()=>({people:[],matters:[]}),contextMatter=null,contextClient=null}={}){
  const doc=host.ownerDocument;
  const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -16,8 +16,8 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
  function pair(parent,title,description,action){const r=el("div",undefined,"pf-row palma-template-row"),body=el("div");body.append(el("h3",title),el("p",description,"muted"));r.append(body);if(action)r.append(action);parent.append(r);}
  function go(id){if(!tabs.some(([key])=>key===id)||id===current&&!composer)return;draftComposer.close({restore:false});current=id;composer=null;render(true);}
  const future=(label="טרם זמין")=>el("span",label,"pf-future");
- const notice=el("p","תצוגת דוגמה בלבד · אין נתונים כספיים אמיתיים, הפקת מסמכים, חיובים או חיבור לספק.","pf-notice");
- const nav=el("nav",undefined,"pf-nav palma-glide-nav");nav.setAttribute("aria-label","ניווט כספים");
+ const notice=el("p","תצוגת דוגמה בלבד · אין נתונים כספיים אמיתיים, הפקת מסמכים תקפים או חיבור לספק.","pf-notice");
+ const nav=el("nav",undefined,"pf-nav palma-glide-nav");nav.setAttribute("aria-label","ניווט כספים");if(contextMatter||contextClient)nav.dataset.financeContext="true";
  const controls=new Map();for(const [id,label] of tabs){const b=button(label,()=>go(id),"quiet nav-button");b.dataset.financeTab=id;controls.set(id,b);nav.append(b);}
  const body=el("div",undefined,"pf-body");root.append(notice,nav,body);
  const draftComposer=mountFinanceComposer(root,{allowed:()=>!disposed&&allowed(),family:"finance"});
@@ -37,7 +37,7 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
   const create=el("div",undefined,"pf-work-form"),kind=selectField(create,"סוג חיוב",[["time","שעות עבודה"],["fee","שכר טרחה"],["hearing","דיון"],["expense","הוצאה לחיוב"]],"time");
   const clients=scopedClients(),client=selectField(create,"לקוח לחיוב",[["","בחירת לקוח"],...clients.map(p=>[p.id,p.name])],clients.length===1?clients[0].id:"",()=>{fill();validate();});
   const matter=selectField(create,"תיק לחיוב",[["","ללא תיק"]],"");
-  function fill(){matter.replaceChildren();for(const [id,label] of [["","ללא תיק"],...data().matters.filter(m=>m.clientIds.includes(client.value)&&(!contextMatter||m.id===contextMatter)).map(m=>[m.id,m.title])]){const o=el("option",label);o.value=id;matter.append(o);}if(contextMatter&&[...matter.options].some(o=>o.value===contextMatter))matter.value=contextMatter;}
+  function fill(){matter.replaceChildren();for(const [id,label] of [["","ללא תיק"],...data().matters.filter(m=>m.clientIds.includes(client.value)&&(!contextMatter||m.id===contextMatter)).map(m=>[m.id,m.title])]){const o=el("option",label);o.value=id;matter.append(o);}if(contextMatter&&[...matter.options].some(o=>o.value===contextMatter)){matter.value=contextMatter;matter.disabled=true;}}
   fill();
   const label=el("label","סכום חיוב לדוגמה (₪)"),amount=el("input");amount.type="text";amount.inputMode="decimal";amount.maxLength=10;amount.autocomplete="off";label.append(amount);create.append(label);
   const add=button("סקירת חיוב חדש",()=>{const d={kind:kind.value,clientId:client.value,matterId:matter.value||null,amount:parseDemoAgorot(amount.value)};confirm(add,"סקירת חיוב חדש",[["סוג",kind.selectedOptions[0].textContent],["לקוח",clientName(d.clientId)],["תיק",matterName(d.matterId)],["סכום",money(d.amount)]],()=>workspace.addCharge(scope,data(),d),"שמירת חיוב כטיוטה");});
@@ -63,19 +63,20 @@ export function mountFinancePreview(host,{initial="overview",allowed=()=>true,wo
  }
  function renderExpenses(){
   const p=card("קליטת הוצאה","הזנת טיוטה מקומית בלבד. אין העלאת מסמכים, רישום בספרים או תשלום.");
-  selectField(p,"סוג הוצאה",[["office","הוצאות משרד"],["client","הוצאות לקוח / תיק"]],expenseKind,v=>{expenseKind=v;render();});
+  selectField(p,"סוג הוצאה",(contextMatter||contextClient)?[["client","הוצאות לקוח / תיק"]]:[["office","הוצאות משרד"],["client","הוצאות לקוח / תיק"]],expenseKind,v=>{expenseKind=v;render();});
   const clients=scopedClients();
   let client=null,matter=null;
   if(expenseKind==="client"){
    client=selectField(p,"לקוח להוצאה",[["","בחירת לקוח"],...clients.map(p=>[p.id,p.name])],clients.length===1?clients[0].id:"",()=>{fillMatters();validate();});
    matter=selectField(p,"תיק להוצאה",[["","ללא תיק"]],"");
-   function fillMatters(){matter.replaceChildren();for(const [id,name] of [["","ללא תיק"],...data().matters.filter(m=>m.clientIds.includes(client.value)&&(!contextMatter||m.id===contextMatter)).map(m=>[m.id,m.title])]){const o=el("option",name);o.value=id;matter.append(o);}if(contextMatter&&[...matter.options].some(o=>o.value===contextMatter))matter.value=contextMatter;}
+   function fillMatters(){matter.replaceChildren();for(const [id,name] of [["","ללא תיק"],...data().matters.filter(m=>m.clientIds.includes(client.value)&&(!contextMatter||m.id===contextMatter)).map(m=>[m.id,m.title])]){const o=el("option",name);o.value=id;matter.append(o);}if(contextMatter&&[...matter.options].some(o=>o.value===contextMatter)){matter.value=contextMatter;matter.disabled=true;}}
    fillMatters();
   }
   const label=el("label","סכום דוגמה (₪)"),amount=el("input");amount.type="text";amount.inputMode="decimal";amount.maxLength=10;amount.autocomplete="off";label.append(amount);p.append(label);
   const save=button("סקירת הוצאה",()=>{const draft={kind:expenseKind,clientId:client?.value||null,matterId:matter?.value||null,amount:parseDemoAgorot(amount.value)};confirm(save,"סקירת הוצאה",[["סוג",draft.kind==="office"?"משרד":"לקוח / תיק"],["לקוח",clientName(draft.clientId)],["תיק",matterName(draft.matterId)],["סכום",money(draft.amount)]],()=>workspace.addExpense(scope,data(),draft),"שמירת טיוטת הוצאה");},"primary");
   function validate(){save.disabled=parseDemoAgorot(amount.value)===null||expenseKind==="client"&&!client?.value;}amount.addEventListener("input",validate);validate();p.append(save);body.append(p);
-  for(const [kind,title] of [["office","הוצאות משרד"],["client","הוצאות לקוחות ותיקים"]]){const q=card(title,"טיוטות הוצאות לפי סיווג");const rows=workspace.read(scope,data()).expenses.filter(e=>e.kind===kind&&(!contextMatter||e.matterId===contextMatter)&&(!contextClient||e.clientId===contextClient));if(!rows.length)q.append(el("p","אין טיוטות הוצאה.","muted"));for(const e of rows)pair(q,"הוצאה בדמו",money(e.amount)+" · "+(e.kind==="office"?"משרד":clientName(e.clientId)+" · "+matterName(e.matterId))+" · טיוטה");body.append(q);}
+  for(const [kind,title] of [["office","הוצאות משרד"],["client","הוצאות לקוחות ותיקים"]].filter(([kind])=>!(contextMatter||contextClient)||kind==="client")){const q=card(title,"טיוטות הוצאות לפי סיווג");const rows=workspace.read(scope,data()).expenses.filter(e=>e.kind===kind&&(!contextMatter||e.matterId===contextMatter)&&(!contextClient||e.clientId===contextClient));if(!rows.length)q.append(el("p","אין טיוטות הוצאה.","muted"));for(const e of rows)pair(q,"הוצאה בדמו",money(e.amount)+" · "+(e.kind==="office"?"משרד":clientName(e.clientId)+" · "+matterName(e.matterId))+" · טיוטה");body.append(q);}
+  if(contextMatter||contextClient)return;
   const self=card("חשבונית עצמית","רישום מתקדם בצד ההוצאות, במקרים המותרים לפי הדין. אינו תחליף לחשבונית רגילה.");const trigger=button("המחשה",()=>draftComposer.open("חשבונית עצמית",trigger));pair(self,"סקירת חשבונית עצמית","נדרשים סוג העסקה, פרטי הצד השני, עילת החיוב ואישור חשבונאי.",trigger);body.append(self);
  }
  function renderAccounts(){
