@@ -61,6 +61,8 @@ do $$declare w uuid:=(select v from ft where k='w');a uuid:=(select v from ft wh
  if public.palma_brand_read(w,a,h)->>'png' is distinct from (select data from img) then raise exception 'Normalized owner preview';end if;
  perform public.palma_brand_publish(w,a,h);
  if public.palma_brand_publish(w,a,h)->>'replayed' is distinct from 'true' then raise exception 'Publish replay';end if;
+ begin perform public.palma_brand_discard(w,a);raise exception 'Published discard';exception when insufficient_privilege then null;end;
+ if public.palma_brand_discard(w,(public.palma_brand_stage(w,gen_random_uuid(),'Discard fixture',(select data from img))->>'id')::uuid)->>'state' is distinct from 'rejected' then raise exception 'Discard failed';end if;
  r:=public.palma_letterhead_save(w,'he',0,gen_random_uuid(),l);
  if r#>>'{layout,logos,header,digest}' is distinct from h then raise exception 'Binding';end if;
  begin perform public.palma_letterhead_save(w,'he',1,gen_random_uuid(),jsonb_set(l,'{logos,header,digest}',to_jsonb(repeat('0',64))));raise exception 'Forged digest';exception when insufficient_privilege then null;end;
@@ -72,5 +74,10 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-00000000
 do $$declare w uuid:=(select v from ft where k='w');a uuid:=(select v from ft where k='asset');h text:=(select digest from img);begin
  if public.palma_brand_read(w,a,h)->>'png' is distinct from (select data from img) then raise exception 'Published read';end if;
  begin perform public.palma_brand_read((select v from ft where k='other'),a,h);raise exception 'Cross workspace';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
+do $$begin
+ if exists(select 1 from palma_private.brand_assets where state='rejected' and (raw is not null or normalized is not null)) then raise exception 'Discard retained data';end if;
+ begin delete from palma_private.brand_assets where state='published';raise exception 'Published deletion';exception when object_not_in_prerequisite_state then null;end;
 end$$;
 rollback;
