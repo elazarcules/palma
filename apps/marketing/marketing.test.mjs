@@ -27,3 +27,49 @@ test("supplied brand vector and license integrity",()=>{
   assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),sha,name);
  }
 });
+
+test("editorial site uses paired substantive routes and no auto-rotating hero",()=>{
+ assert.equal(locales.he.pages.length,42);
+ for(const [lang,l] of Object.entries(locales)){
+  const home=renderPage(lang,l.pages[0]);
+  assert.ok(home.includes(l.heroTitle));assert.ok(home.includes(l.specimen.caption));
+  assert.equal((home.match(/<details>/g)||[]).length,l.faqs.length);
+  assert.ok(!home.includes("data-hero"));assert.ok(!home.includes("Hi, Palma"));
+  const routes=new Set(l.pages.map(p=>p.slug));
+  for(const item of [...l.capabilities,...l.journeys])assert.ok(routes.has(item[2]),item[2]);
+  for(const p of l.pages){
+   assert.ok(!renderPage(lang,p).includes("<script"),p.slug);
+   assert.ok(!renderPage(lang,p).includes("Hi, Palma"),p.slug);
+  }
+ }
+});
+
+test("thirty bilingual editorial guides have distinct intent, visible content and valid metadata",()=>{
+ const expectedClusters=["office","matters","time","trust","digital"];
+ for(const [lang,l] of Object.entries(locales)){
+  const drafts=l.pages.filter(p=>p.editorialStatus==="draft");
+  assert.equal(drafts.length,30);
+  assert.equal(new Set(l.pages.map(p=>p.slug)).size,l.pages.length);
+  assert.equal(new Set(l.pages.map(p=>p.title)).size,l.pages.length);
+  assert.equal(new Set(l.pages.map(p=>p.description)).size,l.pages.length);
+  for(const c of expectedClusters)assert.equal(drafts.filter(p=>p.cluster===c).length,6);
+  const routes=new Set(l.pages.map(p=>p.slug));
+  const library=renderPage(lang,l.pages.find(p=>p.slug==="knowledge"));
+  for(const p of drafts){
+   assert.equal(p.sections.length,3);assert.equal(p.checklist.length,4);
+   assert.ok(routes.has(p.product));
+   assert.ok(library.includes(p.slug+"/"),p.slug);
+   const html=renderPage(lang,p);
+   assert.ok(html.includes('class="article-toc"'));assert.ok(html.includes('id="checklist"'));
+   assert.ok(html.includes('class="guide-product"'));assert.ok(html.includes('class="breadcrumb"'));
+   assert.ok(html.includes('noindex,nofollow'));
+   const live=renderPage(lang,p,{preview:false});
+   const json=JSON.parse(live.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+   assert.equal(json["@graph"][0]["@type"],"Article");
+   assert.equal(json["@graph"][0].headline,p.title);
+   assert.equal(json["@graph"][1]["@type"],"BreadcrumbList");
+   assert.ok(live.includes('rel="canonical" href="'+DOMAINS.marketing+"/"+pagePath(lang,p.slug)+'"'));
+  }
+ }
+ assert.equal((sitemap().match(/<loc>/g)||[]).length,84);
+});
