@@ -31,6 +31,25 @@ try{
  const team=await call("/api/team-page",{workspace:firm.data},a.cookie);
  assert.equal(team.status,200);assert.equal(team.data.items.length,1);assert.equal(team.data.items[0].role,"owner");assert.equal(team.data.next,null);
  assert.equal((await call("/api/team-page",{workspace:firm.data},b.cookie)).status,403);
+ // Finance grant fixtures: provision only in the disposable local database.
+ const entity=randomUUID();
+ execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:54322/postgres","-v","ON_ERROR_STOP=1","-c","insert into palma_private.finance_entities(id,workspace_id,label) values ('"+entity+"','"+firm.data+"','Synthetic billing entity'); insert into palma_private.finance_terms_grants(workspace_id,entity_id,actor,permission) values ('"+firm.data+"','"+entity+"','"+a.data.actor+"','edit');"],{stdio:"ignore"});
+ const entities=await call("/api/finance-entities",{workspace:firm.data,after:null},a.cookie);assert.equal(entities.status,200);assert.equal(entities.data.length,1);assert.equal(entities.data[0].id,entity);
+ assert.equal((await call("/api/finance-entities",{workspace:firm.data,after:null},b.cookie)).status,403);
+ const terms={currency:"ILS",items:[{level:"default",key:"default",rate:60000,unit:6,rounding:"up"}]};
+ const draft={workspace:firm.data,entity,object:null,operation:randomUUID(),expected:0,kind:"rate-card",title:"Synthetic rate",from:"2026-12-27",until:null,terms};
+ const saved=await call("/api/finance-save",draft,a.cookie);assert.equal(saved.status,200);assert.equal(saved.data.state,"draft");assert.equal(saved.data.postable,false);
+ const replay=await call("/api/finance-save",draft,a.cookie);assert.equal(replay.data.replayed,true);assert.equal(replay.data.object,saved.data.object);
+ const update={...draft,object:saved.data.object,operation:randomUUID(),expected:1,terms:{currency:"ILS",items:[{...terms.items[0],rate:65000}]}};
+ assert.equal((await call("/api/finance-save",update,a.cookie)).data.version,2);
+ assert.equal((await call("/api/finance-save",{...update,operation:randomUUID()},a.cookie)).data.status,"conflict");
+ const h=await call("/api/finance-history",{workspace:firm.data,entity,object:saved.data.object,before:null},a.cookie);assert.equal(h.status,200);assert.deepEqual(h.data.map(v=>v.terms.items[0].rate),[65000,60000]);
+ assert.equal((await call("/api/finance-save",{...draft,approved:true},a.cookie)).status,400);
+ assert.equal((await call("/api/finance-history",{workspace:w,entity,object:saved.data.object,before:null},a.cookie)).status,403);
+ assert.equal((await call("/api/finance-save",draft,b.cookie)).status,403);
+ execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:54322/postgres","-v","ON_ERROR_STOP=1","-c","update palma_private.finance_terms_grants set active=false where entity_id='"+entity+"';"],{stdio:"ignore"});
+ assert.equal((await call("/api/finance-save",draft,a.cookie)).status,403);
+ assert.equal((await call("/api/finance-entities",{workspace:firm.data,after:null},a.cookie)).data.length,0);
  const matter=await call("/api/create-matter",{workspace:w,title:"חוזה סינתטי"},a.cookie);assert.equal(matter.status,200);
  const people=await call("/api/matter-people-page",{workspace:w,matter:matter.data},a.cookie);
  assert.equal(people.status,200);assert.equal(people.data.items.length,1);assert.equal(people.data.items[0].user_id,a.data.actor);
