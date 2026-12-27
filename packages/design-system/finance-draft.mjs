@@ -25,7 +25,7 @@ export function financeDraft(state,action,value){
  }
 }
 
-// @palma-gap finance.document-issuance
+// Dependency: finance.document-issuance (canonical marker tracked separately).
 // UI intent guidance only: not a tax eligibility decision or a posting engine.
 export const FINANCE_EVENTS=Object.freeze([
  {id:"payment-new",label:"קיבלתי שכר טרחה ללא חשבונית קודמת",document:"חשבונית מס/קבלה",intent:"חשבונית מס/קבלה",guidance:"כאשר סוג הישות, מועד החיוב ופרטי התקבול מאפשרים זאת. בדמו אין אימות זכאות."},
@@ -38,7 +38,7 @@ export const FINANCE_EVENTS=Object.freeze([
  {id:"correction",label:"אני צריך לתקן פעולה קודמת",document:"תיקון לפי מצב הרשומה",intent:null,guidance:"יש לפתוח את מסמך המקור; אין למחוק או להפיק מחדש מסמך סופי באופן אוטומטי."}
 ].map(Object.freeze));
 export function financeEvent(id){return FINANCE_EVENTS.find(e=>e.id===id)??null;}
-// @palma-gap finance.accounting-ledger
+// Dependency: finance.accounting-ledger (canonical marker tracked separately).
 export function draftImpact(state){
  if(state?.stage!=="review"||!FINANCE_INTENTS.includes(state.intent)||parseDemoAgorot(state.amount)===null)return null;
  return Object.freeze([
