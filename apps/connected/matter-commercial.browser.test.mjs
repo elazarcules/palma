@@ -13,7 +13,7 @@ try{
   const {mountMatterCommercial}=await import("/matter-commercial.mjs");
   const client={id:"client-a",display_name:"לקוח סינתטי",roles:["client"],can_link:true};
   const payer={id:"payer-a",display_name:"משלם סינתטי",roles:["payer"],can_link:true};
-  const parts=[],versions=[],receipts=[];window.calls=[];window.readOnly=false;window.reviewer=false;window.solo=false;let lost=true;const reviews=new Map();
+  const parts=[],versions=[],receipts=[];window.calls=[];window.readOnly=false;window.reviewer=false;window.solo=false;let lost=true;const reviews=new Map(),snapshots=new Map();
   window.dispose=mountMatterCommercial(document.querySelector("#host"),{workspace:"workspace-a",matter:"matter-a",current:()=>true,api:async(path,p)=>{
    if(p.workspace!=="workspace-a"||p.matter&&p.matter!=="matter-a")throw Error("scope");
    if(path==="/api/matter-party-capabilities")return {can_link:!window.readOnly};
@@ -25,6 +25,15 @@ try{
    if(path==="/api/finance-agreement-list")return p.entity==="entity-a"?versions.slice(0,1):[];
    if(path==="/api/finance-agreement-history")return versions;
    if(path==="/api/finance-agreement-receipts")return p.entity==="entity-a"?receipts:[];
+   if(path==="/api/finance-snapshot-read"||path==="/api/finance-snapshot-create"){
+    const existing=snapshots.get(p.version),state=reviews.get(p.version),eligible=!window.readOnly&&p.version===versions[0]?.version&&["internally-reviewed","self-reviewed"].includes(state);
+    if(existing)return existing;
+    if(path==="/api/finance-snapshot-read")return {status:"missing",version:p.version,postable:false,canCreate:eligible};
+    if(!eligible)throw Error("snapshot not eligible");
+    const v=versions.find(x=>x.version===p.version);
+    const snapshot={status:"saved",version:p.version,postable:false,canCreate:false,digest:"a".repeat(64),created_at:"2026-12-27T18:00:00Z",payload:{schema:"palma-commercial-snapshot-v1",agreement:p.agreement,version:p.version,signed:false,postable:false,legal_text_complete:false,entity:{label:"ישות קבועה לדוגמה"},matter:{title:"תיק קבוע לדוגמה"},parties:v.parties.map(b=>({...b,name:b.party===client.id?client.display_name:payer.display_name})),effective_from:v.effective_from,effective_until:v.effective_until,template:{id:v.template_id,version:v.template_version,kind:"fee-template",title:"תבנית קבועה",state:"draft",effective_from:"2026-01-01",effective_until:null,terms:{currency:"ILS",items:[{id:"fixed",kind:"fixed",amount:500000}]}},rate:null,review:{state}}};
+    snapshots.set(p.version,snapshot);return snapshot;
+   }
    if(path==="/api/finance-review-status"){
     const state=reviews.get(p.version)??"draft";
     return {version:p.version,state,latest:p.version===versions[0]?.version,bound:true,postable:false,events:[],canSubmit:state==="draft"&&!window.readOnly,canDecide:state==="in-review"&&window.reviewer,canSelfReview:state==="draft"&&window.solo&&!window.readOnly};
@@ -72,7 +81,7 @@ try{
  await root.getByRole("button",{name:"גרסאות הסכם תבנית קבועה"}).click();
  await root.getByText("גרסה 1 · 2027-01-01",{exact:true}).click();
  await root.getByText("משלם · משלם סינתטי",{exact:true}).waitFor();
- await root.getByText(/קבוע.*5,000/).waitFor();
+ await root.getByText(/קבוע.*5,000/).filter({visible:true}).waitFor();
  await root.getByRole("button",{name:"יצירת גרסת הסכם חדשה"}).click();
  assert.equal(await root.getByLabel("לקוח סינתטי",{exact:true}).isChecked(),true);
  assert.equal(await root.getByLabel("משלם סינתטי",{exact:true}).isChecked(),true);
@@ -126,7 +135,16 @@ try{
  assert.equal(await page.evaluate(()=>window.calls.at(-1).action),"self-review");
  await root.getByRole("button",{name:"גרסאות הסכם תבנית קבועה"}).click();
  await root.getByText("גרסה 2 · 2027-02-01",{exact:true}).click();
- await root.getByText("סקירה עצמית מתועדת",{exact:true}).waitFor();
+ await root.getByRole("region",{name:"סקירה פנימית"}).getByText("סקירה עצמית מתועדת",{exact:true}).waitFor();
+ await root.getByText("עותק תנאים מסחריים קבוע",{exact:true}).click();
+ await root.getByRole("button",{name:"הכנת עותק תנאים קבוע",exact:true}).click();
+ await root.getByText("נשמר. לא הופק מסמך או חיוב.",{exact:true}).waitFor();
+ await root.getByRole("button",{name:"גרסאות הסכם תבנית קבועה"}).click();
+ await root.getByText("גרסה 2 · 2027-02-01",{exact:true}).click();
+ await root.getByText("עותק תנאים מסחריים קבוע",{exact:true}).click();
+ await root.getByText("ישות קבועה לדוגמה",{exact:true}).waitFor();
+ await root.getByText(/טביעת SHA-256 של נתוני העותק/).waitFor();
+ assert.equal(await root.getByRole("button",{name:"הכנת עותק תנאים קבוע"}).count(),0);
  assert.equal(await root.getByRole("button",{name:"אישור פנימי בלבד",exact:true}).count(),0);
  await page.evaluate(()=>window.dispose());assert.equal(await root.locator("details").count(),0);assert.deepEqual(errors,[]);
  console.log("Matter commercial: empty matter, explicit roles, exact retry, pinned history, read scope and disposal");
