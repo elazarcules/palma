@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test apps/connected/evidence-reader.test.mjs packages/design-system/attention-policy.test.mjs apps/demo/motion-lab-02-model.test.mjs packages/design-system/surface-behavior.test.mjs packages/design-system/focus-governance.test.mjs packages/design-system/finance-draft.test.mjs packages/design-system/identity-preview.test.mjs
+      - run: node --test apps/connected/evidence-reader.test.mjs packages/design-system/attention-policy.test.mjs apps/demo/motion-lab-02-model.test.mjs packages/design-system/surface-behavior.test.mjs packages/design-system/focus-governance.test.mjs packages/design-system/finance-draft.test.mjs packages/design-system/finance-pricing.test.mjs packages/design-system/identity-preview.test.mjs
       - run: node --test apps/marketing/marketing.test.mjs
       - run: node scripts/build-demo.mjs
       - name: Install pinned test-only browser runner
@@ -60,6 +60,10 @@ jobs:
           node apps/connected/capture.browser.test.mjs
           node --test packages/design-system/time-live.test.mjs
           node apps/connected/time-live.browser.test.mjs
+          node apps/connected/finance-terms.browser.test.mjs
+          node apps/connected/matter-commercial.browser.test.mjs
+          node apps/connected/party-directory.browser.test.mjs
+          node apps/connected/letterheads.browser.test.mjs
 
       - name: Upload synthetic Fluid visual evidence
         if: always()

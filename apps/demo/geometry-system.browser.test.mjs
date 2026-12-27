@@ -91,7 +91,7 @@ try{
   const labels=await p.locator(".pf-metric .palma-semantic-label").evaluateAll(es=>es.map(e=>({role:e.dataset.role,text:e.textContent,icon:!!e.querySelector('svg[aria-hidden=true]')})));
   assert.deepEqual(labels.map(x=>x.role),["inflow","neutral","review","outflow"]);assert.ok(labels.every(x=>x.text&&x.icon));assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await p.locator('[data-finance-tab="income"]').click();
-  const invoice=p.locator(".pf-row").filter({has:p.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"});
+  const invoice=p.locator(".pf-row").filter({has:p.getByRole("heading",{name:"חשבונית מס",exact:true})}).getByRole("button",{name:"פתיחת טיוטה: חשבונית מס",exact:true});
   await invoice.click();const action=p.locator(".palma-action-dialog[open]"),amount=action.getByLabel("סכום דוגמה (₪)");
   await amount.fill("42.50");const compact=await action.boundingBox();
   assert.ok(compact.x>=-1&&compact.y>=-1&&compact.x+compact.width<=width+1&&compact.y+compact.height<=901,`Working bounds ${width}: ${JSON.stringify(compact)}`);
@@ -173,7 +173,7 @@ try{
  // times, not a mockup. The live form remains at final dimensions throughout.
  await route("finance").click();
  await journey.locator('[data-finance-tab="income"]').click();
- const trigger=journey.locator(".pf-row").filter({has:journey.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"});
+ const trigger=journey.locator(".pf-row").filter({has:journey.getByRole("heading",{name:"חשבונית מס",exact:true})}).getByRole("button",{name:"פתיחת טיוטה: חשבונית מס",exact:true});
  await trigger.scrollIntoViewIfNeeded();
  const morph=journey.locator(".palma-action-dialog[open]");
  const samples=await trigger.evaluate(e=>{
@@ -271,7 +271,7 @@ try{
   if(width<700){await page.locator('#mobile-nav [data-page="tools"]').click();await page.locator('[data-tool="finance"] button').click();}
   else await page.locator('#desktop-nav [data-page="finance"]').click();
   await page.locator('[data-finance-tab="income"]').click();
-  const button=page.locator(".pf-row").filter({has:page.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:"המחשה"});
+  const button=page.locator(".pf-row").filter({has:page.getByRole("heading",{name:"חשבונית מס",exact:true})}).getByRole("button",{name:"פתיחת טיוטה: חשבונית מס",exact:true});
   await button.scrollIntoViewIfNeeded();
   await poll(()=>page.locator("#content").evaluate(e=>e.getAnimations({subtree:true}).length===0));
   const sample=await button.evaluate(trigger=>new Promise(resolve=>{
