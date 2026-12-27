@@ -9,7 +9,7 @@ try{
  page.on("pageerror",e=>errors.push(e.message));
  await page.clock.setFixedTime(new Date(2026,11,20,12));
  await page.goto("http://127.0.0.1:4173/");
- await page.evaluate(()=>{localStorage.removeItem("palma-experience-v1");localStorage.removeItem("palma-theme");localStorage.removeItem("palma-appearance-v1");});
+ await page.evaluate(()=>{localStorage.clear();});
  await page.reload();
  await page.getByRole("heading",{name:"היום שלך",exact:true}).waitFor();
  const desktop=page.locator("#desktop-nav");
@@ -171,9 +171,9 @@ try{
  assert.equal(await sound.isChecked(),false);
  assert.equal(await page.getByText("מצב בית משפט / פגישה",{exact:true}).count(),0);
  await touch.uncheck();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-experience-v1")).haptics),false);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-preferences-v2:10000000-0000-0000-0000-000000000003")).devices[localStorage.getItem("palma-device-v1")].experience.haptics),false);
  await sound.check();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-experience-v1")).sound),true);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-preferences-v2:10000000-0000-0000-0000-000000000003")).devices[localStorage.getItem("palma-device-v1")].experience.sound),true);
  await sound.uncheck();
  await touch.check();
  const grace=page.getByRole("checkbox",{name:/השהיית השלמת משימה/});
@@ -318,7 +318,7 @@ try{
  await page.locator("#workspace").click();await page.locator("#settings-toggle").click();
  await page.getByRole("switch",{name:"מראה וחומר"}).uncheck();
  assert.equal(await page.locator("html").getAttribute("data-optical"),"baseline");
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-appearance-v1")).material),false);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("palma-preferences-v2:10000000-0000-0000-0000-000000000003")).devices[localStorage.getItem("palma-device-v1")].appearance.material),false);
  assert.equal(await page.locator("#workspace-name").innerText(),"המרחב שלי");
  await page.locator("#workspace").click();assert.equal(await page.locator("#workspace-dialog [data-workspace]").count(),2);await page.keyboard.press("Escape");assert.equal(await page.locator("#workspace-dialog").isVisible(),false);
  assert.equal(await page.locator(".privacy-mosaic").count(),0);
@@ -752,9 +752,9 @@ try{
  await fp.emulateMedia({forcedColors:"none"});
  assert.deepEqual(await finance.locator(".pf-value").allTextContents(),["—","—","—","—"]);
  await finance.getByRole("button",{name:"הכנסות וגבייה",exact:true}).click();
- for(const title of ["בקשת תשלום","הכנת חשבונית","תיעוד תקבול","הצעת שכר טרחה","תיקון מסמך"])assert.equal(await finance.getByRole("button",{name:"המחשה: "+title,exact:true}).count(),1);
- await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
- await finance.getByRole("heading",{name:"תצוגת אשף — הכנת חשבונית",exact:true}).waitFor();
+ for(const title of ["חשבונית מס/קבלה","קבלה","חשבונית מס","חשבון עסקה / דרישת תשלום","הצעת שכר טרחה","תיקון מסמך"])assert.equal(await finance.getByRole("button",{name:"המחשה: "+title,exact:true}).count(),1);
+ await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"חשבונית מס",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
+ await finance.getByRole("heading",{name:"תצוגת אשף - חשבונית מס",exact:true}).waitFor();
  const actionDialog=finance.locator(".palma-action-dialog"),draftInput=actionDialog.getByLabel("סכום דוגמה (₪)");
  assert.equal(await actionDialog.evaluate(e=>e.open),true);
  assert.equal(await actionDialog.getAttribute("data-surface-family"),"finance");
@@ -762,14 +762,14 @@ try{
  assert.equal(await reviewDraft.isDisabled(),true);await draftInput.fill("12.345");assert.equal(await reviewDraft.isDisabled(),true);await draftInput.fill("123.45");
  await actionDialog.getByRole("button",{name:"הרחבת משטח"}).click();assert.equal(await draftInput.inputValue(),"123.45");assert.equal(await actionDialog.getAttribute("data-surface-mode"),"expanded");
  await actionDialog.getByRole("button",{name:"סגירת המחשה"}).click();assert.equal(await actionDialog.evaluate(e=>e.open),false);
- await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
+ await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"חשבונית מס",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
  assert.equal(await draftInput.inputValue(),"123.45");await reviewDraft.click();
  assert.equal(await actionDialog.locator(".pf-draft-amount").textContent(),"123.45 ₪");
  await actionDialog.getByLabel("תרחיש בדיקה").selectOption("unknown");await actionDialog.getByRole("button",{name:"הצגת תוצאה מדומה"}).click();
  assert.ok((await actionDialog.locator(".pf-draft-result").textContent()).includes("אין ניסיון חוזר אוטומטי"));
  assert.equal(await actionDialog.getByRole("button",{name:"הצגת תוצאה מדומה"}).count(),0);
  await fp.keyboard.press("Escape");assert.equal(await actionDialog.evaluate(e=>e.open),false);
- await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"בקשת תשלום",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
+ await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"חשבון עסקה / דרישת תשלום",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
  assert.equal(await draftInput.inputValue(),"");await actionDialog.getByRole("button",{name:"סגירת המחשה"}).click();
  await finance.getByRole("button",{name:"הוצאות",exact:true}).click();
  await finance.getByRole("heading",{name:"קליטת הוצאה",exact:true}).waitFor();
@@ -783,12 +783,30 @@ try{
  await fp.locator('[data-tool="finance"] button').click();
  await finance.getByRole("heading",{name:"נגבה החודש",exact:true}).waitFor();
  await finance.getByRole("button",{name:"הכנסות וגבייה",exact:true}).click();
- await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"הכנת חשבונית",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
+ await finance.locator(".pf-row").filter({has:fp.getByRole("heading",{name:"חשבונית מס",exact:true})}).getByRole("button",{name:/^המחשה: /}).click();
  assert.equal(await draftInput.inputValue(),"");const mobileSheet=await actionDialog.boundingBox();assert.ok(mobileSheet.width<=320&&mobileSheet.y+mobileSheet.height<=741);
  await draftInput.fill("42.00");await reviewDraft.click();await fp.keyboard.press("Escape");
  assert.equal(await fp.locator("#mobile-nav button[data-page]").count(),5);
  assert.ok(await fp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await fp.close();assert.deepEqual(errors,[]);
+ // Finance working records: no live issuance or bank operations.
+ const fwork=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
+ fwork.on("pageerror",e=>errors.push(e.message));await fwork.goto("http://127.0.0.1:4173/");await fwork.locator("html[data-boot=ready]").waitFor();
+ await fwork.locator("#mobile-nav [data-page=tools]").click();await fwork.locator('[data-tool="finance"] button').click();
+ const fpRoot=fwork.locator(".pf-preview"),workReview=fwork.locator(".palma-action-dialog[open]");
+ await fpRoot.locator('[data-finance-tab=income]').click();
+ assert.equal(await fpRoot.locator(".pf-card").first().locator(".pf-row h3").first().textContent(),"חשבונית מס/קבלה");
+ const firstCharge=fpRoot.getByRole("checkbox",{name:"בחירת חיוב: סקירת הסכם",exact:true}),secondCharge=fpRoot.getByRole("checkbox",{name:"בחירת חיוב: פגישת ייעוץ",exact:true}),foreignCharge=fpRoot.getByRole("checkbox",{name:"בחירת חיוב: ייעוץ נוסף",exact:true});
+ await firstCharge.check();await foreignCharge.check();assert.equal(await fpRoot.getByRole("button",{name:"ריכוז לחשבון עסקה",exact:true}).isDisabled(),true);
+ await foreignCharge.uncheck();await secondCharge.check();await fpRoot.getByRole("button",{name:"ריכוז לחשבון עסקה",exact:true}).click();
+ await workReview.getByRole("button",{name:"אישור הדמיה",exact:true}).click();assert.equal(await firstCharge.count(),0);
+ await fpRoot.getByRole("button",{name:"סגירה לחשבונית מס",exact:true}).click();await workReview.getByRole("button",{name:"אישור הדמיה",exact:true}).click();assert.equal(await fpRoot.getByRole("button",{name:"סגירה לחשבונית מס",exact:true}).count(),0);
+ await fpRoot.locator('[data-finance-tab=expenses]').click();await fpRoot.getByLabel("סכום דוגמה (₪)",{exact:true}).fill("25.50");await fpRoot.getByRole("button",{name:"סקירת הוצאה",exact:true}).click();await workReview.getByRole("button",{name:"שמירת טיוטת הוצאה",exact:true}).click();await fpRoot.getByRole("heading",{name:"הוצאה בדמו",exact:true}).waitFor();
+ await fpRoot.locator('[data-finance-tab=accounts]').click();await fpRoot.getByLabel("סוג חשבון",{exact:true}).selectOption("trust");await fpRoot.getByRole("button",{name:"פתיחת כרטסת: נאמנות כללית (דמה)",exact:true}).click();
+ await fpRoot.getByLabel("לקוח לתנועה",{exact:true}).selectOption({index:2});await fpRoot.getByLabel("סוג תנועה",{exact:true}).selectOption("out");await fpRoot.getByLabel("סכום תנועה לדוגמה (₪)",{exact:true}).fill("10");
+ assert.equal(await fpRoot.getByRole("button",{name:"סקירת תנועה",exact:true}).isDisabled(),true);
+ assert.ok(await fwork.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await fwork.close();assert.deepEqual(errors,[]);
+
  // Device-only preference flow: no drag required, no hidden destinations.
  const navPrefs=await browser.newPage({viewport:{width:390,height:740},reducedMotion:"reduce"});
  await navPrefs.goto("http://127.0.0.1:4173/");await navPrefs.locator("html[data-boot=ready]").waitFor();
