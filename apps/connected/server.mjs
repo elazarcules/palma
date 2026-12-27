@@ -185,6 +185,27 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ if(["/api/party-command","/api/party-list","/api/matter-party-list","/api/party-matter-list"].includes(p)){
+  const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+  const cursor=()=>d.after===null?null:uuid(d.after);
+  if(p==="/api/party-list"){
+   if(!exact(["workspace","after"]))fail(400);
+   return rpc(s,"palma_party_list",{p_workspace:w,p_after:cursor()});
+  }
+  if(p==="/api/matter-party-list"){
+   if(!exact(["workspace","matter","after"]))fail(400);
+   return rpc(s,"palma_matter_party_list",{p_workspace:w,p_matter:uuid(d.matter),p_after:cursor()});
+  }
+  if(p==="/api/party-matter-list"){
+   if(!exact(["workspace","party","after"]))fail(400);
+   return rpc(s,"palma_party_matter_list",{p_workspace:w,p_party:uuid(d.party),p_after:cursor()});
+  }
+  if(!exact(["workspace","operation","action","party","matter","name","kind","role","title"])||
+   !["create","link","new-matter"].includes(d.action)||
+   (d.kind!==null&&!["unspecified","individual","organization"].includes(d.kind))||
+   (d.role!==null&&!["client","payer","service-recipient","beneficiary","opposing-party","other"].includes(d.role)))fail(400);
+  return rpc(s,"palma_party_command",{p_workspace:w,p_operation:uuid(d.operation),p_action:d.action,p_party:d.party===null?null:uuid(d.party),p_matter:d.matter===null?null:uuid(d.matter),p_name:d.name===null?null:text(d.name,160),p_kind:d.kind,p_role:d.role,p_title:d.title===null?null:text(d.title,240)});
+ }
  if(["/api/finance-agreement-list","/api/finance-agreement-history","/api/finance-agreement-save","/api/finance-agreement-receipts"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   const scope={p_workspace:w,p_entity:uuid(d.entity),p_matter:uuid(d.matter)};
