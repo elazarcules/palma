@@ -419,6 +419,7 @@ html:has(#focus-review[open]){overflow:hidden}
 .pf-preview,.pf-body{display:grid;gap:var(--palma-space-3);min-width:0}
 .pf-notice{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--palma-radius);color:var(--muted);font-size:13px;line-height:1.55}
 .pf-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pf-nav[data-finance-context=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pf-nav button{min-height:48px;min-width:0;overflow-wrap:anywhere;line-height:1.35}
 .pf-nav button[aria-current=page]{background:var(--soft);color:var(--accent);font-weight:600;border-color:var(--accent)}
 .pf-metrics{gap:var(--palma-space-3)}
