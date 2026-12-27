@@ -100,6 +100,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-terms.sql
       - name: Run scoped agreement draft assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/finance-agreement-drafts.sql
+      - name: Run canonical party directory assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/canonical-parties.sql
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
