@@ -46,15 +46,17 @@ try{
  await linkForm.getByLabel("צד קיים").selectOption("payer-a");
  await linkForm.getByLabel("תפקיד בתיק").selectOption("payer");
  await linkForm.getByRole("button",{name:"שיוך לתיק",exact:true}).click();
- await root.getByText("משלם סינתטי",{exact:true}).waitFor();
+ await root.locator(".finance-terms-row strong").getByText("משלם סינתטי",{exact:true}).waitFor();
  await root.getByLabel("ישות מנפיקה").selectOption("entity-a");
  await root.getByRole("button",{name:"טיוטת הסכם חדשה",exact:true}).click();
  const form=root.locator("form").filter({has:root.getByLabel("תבנית שכר טרחה")});
  await form.getByLabel("לקוח סינתטי",{exact:true}).check();
- await form.getByLabel("משלם סינתטי",{exact:true}).check();
+ 
  await form.getByLabel("תבנית שכר טרחה").selectOption("template-a:1");
  await form.getByLabel("תחולה מוצעת",{exact:true}).fill("2027-01-01");
  await form.getByRole("button",{name:"שמירת טיוטת הסכם"}).click();
+ await root.getByText("בחר לקוח, משלם ותבנית, ובדוק תאריכים.",{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.calls.length),2);
+ await form.getByLabel("משלם סינתטי",{exact:true}).check();await form.getByRole("button",{name:"שמירת טיוטת הסכם"}).click();
  await root.getByRole("button",{name:"בדיקת אותה שמירה מחדש"}).click();
  await root.getByText("נשמר. לא הופק מסמך או חיוב.",{exact:true}).waitFor();
  const calls=await page.evaluate(()=>window.calls);assert.equal(calls.length,4);assert.deepEqual(calls[2],calls[3]);assert.deepEqual(calls[2].parties,[{party:"client-a",role:"client"},{party:"payer-a",role:"payer"}]);
