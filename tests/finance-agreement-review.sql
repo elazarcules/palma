@@ -63,7 +63,7 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-00000000
 do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');m uuid:=(select v from ft where k='m');a uuid:=(select v from ft where k='a');r jsonb;op uuid:=gen_random_uuid();begin
  r:=public.palma_finance_review_status(w,e,m,a,1);if r->>'canDecide' is distinct from 'true' then raise exception 'Reviewer unavailable';end if;
  r:=public.palma_finance_review_command(w,e,m,a,1,op,'return');if r->>'state' is distinct from 'changes-requested' then raise exception 'Return failed';end if;
- begin perform public.palma_finance_review_command(w,e,m,a,1,op,'approve');raise exception 'Changed replay';exception when invalid_parameter_value then null;end if;
+ begin perform public.palma_finance_review_command(w,e,m,a,1,op,'approve');raise exception 'Changed replay';exception when invalid_parameter_value then null;end;
 end$$;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000091',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000091","session_id":"90000000-0000-0000-0000-000000000091"}',true);
