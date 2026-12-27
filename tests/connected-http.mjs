@@ -87,6 +87,16 @@ try{
  const stationeryScope={workspace:firm.data};
  const stationeryStyle={font:"sans",size:11,color:"#202020",lineHeight:1.3,align:"start",direction:"rtl",bold:false,underline:false,strike:false,slant:"normal",gap:2};
  const stationeryLayout={title:"Synthetic stationery",margins:{top:18,right:18,bottom:18,left:18},header:{style:stationeryStyle,rows:[{field:"office-name",text:"Synthetic office",style:null}]},footer:{style:stationeryStyle,rows:[]}};
+ const logoData="iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGPkSon6z8DAwAAACjUByYsPAFAAAAAASUVORK5CYII=";
+ const logoStage={...stationeryScope,operation:randomUUID(),label:"Synthetic logo",data:logoData};
+ const stagedLogo=await call("/api/brand-stage",logoStage,a.cookie);assert.equal(stagedLogo.status,200);assert.equal(stagedLogo.data.state,"pending");
+ assert.equal((await call("/api/brand-stage",logoStage,a.cookie)).data.replayed,true);
+ assert.equal((await call("/api/brand-stage",logoStage,b.cookie)).status,403);
+ const logoScope={...stationeryScope,asset:stagedLogo.data.id,digest:"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134"};
+ assert.equal((await call("/api/brand-read",logoScope,a.cookie)).status,403);
+ assert.equal((await call("/api/brand-publish",logoScope,a.cookie)).status,403);
+ assert.equal((await call("/api/brand-catalog",stationeryScope,b.cookie)).status,403);
+ const logoCatalog=await call("/api/brand-catalog",stationeryScope,a.cookie);assert.equal(logoCatalog.status,200);assert.ok(logoCatalog.data.every(x=>!("raw" in x)&&!("png" in x)));
  const stationeryCatalog=await call("/api/letterhead-catalog",stationeryScope,a.cookie);assert.equal(stationeryCatalog.status,200);assert.equal(stationeryCatalog.data.canManage,true);
  const stationerySave={...stationeryScope,language:"he",expected:0,operation:randomUUID(),layout:stationeryLayout};
  const stationerySaved=await call("/api/letterhead-save",stationerySave,a.cookie);assert.equal(stationerySaved.status,200);assert.equal(stationerySaved.data.revision,1);
