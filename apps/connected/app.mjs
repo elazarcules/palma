@@ -48,7 +48,10 @@ async function load(w){
  data={...primary.value,versions:[]};renderMatters();suggestions();
  if(["firm","project"].includes(data.workspace.kind))disposePeople.push(peopleDirectory($("team"),{workspace:w,current}));
  disposeTime=mountConnectedTime($("time-live"),{workspace:w,api,current});
- disposeFinance=mountFinanceTerms($("finance-terms"),{workspace:w,api,current});
+ disposeFinance=mountFinanceTerms($("finance-terms"),{workspace:w,api,current,onOpenMatter:id=>{
+  if(!current())return;const panel=document.getElementById("matter-"+id),details=panel?.querySelector("details.matter-commercial");
+  if(!details)return;details.open=true;details.querySelector("summary")?.focus({preventScroll:true});details.scrollIntoView({block:"nearest",behavior:"auto"});
+ }});
  disposePeople.push(mountPartyDirectory($("party-directory"),{workspace:w,api,current,matters:data.matters,onMatterChanged:()=>current()?load(w):null}));
  disposeCalendar=mountCalendar($("calendar"),{workspace:w,api,current});
  disposeCapture=mountCapture($("capture"),{workspace:w,workspaceName:$("workspace").selectedOptions[0]?.textContent??"מרחב נבחר",documents:data.resources.filter(r=>r.kind==="document").map(r=>({id:r.id,title:(data.matters.find(m=>m.id===r.matter_id)?.title??"תיק")+" · "+r.title})),api,current});
@@ -226,7 +229,7 @@ function peopleDirectory(root,{workspace,matter=null,current}){
 function renderMatters(){
  $("matters").replaceChildren(el("h2","תיקים ומשימות"));
  for(const m of data.matters){
-  let panel=el("section");panel.className="panel";panel.append(el("h3",m.title));
+  let panel=el("section");panel.className="panel";panel.id="matter-"+m.id;panel.append(el("h3",m.title));
   const intake=data.intakes?.find(x=>x.matter_id===m.id);if(intake){const line=el("p","לקוח: ");line.append(el("bdi",intake.client_name));panel.append(line);}
   for(const r of data.resources.filter(r=>r.matter_id===m.id)){let row=el("div");row.className="palma-resource-row";row.append(el("span",r.title),semanticLabel(document,r.kind==="task"?(r.status==="completed"?"success":"review"):"document",r.kind==="task"?(r.status==="completed"?"הושלמה":"משימה"):"מסמך",{pill:true}));if(r.kind==="task"&&r.status!=="completed")row.append(button("סקירה והשלמה",()=>{select("task",r.id);choose("task.complete");}));panel.append(row);}
   const input=el("input");input.maxLength=240;input.placeholder="כותרת סינתטית";input.setAttribute("aria-label","כותרת משימה או מסמך בתיק "+m.title);
