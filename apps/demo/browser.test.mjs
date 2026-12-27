@@ -813,6 +813,12 @@ try{
  fwork.on("pageerror",e=>errors.push(e.message));await fwork.goto("http://127.0.0.1:4173/");await fwork.locator("html[data-boot=ready]").waitFor();
  await fwork.locator("#mobile-nav [data-page=tools]").click();await fwork.locator('[data-tool="finance"] button').click();
  const fpRoot=fwork.locator(".pf-preview"),workReview=fwork.locator(".palma-action-dialog[open]");
+ const queue=fpRoot.locator("[data-finance-section=work-queue]");assert.equal(await queue.locator(".pf-row").count(),2);
+ await queue.getByRole("button",{name:"פתיחה: הכנת טיוטה · ממתין לאישור לחיוב",exact:true}).click();
+ assert.equal(await fpRoot.getByLabel("סטטוס חיוב").inputValue(),"review");
+ const source=fpRoot.locator("[data-finance-record=c4] .pf-provenance");assert.equal(await source.evaluate(e=>e.open),false);await source.locator("summary").click();assert.match(await source.innerText(),/נתון שהוכן מראש בדמו/);
+ await fpRoot.getByLabel("סטטוס חיוב").selectOption("all");
+ await fpRoot.locator('[data-finance-tab=overview]').click();
  await fpRoot.getByRole("button",{name:"חיוב חדש",exact:true}).click();
  const chargeCreate=fpRoot.locator("[data-finance-charge-create]");
  assert.equal(await chargeCreate.evaluate(e=>e.open),true);
@@ -824,6 +830,10 @@ try{
  await firstCharge.check();await foreignCharge.check();assert.equal(await fpRoot.getByRole("button",{name:"ריכוז לחשבון עסקה",exact:true}).isDisabled(),true);
  await foreignCharge.uncheck();await secondCharge.check();await fpRoot.getByRole("button",{name:"ריכוז לחשבון עסקה",exact:true}).click();
  await workReview.getByRole("button",{name:"אישור הדמיה",exact:true}).click();assert.equal(await firstCharge.count(),0);
+ await fpRoot.getByRole("button",{name:"ביטול ריכוז",exact:true}).click();assert.match(await workReview.innerText(),/החיובים יהיו זמינים לריכוז מחדש/);
+ await workReview.getByRole("button",{name:"אישור ביטול ריכוז",exact:true}).click();assert.equal(await firstCharge.count(),1);
+ assert.ok((await fpRoot.locator("[data-finance-record]").allTextContents()).some(x=>x.includes("מבוטל")));
+ await firstCharge.check();await secondCharge.check();await fpRoot.getByRole("button",{name:"ריכוז לחשבון עסקה",exact:true}).click();await workReview.getByRole("button",{name:"אישור הדמיה",exact:true}).click();
  await fpRoot.getByRole("button",{name:"סגירה לחשבונית מס",exact:true}).click();await workReview.getByRole("button",{name:"אישור הדמיה",exact:true}).click();assert.equal(await fpRoot.getByRole("button",{name:"סגירה לחשבונית מס",exact:true}).count(),0);
  await fpRoot.locator('[data-finance-tab=expenses]').click();await fpRoot.getByLabel("סכום דוגמה (₪)",{exact:true}).fill("25.50");await fpRoot.getByRole("button",{name:"סקירת הוצאה",exact:true}).click();await workReview.getByRole("button",{name:"שמירת טיוטת הוצאה",exact:true}).click();await fpRoot.getByRole("heading",{name:"הוצאה בדמו",exact:true}).waitFor();
  await fpRoot.locator('[data-finance-tab=accounts]').click();await fpRoot.getByLabel("סוג חשבון",{exact:true}).selectOption("trust");await fpRoot.getByRole("button",{name:"פתיחת כרטסת: נאמנות כללית (דמה)",exact:true}).click();
