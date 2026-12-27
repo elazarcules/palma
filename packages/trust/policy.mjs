@@ -11,6 +11,8 @@ const rules = Object.freeze({
   "document.reveal": rule("L1", ["version_id"], "user_verified", 120000),
   "document.download": rule("L2", ["version_id"], "user_verified", 120000),
   "share.confirm": rule("L2", ["version_id","recipient","scope","expires_at"], "user_verified", 120000),
+  "sign.intent.confirm": rule("L2", ["ceremony_sha256"], "user_verified", 60000),
+  "sign.personal.confirm": rule("L3", ["ceremony_sha256","provider_id","credential_id"], "independent_verified", 60000),
   "finance.bank_change": rule("L3", ["change_id"], "independent_verified", 60000),
   "workspace.export": rule("L3", ["export_id"], "independent_verified", 60000),
   "identity.add_device": rule("L3", ["enrollment_id"], "independent_verified", 60000),
