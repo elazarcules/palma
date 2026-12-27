@@ -121,7 +121,7 @@ export function mountLetterheads(host,{workspace,api,current}){
     for(const d of activeDefaults)lifecycle.append(button("הסר ברירת מחדל: "+families[d.family],()=>void commit("/api/letterhead-family-default",{workspace,template:null,language:d.language,family:d.family,expected:d.revision,operation:crypto.randomUUID()})));
    }else lifecycle.append(button(item.archived?"שחזור תבנית מהארכיון":"העברה לארכיון",()=>{
     if(lifecycle.querySelector("[data-confirm-lifecycle]"))return;
-    lifecycle.append(el("p",item.archived?"התבנית תחזור לספריית הבחירה. ברירות מחדל קודמות לא ישוחזרו.":"התבנית לא תהיה זמינה למסמכים חדשים. גרסאות קודמות יישמרו."));
+    lifecycle.append(el("p",item.archived?"התבנית תחזור לספריית הבחירה. ברירות מחדל קודמות לא ישוחזרו.":"התבנית לא תהיה זמינה למסמכים חדשים. גרסאות קודמות יישמרו. אם היא מוגדרת כברירת מחדל לסניף או לישות, יש להסיר תחילה את ההגדרה."));
     const confirm=button(item.archived?"אישור שחזור":"אישור העברה לארכיון",()=>void commit("/api/letterhead-lifecycle",{workspace,template:named,expected:item.lifecycleRevision??0,operation:crypto.randomUUID(),archived:!item.archived}));confirm.dataset.confirmLifecycle="true";lifecycle.append(confirm);
    }));
   }
@@ -230,7 +230,7 @@ export function mountLetterheads(host,{workspace,api,current}){
   }else if(!catalog.canManage)tools.append(el("p","צפייה בלבד. ניהול תבניות לבעלי המרחב."));
   const scopePanel=el("details"),scopeBody=el("div");
   scopePanel.append(el("summary","סניפים וישויות מנפיקות"),el("p","סניפים הם יחידות תצוגה; ישות מנפיקה נקבעת במערכת הכספים ואינה משתנה בעקבות בחירת תבנית."),scopeBody);tools.append(scopePanel);
-  let scopeTicket=0;
+  let scopeTicket=0,scopeReady=false;
   async function scopes(){
    const e=epoch,t=++scopeTicket;scopeBody.replaceChildren(el("p","טוען סניפים וישויות מורשות"));
    try{
@@ -241,7 +241,8 @@ export function mountLetterheads(host,{workspace,api,current}){
     if(catalog.canManage&&!uncertain){
      const form=el("form");form.dataset.editDomain="branch";form.className="finance-terms-form";scopeBody.append(form);
      const area=el("div");form.append(area);
-     control(form,"סניף לעריכה","select",branchDraft.id??"",id=>{
+     const branchSelector=control(form,"סניף לעריכה","select",branchDraft.id??"",id=>{
+      if(dirty().branch){branchSelector.value=branchDraft.id??"";tell("יש לשמור או לבטל את עריכת הסניף לפני מעבר.");return;}
       const b=branches.find(x=>x.id===id);const labels=b?structuredClone(b.labels):{he:"",en:"",ar:""};
       branchDraft={id:b?.id??null,revision:b?.revision??0,labels,baseline:structuredClone(labels)};branchFields();
      },{options:[["","סניף חדש"],...branches.map(b=>[b.id,b.labels[lang]])]});
@@ -269,10 +270,10 @@ export function mountLetterheads(host,{workspace,api,current}){
       else field.disabled=true;
      }catch{if(valid()&&tt===requestTicket&&config.isConnected)config.replaceChildren(el("p","לא ניתן לאמת גישה לברירות המחדל."));}
     }
-    syncDirty();
+    scopeReady=true;syncDirty();
    }catch{if(valid()&&scopePanel.isConnected&&t===scopeTicket)scopeBody.replaceChildren(el("p","לא ניתן לטעון יחידות מורשות."));}
   }
-  scopePanel.addEventListener("toggle",()=>{if(scopePanel.open&&valid()&&!scopeBody.children.length)void scopes();});
+  scopePanel.addEventListener("toggle",()=>{if(scopePanel.open&&valid()&&!scopeReady)void scopes();else if(!scopePanel.open&&!scopeReady)scopeTicket++;});
   const chooser=el("details"),result=el("section");chooser.append(el("summary","בחירת תבנית למסמך"),el("p","בדיקת בחירה בלבד. עדיין לא מופק מסמך."));body.append(chooser);
   let docLang=lang,docFamily="general",choice="auto",explicit=null,ticket=0,docScope=null;
   control(chooser,"שפת המסמך","select",docLang,v=>{docLang=v;options();},{options:Object.entries(languages)});
