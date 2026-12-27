@@ -86,6 +86,10 @@ try{
 
  const reviewScope={...agreementScope,agreement:savedAgreement.data.agreement,version:2};
  const reviewInitial=await call("/api/finance-review-status",reviewScope,a.cookie);assert.equal(reviewInitial.status,200);assert.equal(reviewInitial.data.canSubmit,true);assert.equal(reviewInitial.data.postable,false);
+ const missingSnapshot=await call("/api/finance-snapshot-read",reviewScope,a.cookie);assert.equal(missingSnapshot.status,200);assert.equal(missingSnapshot.data.canCreate,false);
+ assert.equal((await call("/api/finance-snapshot-create",reviewScope,a.cookie)).status,403);
+ assert.equal((await call("/api/finance-snapshot-read",reviewScope,b.cookie)).status,403);
+ assert.equal((await call("/api/finance-snapshot-create",{...reviewScope,payload:{}},a.cookie)).status,400);
  const reviewSubmit={...reviewScope,operation:randomUUID(),action:"submit"};
  const reviewSent=await call("/api/finance-review-command",reviewSubmit,a.cookie);assert.equal(reviewSent.status,200);assert.equal(reviewSent.data.state,"in-review");assert.equal(reviewSent.data.postable,false);
  assert.equal((await call("/api/finance-review-command",reviewSubmit,a.cookie)).data.replayed,true);
