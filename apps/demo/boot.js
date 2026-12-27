@@ -38,9 +38,10 @@ function palmaGrowthPose(progress){
  var ready=false,failed=false,timer,slowTimer,start=performance.now();
  // Apply persisted appearance before the module is available. No settings are written here.
  try{
-  var pref=JSON.parse(localStorage.getItem("palma-appearance-v1")||"null");
+  var profile=JSON.parse(localStorage.getItem("palma-preferences-v2:10000000-0000-0000-0000-000000000003")||"null"),device=localStorage.getItem("palma-device-v1"),override=profile&&profile.devices&&profile.devices[device];
+  var pref=profile?(override&&override.appearance||profile.account&&profile.account.appearance):JSON.parse(localStorage.getItem("palma-appearance-v1")||"null");
   if(pref&&pref.motion===false)root.dataset.motion="reduce";
-  var theme=localStorage.getItem("palma-theme");
+  var theme=profile?(override&&override.theme||profile.account&&profile.account.theme):localStorage.getItem("palma-theme");
   if(theme==="light"||theme==="dark")root.dataset.theme=theme;
  }catch{}
  var mark=panel.querySelector(".palma-growth-mark"),stack=panel.querySelector(".palma-growth-stack");
