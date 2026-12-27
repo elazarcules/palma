@@ -49,8 +49,9 @@ export function createModel(){
  const log=(s,text)=>s.events.unshift(text);
  // Single synchronous synthetic transaction: validate both sides before any mutation.
  // No user-entered names or live data; server-side authorization remains a separate gate.
- function practicePlan(key,{matter="none",client="none"}={}){
-  const s=get(key);
+ function practicePlan(key,input={}){
+  const s=get(key);if(!input||typeof input!=="object"||Array.isArray(input))return null;
+  const {matter="none",client="none"}=input;
   if(typeof matter!=="string"||typeof client!=="string")return null;
   const m=matter==="new"||matter==="none"?null:s.matters.find(x=>x.id===matter);
   const p=client==="new"||client==="none"?null:s.people.find(x=>x.id===client&&x.kind==="client");
