@@ -816,7 +816,7 @@ try{
  const queue=fpRoot.locator("[data-finance-section=work-queue]");assert.equal(await queue.locator(".pf-row").count(),2);
  await queue.getByRole("button",{name:"פתיחה: הכנת טיוטה · ממתין לאישור לחיוב",exact:true}).click();
  assert.equal(await fpRoot.getByLabel("סטטוס חיוב").inputValue(),"review");
- const source=fpRoot.locator("[data-finance-record=c4] .pf-provenance");assert.equal(await source.evaluate(e=>e.open),false);await source.locator("summary").click();assert.match(await source.innerText(),/נתון שהוכן מראש בדמו/);
+ const financeSource=fpRoot.locator("[data-finance-record=c4] .pf-provenance");assert.equal(await financeSource.evaluate(e=>e.open),false);await financeSource.locator("summary").click();assert.match(await financeSource.innerText(),/נתון שהוכן מראש בדמו/);
  await fpRoot.getByLabel("סטטוס חיוב").selectOption("all");
  await fpRoot.locator('[data-finance-tab=overview]').click();
  await fpRoot.getByRole("button",{name:"חיוב חדש",exact:true}).click();
