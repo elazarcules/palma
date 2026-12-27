@@ -1074,3 +1074,16 @@ button[data-action-kind]:disabled{opacity:.5}
 .matter-commercial fieldset label:has(input[type=checkbox]){display:flex;align-items:center;min-block-size:var(--palma-target);gap:var(--palma-space-2)}
 .matter-commercial input[type=checkbox]{inline-size:20px;block-size:20px;flex:none;accent-color:var(--accent)}
 .matter-commercial select{inline-size:100%;min-inline-size:0}
+
+/* Shared stationery editor: opaque paper, no remote assets or motion. */
+.letterhead-editor,.letterhead-editor fieldset,.letterhead-editor section{min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;box-sizing:border-box}
+.letterhead-editor summary,.letterhead-editor button,.letterhead-editor input:not([type=checkbox]),.letterhead-editor select{min-block-size:var(--palma-target,48px);max-inline-size:100%;box-sizing:border-box}
+.letterhead-editor summary{padding-block:12px;cursor:pointer}
+.letterhead-editor label{display:grid;gap:4px;min-inline-size:0;margin-block:8px}
+.letterhead-editor label:has(input[type=checkbox]){display:flex;align-items:center;min-block-size:48px;gap:8px}
+.letterhead-editor input:not([type=checkbox]),.letterhead-editor select{inline-size:100%;min-inline-size:0}
+.letterhead-editor fieldset{margin-block:8px;padding:12px;border:1px solid var(--line,#888)}
+.letterhead-paper{background:#fff;color:#202020;box-sizing:border-box;inline-size:100%;max-inline-size:794px;min-block-size:360px;display:flex;flex-direction:column;overflow:hidden;overflow-wrap:anywhere;border:1px solid #858585}
+.letterhead-paper header,.letterhead-paper footer{flex:none;min-inline-size:0}
+.letterhead-body{flex:1;min-block-size:160px;display:grid;place-items:center;color:#555;border-block:1px dashed #888;font-size:12pt}
+@media(forced-colors:active){.letterhead-paper{forced-color-adjust:auto}}
