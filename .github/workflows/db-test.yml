@@ -120,6 +120,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/workspace-office-profile.sql
       - name: Run stationery lifecycle assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/stationery-lifecycle.sql
+      - name: Run office branch stationery assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/office-branch-stationery.sql
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
