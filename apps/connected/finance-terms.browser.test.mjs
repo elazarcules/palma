@@ -16,6 +16,7 @@ try{
   window.dispose=mountFinanceTerms(document.querySelector("#host"),{workspace:"workspace-test",current:()=>true,api:async(path,p)=>{
    if(path==="/api/finance-entities")return [{id:"entity-a",label:"ישות א",permission:"edit"},{id:"entity-b",label:"ישות ב",permission:"read"}];
    if(path==="/api/finance-term-receipts")return [];
+   if(path==="/api/finance-review-queue")return [{agreement:"agreement-a",matter:"matter-a",matter_title:"תיק סינתטי לסקירה",template_title:"הסכם סינתטי",version:2,submitted_at:"2026-12-27T18:00:00Z"}];
    if(path==="/api/finance-terms")return p.entity==="entity-a"?window.records:[];
    if(path==="/api/finance-history")return window.versions;
    if(path==="/api/finance-save"){
