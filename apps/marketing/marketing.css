@@ -10,7 +10,7 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-off
 .web-header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;max-inline-size:var(--palma-editorial-width);margin:auto;padding:10px var(--web-gutter);border-block-end:1px solid var(--hairline)}
 .web-header a{min-block-size:48px;display:inline-flex;align-items:center;text-decoration:none;font-size:14px}
 .web-header a:hover,.web-header a[aria-current=page]{text-decoration:underline}
-.web-brand .palma-primary-logo{inline-size:96px}.web-header nav{display:flex;gap:4px 24px;flex-wrap:wrap;margin-inline-end:auto}.language-link{color:var(--muted)}
+.web-brand .palma-wordmark{inline-size:80px;block-size:28px}.web-header nav{display:flex;gap:4px 24px;flex-wrap:wrap;margin-inline-end:auto}.language-link{color:var(--muted)}
 main{max-inline-size:var(--palma-editorial-width);margin:auto;padding:0 var(--web-gutter)}
 .hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:center;gap:clamp(30px,5vw,76px);padding-block:var(--web-section)}
 .hero-copy{min-inline-size:0}.eyebrow{font-size:14px;color:var(--muted);margin:0 0 16px;font-weight:600}

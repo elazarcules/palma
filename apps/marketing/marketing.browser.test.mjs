@@ -14,13 +14,13 @@ try{
   assert.equal(await p.locator("h1").innerText(),locales.he.heroTitle);
   assert.equal(await p.locator(".timeline li").count(),3);
   assert.equal(await p.locator("[data-hero]").count(),0);
-  assert.ok(await p.locator(".web-brand .palma-primary-logo").evaluate(e=>getComputedStyle(e).maskImage.includes("palma-logo-primary-he-color.svg")));
+  assert.ok(await p.locator(".web-brand .palma-wordmark").evaluate(e=>getComputedStyle(e).maskImage.includes("wordmark-he.svg")));
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"RTL overflow");
   const first=p.locator(".faq details").first();await first.locator("summary").focus();await p.keyboard.press("Enter");assert.equal(await first.getAttribute("open"),"");
   await p.getByRole("link",{name:"English",exact:true}).click();
   assert.equal(await p.locator("html").getAttribute("dir"),"ltr");
   assert.equal(await p.locator("h1").innerText(),locales.en.heroTitle);
-  assert.ok(await p.locator(".web-brand .palma-primary-logo").evaluate(e=>getComputedStyle(e).maskImage.includes("palma-logo-primary-en-color.svg")));
+  assert.ok(await p.locator(".web-brand .palma-wordmark").evaluate(e=>getComputedStyle(e).maskImage.includes("wordmark-en.svg")));
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"LTR overflow");
   await p.getByRole("link",{name:"Knowledge",exact:true}).first().click();
   assert.equal(await p.locator(".knowledge-group").count(),6);

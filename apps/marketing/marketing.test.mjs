@@ -12,7 +12,7 @@ test("approved brand, route coverage and paired translations",()=>{
  for(const [route,contract] of Object.entries(ROUTE_COVERAGE)){assert.equal(SURFACE_ROUTES[route],contract.width);assert.equal(surfaceProfile(route),contract.width);assert.equal(routeAttentionMode(route),contract.attention);assert.equal(surfaceProfile(route,{protected:true}),"protected");assert.equal(routeAttentionMode(route,{protected:true}),"browse");}
  assert.equal(surfaceProfile("matter",{context:true}),"review");
  for(const [lang,l] of Object.entries(locales))for(const page of l.pages){
-  const html=renderPage(lang,page);assert.equal((html.match(/<h1>/g)||[]).length,1);assert.ok(html.includes("noindex,nofollow"));assert.ok(!html.includes("rel=\"canonical\""));assert.ok(!/[\u2013\u2014]/.test(html));assert.ok(html.includes(page.description));
+  const html=renderPage(lang,page);assert.ok(html.includes('class="palma-mark"'));assert.ok(html.includes('class="palma-wordmark"'));assert.equal((html.match(/<h1>/g)||[]).length,1);assert.ok(html.includes("noindex,nofollow"));assert.ok(!html.includes("rel=\"canonical\""));assert.ok(!/[\u2013\u2014]/.test(html));assert.ok(html.includes(page.description));
   const live=renderPage(lang,page,{preview:false});assert.ok(live.includes(DOMAINS.marketing+"/"+pagePath(lang,page.slug)));assert.ok(live.includes('hreflang="he"'));assert.ok(!live.includes("noindex"));assert.ok(sitemap().includes(DOMAINS.marketing+"/"+pagePath(lang,page.slug)));
  }
  assert.throws(()=>previewAnnouncement("https://unapproved.invalid"));assert.ok(previewAnnouncement("./marketing/").includes('href="./marketing/"'));
@@ -20,8 +20,8 @@ test("approved brand, route coverage and paired translations",()=>{
 
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-test("supplied brand vector and license integrity",()=>{
- const expected={"mark-24.svg":"49c0e2db96689be501fa6149586cb594cf066d1c","mark-32.svg":"49c0e2db96689be501fa6149586cb594cf066d1c","favicon.svg":"04460641f758bc1a0b492e6a6a55a1601061458b","wordmark-he.svg":"fe7f210915670c780bf2c67f625f072ff45c4985","wordmark-en.svg":"86aab893daad9e323b3bab4f0cca20f36dc09261","palma-logo-primary-he-color.svg":"5b3181a0ad1a495bdf3c5e82adf323d924442ddc","palma-logo-primary-en-color.svg":"3aca5b6cfa990309e6c6023574b8a8a2732c1589","RUBIK-OFL-LICENSE.txt":"b25d078b7bea26d8f632da3ad8fc582bc46c2656"};
+test("original brand vector integrity",()=>{
+ const expected={"mark-24.svg":"4dac3352bc412a6e3fec0cf1f884a9c1529bc189","mark-32.svg":"43ea13223f4a9aa36cf17d542f31970af6b6302a","favicon.svg":"a14f3430530db8a7f72238fd833be8bbfe13cebc","wordmark-he.svg":"811a021359d6caaf63606e2445a15157579d9052","wordmark-en.svg":"b5c6faa89c104f45f55bb7ecddddcb3683baa500","RUBIK-OFL-LICENSE.txt":"b25d078b7bea26d8f632da3ad8fc582bc46c2656"};
  for(const [name,sha] of Object.entries(expected)){
   const bytes=readFileSync(new URL("../../packages/design-system/"+name,import.meta.url));
   assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),sha,name);

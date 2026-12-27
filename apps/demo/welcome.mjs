@@ -62,4 +62,4 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)reset();});
 media.addEventListener?.("change",()=>{if(media.matches)stopVisuals();});
 addEventListener("pagehide",reset);
 addEventListener("pageshow",e=>{if(e.persisted)reset();});
-render();
+render();wake();
