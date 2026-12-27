@@ -11,9 +11,14 @@ try{
  await page.goto("http://127.0.0.1:4173/letterhead-fixture");
  await page.evaluate(async()=>{
   const {mountLetterheads}=await import("/letterheads.mjs");
-  const records={he:[],en:[],ar:[]},ops=new Map();let language="he",defaultRevision=0,lose=true;window.owner=true;window.calls=[];const asset={id:"asset-fixture",label:"לוגו סינתטי",state:"normalized",digest:"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134",width:2,height:1};
+  const records={he:[],en:[],ar:[]},ops=new Map(),named=new Map(),defaults=[];let language="he",defaultRevision=0,lose=true;window.owner=true;window.calls=[];const asset={id:"asset-fixture",label:"לוגו סינתטי",state:"normalized",digest:"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134",width:2,height:1};
   window.dispose=mountLetterheads(document.querySelector("#host"),{workspace:"w",current:()=>true,api:async(path,p)=>{
    if(p.workspace!=="w")throw Error("scope");
+   if(path==="/api/letterhead-library")return {canManage:window.owner,templates:[...named.values()].map(r=>({id:r.template,title:r.layout.title,language:r.language,family:r.family,revision:r.revision})),defaults};
+   if(path==="/api/letterhead-named-read")return named.get(p.template)??{status:"missing"};
+   if(path==="/api/letterhead-named-save"){if(!window.owner)throw Error("owner");const r={status:"saved",kind:"named",template:p.template,language:p.language,family:p.family,revision:p.expected+1,layout:structuredClone(p.layout)};named.set(p.template,r);return r;}
+   if(path==="/api/letterhead-family-default"){if(!window.owner)throw Error("owner");defaults.push({language:p.language,family:p.family,template:p.template,revision:p.expected+1});return {status:"saved"};}
+   if(path==="/api/letterhead-select"){if(p.choice==="none")return {status:"none"};const id=p.template??defaults.find(x=>x.language===p.language&&x.family===p.family)?.template;return named.get(id)??{status:"missing"};}
    if(path==="/api/brand-catalog")return window.owner||asset.state==="published"?[asset]:[];
    if(path==="/api/brand-read"){if(p.asset!==asset.id||p.digest!==asset.digest)throw Error("scope");return {...asset,png:"iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4nGPkSon6z8DAwAAACjUByYsPAFAAAAAASUVORK5CYII="};}
    if(path==="/api/brand-publish"){if(!window.owner||p.digest!==asset.digest)throw Error("scope");asset.state="published";return {status:"saved",state:"published"};}
@@ -58,6 +63,20 @@ try{
  assert.equal(await page.evaluate(()=>window.calls.at(-1).layout.logos.header.digest),"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134");
  assert.equal(await page.evaluate(()=>window.calls.at(-1).layout.logos.header.widthMm),50);
 
+ await root.getByText("תבנית חדשה או שכפול",{exact:true}).click();
+ await root.getByLabel("שם תבנית חדשה",{exact:true}).fill("הסכם סינתטי");
+ await root.getByLabel("משפחת תבנית חדשה",{exact:true}).selectOption("contract");
+ await root.getByLabel("שכפול העיצוב והתוכן הנוכחיים",{exact:true}).check();
+ await root.getByRole("button",{name:"יצירת תבנית חדשה",exact:true}).click();
+ await root.getByText("משפחת מסמכים: הסכמים",{exact:true}).waitFor();
+ await root.getByText("ברירות מחדל למשפחות מסמכים",{exact:true}).click();
+ await root.getByRole("button",{name:"קבע כברירת מחדל: הסכמים",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ await root.getByText("בחירת תבנית למסמך",{exact:true}).click();
+ await root.getByLabel("סוג המסמך",{exact:true}).selectOption("contract");
+ await root.getByRole("button",{name:"בדיקת התבנית שנבחרה",exact:true}).click();
+ await root.getByText("הסכם סינתטי · גרסה 1",{exact:true}).waitFor();
+ await root.getByText("בחירת תבנית למסמך",{exact:true}).click();
  await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
  await paper.waitFor();
  assert.equal(await paper.getAttribute("dir"),"ltr");
