@@ -56,6 +56,8 @@ begin
  if r->>'status' is distinct from 'conflict' then raise exception 'Stale save accepted';end if;
  h:=public.palma_finance_term_history(w,e,o);
  if jsonb_array_length(h)<>2 or h#>>'{0,terms,items,0,rate}' is distinct from '65000' or h#>>'{1,terms,items,0,rate}' is distinct from '60000' then raise exception 'History overwritten %',h;end if;
+ if public.palma_finance_term_version(w,e,o,1)#>>'{terms,items,0,rate}' is distinct from '60000' then raise exception 'Exact version mismatch';end if;
+ if jsonb_array_length(public.palma_finance_term_receipts(w,e))<>2 then raise exception 'Receipt count mismatch';end if;
  if jsonb_array_length(public.palma_finance_term_history(w,e,o,2))<>1 then raise exception 'History cursor';end if;
  if jsonb_array_length(public.palma_finance_term_list(w,e2))<>0 then raise exception 'Cross-entity listing';end if;
  begin perform public.palma_finance_term_history(w,e2,o);raise exception 'Cross-entity history';exception when insufficient_privilege then null;end;
@@ -76,6 +78,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000092',true);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-000000000092","session_id":"90000000-0000-0000-0000-000000000092"}',true);
 do $$declare w uuid:=(select v from ft where k='w');e uuid:=(select v from ft where k='e');begin
+ if jsonb_array_length(public.palma_finance_term_receipts(w,e))<>0 then raise exception 'Reader receipt isolation';end if;
  if jsonb_array_length(public.palma_finance_term_entities(w))<>1 or public.palma_finance_term_entities(w)#>>'{0,permission}' is distinct from 'read' then raise exception 'Reader entity discovery';end if;
  if jsonb_array_length(public.palma_finance_term_list(w,e))<>2 then raise exception 'Reader list denied';end if;
  begin perform public.palma_finance_term_save(w,e,null,gen_random_uuid(),0,'rate-card','Reader','2027-01-01',null,'{}');raise exception 'Reader edited';exception when insufficient_privilege then null;end;

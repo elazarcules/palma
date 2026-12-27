@@ -44,6 +44,9 @@ try{
  assert.equal((await call("/api/finance-save",update,a.cookie)).data.version,2);
  assert.equal((await call("/api/finance-save",{...update,operation:randomUUID()},a.cookie)).data.status,"conflict");
  const h=await call("/api/finance-history",{workspace:firm.data,entity,object:saved.data.object,before:null},a.cookie);assert.equal(h.status,200);assert.deepEqual(h.data.map(v=>v.terms.items[0].rate),[65000,60000]);
+ const exactRate=await call("/api/finance-term-version",{workspace:firm.data,entity,object:saved.data.object,version:1},a.cookie);assert.equal(exactRate.status,200);assert.equal(exactRate.data.terms.items[0].rate,60000);
+ assert.equal((await call("/api/finance-term-version",{workspace:firm.data,entity,object:saved.data.object,version:1},b.cookie)).status,403);
+ const termReceipts=await call("/api/finance-term-receipts",{workspace:firm.data,entity},a.cookie);assert.equal(termReceipts.status,200);assert.equal(termReceipts.data.length,2);assert.ok(termReceipts.data.every(r=>!("request" in r)));
  assert.equal((await call("/api/finance-save",{...draft,approved:true},a.cookie)).status,400);
  assert.equal((await call("/api/finance-history",{workspace:w,entity,object:saved.data.object,before:null},a.cookie)).status,403);
  assert.equal((await call("/api/finance-save",draft,b.cookie)).status,403);
@@ -69,6 +72,8 @@ try{
  assert.equal((await call("/api/party-list",{...partyScope,after:null},b.cookie)).status,403);
  assert.equal((await call("/api/party-matter-list",{workspace:w,party:canonicalId,after:null},a.cookie)).status,403);
  assert.equal((await call("/api/party-command",{...partyLink,role:"tax-approved"},a.cookie)).status,400);
+ assert.equal((await call("/api/party-capabilities",partyScope,a.cookie)).data.can_create,true);
+ const partyReceipts=await call("/api/party-receipts",partyScope,a.cookie);assert.equal(partyReceipts.status,200);assert.equal(partyReceipts.data.length,3);assert.ok(partyReceipts.data.every(r=>!("request" in r)));assert.equal((await call("/api/party-receipts",partyScope,b.cookie)).status,403);
  const agreementScope={workspace:firm.data,entity,matter:intakeAgreement.data};
  const legacyBinding=await call("/api/finance-agreement-parties",{...agreementScope,agreement:savedAgreement.data.agreement,version:1},a.cookie);assert.equal(legacyBinding.status,200);assert.equal(legacyBinding.data.binding,"unbound-legacy-draft");
  const canonicalClient=linkedParties.data.find(x=>x.roles.includes("client")).id;
@@ -87,6 +92,7 @@ try{
  execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:54322/postgres","-v","ON_ERROR_STOP=1","-c","update palma_private.finance_terms_grants set active=false where entity_id='"+entity+"';"],{stdio:"ignore"});
  assert.equal((await call("/api/finance-save",draft,a.cookie)).status,403);
  assert.equal((await call("/api/finance-agreement-receipts",agreementScope,a.cookie)).status,403);
+ assert.equal((await call("/api/finance-term-receipts",{workspace:firm.data,entity},a.cookie)).status,403);
  assert.equal((await call("/api/finance-entities",{workspace:firm.data,after:null},a.cookie)).data.length,0);
  const matter=await call("/api/create-matter",{workspace:w,title:"חוזה סינתטי"},a.cookie);assert.equal(matter.status,200);
  const people=await call("/api/matter-people-page",{workspace:w,matter:matter.data},a.cookie);

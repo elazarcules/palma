@@ -4,11 +4,11 @@ export function mountFinanceTerms(host,{workspace,api,current}){
  const el=(tag,t)=>{const e=doc.createElement(tag);if(t!==undefined)e.textContent=t;return e;};
  const root=el("details"),summary=el("summary","מחירונים ותבניות שכר טרחה"),panel=el("div"),notice=el("p"),selector=el("div"),list=el("div"),editor=el("div"),history=el("div");
  root.className="palma-disclosure";notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. גרסאות נשמרות כטיוטות. אין להכניס פרטי לקוח אמיתיים; אין הפעלה או חיוב."),notice,selector,list,editor,history);host.replaceChildren(root);
- let disposed=false,epoch=0,controller=null,entity=null,entities=[],objects=[],pending=null,working=false,uncertain=false;
+ let disposed=false,epoch=0,controller=null,entity=null,entities=[],objects=[],receipts=[],pending=null,working=false,uncertain=false;
  const valid=()=>!disposed&&current()&&root.isConnected&&root.open&&!doc.hidden;
  const btn=(t,fn)=>{const b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;};
  const tell=t=>notice.textContent=t;
- const clear=()=>{entity=null;entities=[];objects=[];selector.replaceChildren();list.replaceChildren();editor.replaceChildren();history.replaceChildren();};
+ const clear=()=>{entity=null;entities=[];objects=[];receipts=[];selector.replaceChildren();list.replaceChildren();editor.replaceChildren();history.replaceChildren();};
  const stop=()=>{epoch++;controller?.abort();controller=null;working=false;pending=null;clear();};
  async function read(path,p){
   const e=epoch,signal=controller.signal;
@@ -57,14 +57,18 @@ export function mountFinanceTerms(host,{workspace,api,current}){
  }
  async function choose(id){
   if(working||!valid())return;
-  epoch++;controller?.abort();controller=new AbortController();entity=entities.find(x=>x.id===id)??null;objects=[];list.replaceChildren();editor.replaceChildren();history.replaceChildren();if(!entity){tell("בחר ישות.");return;}
+  epoch++;controller?.abort();controller=new AbortController();entity=entities.find(x=>x.id===id)??null;objects=[];receipts=[];list.replaceChildren();editor.replaceChildren();history.replaceChildren();if(!entity){tell("בחר ישות.");return;}
   const e=epoch;tell("טוען מחירונים ותבניות");
-  try{objects=await read("/api/finance-terms",{entity:id,after:null});drawList();tell(uncertain?"בדוק את הרשומות לפני יצירת טיוטה נוספת; תוצאת שמירה קודמת לא אומתה.":"טיוטות בלבד. אין תעריף פעיל.");}
+  try{const [o,r]=await Promise.all([read("/api/finance-terms",{entity:id,after:null}),read("/api/finance-term-receipts",{entity:id})]);if(!valid()||e!==epoch)return;objects=o;receipts=r;drawList();tell(uncertain?"בדוק את הרשומות לפני יצירת טיוטה נוספת; תוצאת שמירה קודמת לא אומתה.":"טיוטות בלבד. אין תעריף פעיל.");}
   catch{if(valid()&&e===epoch){objects=[];entity=null;clear();tell("הגישה או הטעינה נכשלה.");selector.append(btn("בדיקת הרשאות מחדש",()=>void start()));}}
  }
  function drawList(){
   list.replaceChildren();if(!entity)return;
   list.append(el("h3","מחירונים ותבניות"));
+  const recovery=el("details");recovery.append(el("summary","אישורי שמירה אישיים"),el("p","עד 50 אישורים זמינים. היעדר אישור אינו הוכחה לכשל."));
+  for(const r of receipts)recovery.append(el("p",(r.created_at??"מועד לא ידוע")+" · גרסה "+r.response?.version+" · "+r.operation_id));
+  if(!receipts.length)recovery.append(el("p","אין אישורים זמינים."));
+  list.append(recovery);
   if(entity.permission==="edit"){if(uncertain){list.append(el("p","תוצאת שמירה קודמת לא אומתה. בדוק את הרשומות לפני המשך."),btn("בדקתי את הרשומות",()=>{uncertain=false;drawList();tell("אפשר להמשיך בעריכת טיוטות.");}));}else list.append(btn("מחירון חדש",()=>edit("rate-card",null,null)),btn("תבנית חדשה",()=>edit("fee-template",null,null)));}
   if(!objects.length)list.append(el("p","אין טיוטות שמורות."));
   for(const o of objects){const row=el("div");row.className="finance-terms-row";row.append(el("strong",o.title),el("p",kinds[o.kind]+" · גרסה "+o.version+" · טיוטה"),btn("גרסאות: "+o.title,()=>void view(o)));list.append(row);}
