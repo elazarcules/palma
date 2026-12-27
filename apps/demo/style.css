@@ -1048,3 +1048,9 @@ button[data-action-kind]:disabled{opacity:.5}
 .pf-action-example{min-inline-size:0;display:grid;gap:var(--palma-space-1);border-inline-start:2px solid var(--line);padding-inline-start:var(--palma-space-2);margin-block-end:var(--palma-space-2);overflow-wrap:anywhere}
 .pf-action-example h3,.pf-action-example p{margin:0}.pf-action-example h3{font-size:inherit;font-weight:600}
 @media(max-width:360px){.pf-quick-actions{grid-template-columns:1fr}}
+
+/* Provenance remains collapsed and does not compete with primary actions. */
+.pf-provenance{margin-block-start:var(--palma-space-1);min-inline-size:0;color:var(--ink);overflow-wrap:anywhere}
+.pf-provenance summary{cursor:pointer;min-block-size:var(--palma-target);box-sizing:border-box;padding-block:12px;font-size:13px;color:var(--ink)}
+.pf-provenance p{margin:0 0 4px}.pf-source-id{font-size:12px;direction:ltr;text-align:start;overflow-wrap:anywhere;unicode-bidi:isolate}
+.pf-row:focus-within{min-inline-size:0}.pf-row h3:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
