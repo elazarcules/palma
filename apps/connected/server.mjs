@@ -185,6 +185,29 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ if(["/api/finance-agreement-list","/api/finance-agreement-history","/api/finance-agreement-save","/api/finance-agreement-receipts"].includes(p)){
+  const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+  const scope={p_workspace:w,p_entity:uuid(d.entity),p_matter:uuid(d.matter)};
+  const version=n=>Number.isSafeInteger(n)&&n>=1&&n<=1000000;
+  if(p==="/api/finance-agreement-list"){
+   if(!exact(["workspace","entity","matter","after"]))fail(400);
+   return rpc(s,"palma_finance_agreement_list",{...scope,p_after:d.after===null?null:uuid(d.after)});
+  }
+  if(p==="/api/finance-agreement-history"){
+   if(!exact(["workspace","entity","matter","agreement","before"])||(d.before!==null&&!version(d.before)))fail(400);
+   return rpc(s,"palma_finance_agreement_history",{...scope,p_agreement:uuid(d.agreement),p_before:d.before});
+  }
+  if(p==="/api/finance-agreement-receipts"){
+   if(!exact(["workspace","entity","matter"]))fail(400);
+   return rpc(s,"palma_finance_agreement_receipts",scope);
+  }
+  if(!exact(["workspace","entity","matter","agreement","operation","expected","template","templateVersion","rate","rateVersion","from","until"])
+   ||!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>=1000000||(d.agreement===null)!==(d.expected===0)
+   ||!version(d.templateVersion)||(d.rate===null?d.rateVersion!==null:!version(d.rateVersion))
+   ||typeof d.from!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.from)
+   ||(d.until!==null&&(typeof d.until!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.until))))fail(400);
+  return rpc(s,"palma_finance_agreement_save",{...scope,p_agreement:d.agreement===null?null:uuid(d.agreement),p_operation:uuid(d.operation),p_expected:d.expected,p_template:uuid(d.template),p_template_version:d.templateVersion,p_rate:d.rate===null?null:uuid(d.rate),p_rate_version:d.rateVersion,p_from:d.from,p_until:d.until});
+ }
  if(p==="/api/time-snapshot")return rpc(s,"palma_time_snapshot",{p_workspace:w});
  if(p==="/api/time-drafts")return rpc(s,"palma_time_drafts",{p_workspace:w});
  if(p==="/api/time-command"){
