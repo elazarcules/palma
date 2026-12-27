@@ -1,3 +1,4 @@
+// @palma-gap marketing.public-measurement
 import {knowledgePages,clusters} from "./knowledge.mjs";
 // Public-facing copy. Capabilities describe the synthetic preview or an explicit design goal.
 export const DOMAINS=Object.freeze({marketing:"https://palma.co.il",app:"https://hi.palma.co.il",demo:"https://demo.palma.co.il"});

@@ -1,3 +1,4 @@
+// @palma-gap connect.android-capture
 package il.co.palma.spike;
 import android.app.Activity;
 import android.app.AlertDialog;

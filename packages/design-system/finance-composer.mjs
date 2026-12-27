@@ -1,3 +1,6 @@
+// @palma-gap finance.document-issuance
+// @palma-gap finance.tax-allocation
+// @palma-gap finance.signature-delivery
 import {createActionSurface,mountExecuteFrame} from "./surface-controller.mjs";
 import {FINANCE_INTENTS,DEMO_OUTCOMES,newFinanceDraft,financeDraft,parseDemoAgorot,formatDemoAgorot,draftImpact,financeActionGuide} from "./finance-draft.mjs";
 // Shared local synthetic composer; each mount owns its drafts, no cross-route persistence.

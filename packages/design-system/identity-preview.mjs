@@ -1,3 +1,5 @@
+// @palma-gap identity.federated-login
+// @palma-gap identity.email-otp
 // Local synthetic entry state only; never an authentication or consent record.
 export const ENTRY_PROVIDERS=Object.freeze(["Google","Apple","Microsoft","Passkey","Email OTP"]);
 export const ENTRY_OUTCOMES=Object.freeze(["success","failure","unknown","cancel"]);
