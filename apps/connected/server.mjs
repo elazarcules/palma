@@ -15,6 +15,7 @@ const files=new Map([
  ["/evidence-reader.css",["evidence-reader.css","text/css; charset=utf-8"]],
  ["/party-directory.mjs",["party-directory.mjs","text/javascript; charset=utf-8"]],
  ["/matter-commercial.mjs",["matter-commercial.mjs","text/javascript; charset=utf-8"]],
+ ["/letterheads.mjs",["letterheads.mjs","text/javascript; charset=utf-8"]],
  ["/finance-terms.mjs",["finance-terms.mjs","text/javascript; charset=utf-8"]],
  ["/calendar.mjs",["calendar.mjs","text/javascript; charset=utf-8"]],
  ["/capture.css",["capture.css","text/css; charset=utf-8"]],
@@ -35,7 +36,7 @@ function reply(res,status,data){res.writeHead(status,{"Content-Type":"applicatio
 function cookie(req){return (req.headers.cookie??"").split(";").map(x=>x.trim()).find(x=>/^palma_local=[0-9a-f]{64}$/.test(x))?.slice(12);}
 function setCookie(res,id){res.setHeader("Set-Cookie","palma_local="+id+"; HttpOnly; SameSite=Strict; Path=/; Max-Age="+(id?1800:0));}
 function prune(){const now=Date.now();for(const [id,s] of sessions)if(s.expires<=now)sessions.delete(id);while(attempts.length&&attempts[0]<now-60000)attempts.shift();}
-async function body(req){if(!(req.headers["content-type"]??"").startsWith("application/json"))fail(415);let chunks=[],n=0;for await(const chunk of req){n+=chunk.length;if(n>8192)fail(413);chunks.push(chunk);}try{const v=JSON.parse(Buffer.concat(chunks).toString("utf8"));if(!v||typeof v!=="object"||Array.isArray(v))fail(400);return v;}catch{fail(400);}}
+async function body(req,maxBytes=8192){if(!(req.headers["content-type"]??"").startsWith("application/json"))fail(415);let chunks=[],n=0;for await(const chunk of req){n+=chunk.length;if(n>maxBytes)fail(413);chunks.push(chunk);}try{const v=JSON.parse(Buffer.concat(chunks).toString("utf8"));if(!v||typeof v!=="object"||Array.isArray(v))fail(400);return v;}catch{fail(400);}}
 async function upstream(path,{token,method="GET",payload}={}){
  let r;
  try{r=await fetch(BASE+path,{method,headers:{apikey:KEY,Authorization:"Bearer "+(token??KEY),"Content-Type":"application/json"},body:payload===undefined?undefined:JSON.stringify(payload),redirect:"error",signal:AbortSignal.timeout(12000)});}catch{fail(502);}
@@ -186,6 +187,23 @@ async function dispatch(req,res,p,d){
    ||(d.until!==null&&(typeof d.until!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d.until)))
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
+ }
+ if(["/api/letterhead-catalog","/api/letterhead-resolve","/api/letterhead-save","/api/letterhead-default"].includes(p)){
+  const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+  if(p==="/api/letterhead-catalog"){
+   if(!exact(["workspace"]))fail(400);
+   return rpc(s,"palma_letterhead_catalog",{p_workspace:w});
+  }
+  const resolve=p==="/api/letterhead-resolve";
+  if(!(resolve&&d.language===null)&&!["he","en","ar"].includes(d.language))fail(400);
+  if(resolve){
+   if(!exact(["workspace","language","revision"])||(d.revision!==null&&(!d.language||!Number.isSafeInteger(d.revision)||d.revision<1||d.revision>1000000)))fail(400);
+   return rpc(s,"palma_letterhead_resolve",{p_workspace:w,p_language:d.language,p_revision:d.revision});
+  }
+  const save=p==="/api/letterhead-save";
+  if(!exact(["workspace","language","expected","operation",...(save?["layout"]:[])])||!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>999999)fail(400);
+  if(save&&(!d.layout||typeof d.layout!=="object"||Array.isArray(d.layout)||Buffer.byteLength(JSON.stringify(d.layout),"utf8")>32000))fail(400);
+  return rpc(s,save?"palma_letterhead_save":"palma_letterhead_default",{p_workspace:w,p_language:d.language,p_expected:d.expected,p_operation:uuid(d.operation),...(save?{p_layout:d.layout}:{})});
  }
  if(["/api/finance-contract-read","/api/finance-contract-save"].includes(p)){
   const save=p==="/api/finance-contract-save",keys=["workspace","entity","matter","agreement","version",...(save?["expected","operation","clauses"]:["revision"])];
@@ -496,7 +514,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=="POST"||typeof p!=="string"||!p.startsWith("/api/"))fail(404);
   if(req.headers.origin!==ORIGIN||req.headers["sec-fetch-site"]==="cross-site")fail(403);
   if(p==="/api/original-export"){await originalExport(req,res,await body(req));return;}
-  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req));reply(res,200,result);
+  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/letterhead-save"?36000:8192));reply(res,200,result);
  }catch(e){if(!res.headersSent)reply(res,e instanceof HttpError?e.status:500,{error:"request_failed"});else res.end();}
 });
 server.requestTimeout=20000;server.headersTimeout=10000;server.maxHeadersCount=64;
