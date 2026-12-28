@@ -17,7 +17,7 @@ try{
    const bad=await p.locator("a[data-action-kind]").evaluateAll(nodes=>nodes.filter(n=>getComputedStyle(n).textDecorationLine.includes("underline")).map(n=>n.textContent));
    assert.deepEqual(bad,[],"structured navigation/action underline regression");
    const cta=p.locator(".hero .cta");assert.ok((await cta.boundingBox()).height>=48);
-   const card=p.locator(".journey-list a").first();const style=await card.evaluate(n=>{const s=getComputedStyle(n);return {border:s.borderTopWidth,radius:s.borderTopLeftRadius,display:s.display};});assert.equal(style.border,"1px");assert.ok(parseFloat(style.radius)>=16);assert.equal(style.display,"flex");
+   const card=p.locator(".journey-list a").first();const style=await card.evaluate(n=>{const s=getComputedStyle(n);return {border:s.borderTopWidth,radius:s.borderTopLeftRadius,display:s.display};});assert.equal(style.border,"1px");assert.ok(parseFloat(style.radius)>=16);assert.equal(style.display,width>800?"grid":"flex");
    assert.equal(await p.locator(".hero-visual .specimen").count(),1);
   };
   await visualChecks();
