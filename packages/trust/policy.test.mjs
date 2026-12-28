@@ -28,3 +28,16 @@ test("confidential requires reveal, restricted always redacted in reference",()=
 test("screen share redacted even in normal mode",()=>assert.equal(projectResource(row,{...options,surface:"screen_share"}).redacted,true));
 test("unknown mode classification and surface fail closed",()=>{for(const p of [{mode:"x"},{classification:"x"},{surface:"x"}])assert.deepEqual(projectResource(row,{...options,...p}),{label:"Palma",redacted:true})});
 test("authorization required and no raw row spreading",()=>{assert.equal(projectResource(row,{...options,authorized:false}),null);const p=projectResource(row,options);assert.equal(p.label,row.title);for(const k of ["body","amount","notes"])assert.equal(k in p,false)});
+
+test("signing actions require exact operation binding and central assurance",()=>{
+ const p={ceremony_sha256:"a".repeat(64)};
+ const action="sign.intent.confirm";
+ assert.equal(run(action,p).decision,"step_up");
+ assert.equal(run(action,p,{...base,verifiedProof:proof(action,p)}).decision,"allow_after_atomic_consume");
+ assert.equal(run(action,p,{...base,verifiedProof:{...proof(action,p),verifiedAt:now-60001}}).decision,"step_up");
+ const personal="sign.personal.confirm",q={...p,provider_id:"provider",credential_id:"credential"};
+ assert.equal(run(personal,q,{...base,verifiedProof:proof(action,p)}).decision,"step_up");
+ assert.equal(run(personal,q,{...base,verifiedProof:proof(personal,q)}).decision,"step_up");
+ assert.equal(run(personal,q,{...base,verifiedProof:proof(personal,q,base,"independent_verified")}).decision,"allow_after_atomic_consume");
+ assert.equal(run(personal,{...q,credential_id:"other"},{...base,verifiedProof:proof(personal,q,base,"independent_verified")}).decision,"step_up");
+});
