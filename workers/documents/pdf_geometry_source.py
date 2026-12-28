@@ -130,7 +130,7 @@ def read_verified_geometry(source, expected, version):
     """No raw JSON output, no network, no browser input or signing side effect."""
     with tempfile.TemporaryDirectory(prefix="palma-exact-geometry-") as directory:
         work = Path(directory)
-        path = work / "input"
+        path = work / "input.pdf"
         data = snapshot(source, path)
         if identify(data) != "application/pdf" or not verify(data, expected):
             reject()

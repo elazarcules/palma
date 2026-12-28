@@ -1,10 +1,11 @@
 import json
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import patch
 
-from extract import Rejected, tool
+from extract import Rejected, tool, limits
 from integrity import manifest
 from test_pdf_preview import pdf
 from pdf_geometry_source import read_verified_geometry, extract_geometry
@@ -19,7 +20,23 @@ class GeometrySourceTests(unittest.TestCase):
             # Check the fixture independently, before testing the guarded worker.
             # No warning exit code is accepted.
             tool(["qpdf", "--check", str(path)], Path(d))
-            with patch("pdf_geometry_source.scan") as scan:
+            def checked_tool(args, work, *a, **kw):
+                try:
+                    return tool(args, work, *a, **kw)
+                except Rejected:
+                    if args[0] == "qpdf":
+                        # Synthetic fixture only: rerun solely for diagnostic output.
+                        # Never turn a rejected call into success.
+                        diagnostic = subprocess.run(args, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                            cwd=work, env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8",
+                                "HOME":str(work),"OMP_THREAD_LIMIT":"1"},
+                            timeout=50, preexec_fn=limits, check=False)
+                        self.fail("QPDF synthetic diagnostic exit "
+                                  + str(diagnostic.returncode) + ": "
+                                  + diagnostic.stderr[:2048].decode("utf-8", errors="replace"))
+                    raise
+            with patch("pdf_geometry_source.scan") as scan, patch("pdf_geometry_source.tool", side_effect=checked_tool):
                 result = read_verified_geometry(path, manifest(data), "fixture-v1")
             scan.assert_called_once()
             self.assertFalse(result["signable"])
