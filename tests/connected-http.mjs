@@ -467,9 +467,10 @@ try{
  const archiveScope={workspace:w,matter:matter.data,draft:signSaved.data.draft,revision:2};
  const sourceArgs={p_workspace:w,p_matter:matter.data,p_draft:signSaved.data.draft,p_revision:2};
  assert.equal((await call("/api/sign-review-read",archiveScope,a.cookie)).data.status,"unavailable");
+ assert.equal((await call("/api/sign-review-checkpoint",archiveScope,a.cookie)).data.status,"unavailable");
  const reviewInput=await trusted("palma_sign_review_source",sourceArgs);
  const refNow=Date.now();
- const refTrusted={authenticated:true,authorized:true,sessionRevoked:false,sessionExpiresAt:refNow+60000,actorId:a.data.actor,workspaceId:w,matterId:matter.data,documentId:sourceDocument,envelopeId:signSaved.data.draft,envelopeState:"draft",revision:2,draftDigest:reviewInput.draftDigest,versionId:v,documentSha256:hashes["sha-256"],readyVersion:true,pageCount:1,sourceIntegrity:manifest,legalPolicyApproved:true,policyRevision:"synthetic-only",expiresAt:refNow+30000,approvedRecipients:[{...signLayout.recipients[0],minimumPadesProfile:"none"}]};
+ const refTrusted={authenticated:true,authorized:true,sessionRevoked:false,sessionExpiresAt:refNow+60000,actorId:a.data.actor,workspaceId:w,matterId:matter.data,documentId:sourceDocument,envelopeId:signSaved.data.draft,envelopeState:"draft",revision:2,draftDigest:reviewInput.draftDigest,versionId:v,documentSha256:hashes["sha-256"],readyVersion:true,pageCount:1,sourceIntegrity:manifest,legalPolicyApproved:true,policyRevision:"synthetic-only",expiresAt:refNow+300000,approvedRecipients:[{...signLayout.recipients[0],minimumPadesProfile:"none"}]};
  const reviewResult=reviewPreparation({storedText:reviewInput.storedText,draftDigest:reviewInput.draftDigest,trusted:refTrusted,now:refNow,geometrySource:{signable:false,sourceIntegrity:manifest,geometryInput:{versionId:v,documentSha256:hashes["sha-256"],pages:[{page:1,mediaBox:["0","0","1","1"],cropBox:["0","0","1","1"],rotation:0,userUnit:"1"}]}}});
  assert.equal(reviewResult.status,"reviewed_reference");
  const publishReview={...sourceArgs,p_review_text:JSON.stringify(reviewResult.review),p_review_sha256:reviewResult.reviewSha256};
@@ -482,6 +483,21 @@ try{
  assert.equal((await call("/api/sign-review-read",{...archiveScope,workspace:firm.data},a.cookie)).status,403);
  assert.equal((await call("/api/sign-review-read",{...archiveScope,signable:true},a.cookie)).status,400);
  assert.equal((await call("/api/sign-review-publish",archiveScope,a.cookie)).status,404);
+ const checkpoint=await call("/api/sign-review-checkpoint",archiveScope,a.cookie);
+ assert.equal(checkpoint.data.status,"awaiting_owner_review");assert.equal(checkpoint.data.signable,false);assert.equal(checkpoint.data.sendable,false);
+ const ackSpec={...archiveScope,reviewSha256:reviewResult.reviewSha256,confirmation:"reference-review-only-v1"};
+ assert.equal((await call("/api/sign-review-acknowledge",ackSpec)).status,401);
+ assert.equal((await call("/api/sign-review-acknowledge",ackSpec,b.cookie)).status,403);
+ assert.equal((await call("/api/sign-review-acknowledge",ackSpec,a.cookie,"http://evil.invalid")).status,403);
+ assert.equal((await call("/api/sign-review-acknowledge",{...ackSpec,confirmation:"sign"},a.cookie)).status,400);
+ assert.equal((await call("/api/sign-review-acknowledge",{...ackSpec,reviewSha256:"0".repeat(64)},a.cookie)).status,400);
+ assert.equal((await call("/api/sign-review-acknowledge",{...ackSpec,sendable:true},a.cookie)).status,400);
+ const ack=await call("/api/sign-review-acknowledge",ackSpec,a.cookie);
+ assert.equal(ack.status,200);assert.equal(ack.data.replayed,false);assert.equal(ack.data.sendable,false);assert.equal(ack.data.signable,false);
+ assert.equal((await call("/api/sign-review-acknowledge",ackSpec,a.cookie)).data.replayed,true);
+ const checked=await call("/api/sign-review-checkpoint",archiveScope,a.cookie);
+ assert.equal(checked.data.status,"acknowledged_reference");assert.equal(checked.data.acknowledged,true);
+ assert.equal((await call("/api/sign-review-checkpoint",archiveScope,b.cookie)).status,403);
  const rawPublish=async args=>fetch("http://127.0.0.1:54321/rest/v1/rpc/palma_sign_review_publish",{method:"POST",headers:{apikey:admin,Authorization:"Bearer "+admin,"Content-Type":"application/json"},body:JSON.stringify(args)});
  for(const change of [{...reviewResult.review,signable:true},{...reviewResult.review,documentId:randomUUID()},{...reviewResult.review,candidate:{...reviewResult.review.candidate,fields:[]}},{...reviewResult.review,candidate:{...reviewResult.review.candidate,policyRevision:"different"}}]){
   const raw=JSON.stringify(change);const response=await rawPublish({...publishReview,p_review_text:raw,p_review_sha256:createHash("sha256").update(raw).digest("hex")});assert.equal(response.ok,false);
@@ -489,9 +505,12 @@ try{
  assert.equal((await rawPublish({...publishReview,p_review_sha256:"0".repeat(64)})).ok,false);
  assert.equal((await call("/api/sign-draft-save",{...signUpdate,operation:randomUUID(),expected:2},a.cookie)).data.revision,3);
  assert.equal((await call("/api/sign-review-read",archiveScope,a.cookie)).data.superseded,true);
+ const superseded=await call("/api/sign-review-checkpoint",archiveScope,a.cookie);
+ assert.equal(superseded.data.status,"superseded");assert.equal(superseded.data.acknowledged,true);assert.equal(superseded.data.sendable,false);
+ assert.equal((await call("/api/sign-review-acknowledge",ackSpec,a.cookie)).status,400);
  assert.equal((await rawPublish(publishReview)).ok,false);
  execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:54322/postgres","-v","ON_ERROR_STOP=1","-c","insert into palma_private.resource_denials(workspace_id,resource_id,user_id) values ('"+w+"','"+sourceDocument+"','"+a.data.actor+"');"],{stdio:"ignore"});
- try{assert.equal((await call("/api/sign-review-read",archiveScope,a.cookie)).status,403);}
+ try{assert.equal((await call("/api/sign-review-read",archiveScope,a.cookie)).status,403);assert.equal((await call("/api/sign-review-checkpoint",archiveScope,a.cookie)).status,403);assert.equal((await call("/api/sign-review-acknowledge",ackSpec,a.cookie)).status,403);}
  finally{execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:54322/postgres","-v","ON_ERROR_STOP=1","-c","delete from palma_private.resource_denials where "+denyWhere],{stdio:"ignore"});}
  console.log("Sign reference archive HTTP: exact draft binding, immutable receipt, supersession and revocation.");
 
