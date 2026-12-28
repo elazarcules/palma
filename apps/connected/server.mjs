@@ -34,7 +34,7 @@ class HttpError extends Error{constructor(status){super("Request rejected");this
 const fail=status=>{throw new HttpError(status);};
 function uuid(v){if(typeof v!=="string"||!UUID.test(v))fail(400);return v.toLowerCase();}
 function text(v,n){if(typeof v!=="string"||!v.trim()||v.length>n)fail(400);return v.trim();}
-function headers(res){res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","no-referrer");res.setHeader("X-Frame-Options","DENY");res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");}
+function headers(res){res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","no-referrer");res.setHeader("X-Frame-Options","DENY");res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");}
 // PDF preview metadata is a restricted JSON contract (ASCII keys, integer geometry).
 function canonicalPreview(value){
  if(value===null||typeof value==="boolean"||typeof value==="string")return JSON.stringify(value);
