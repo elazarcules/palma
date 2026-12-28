@@ -23,6 +23,8 @@ try{
  throw Error(path);
  }});});
  await p.getByRole("button",{name:"טיוטות חתימה",exact:true}).click();await p.getByRole("button",{name:"טיוטה חדשה",exact:true}).click();
+ assert.equal(await p.getByText(/PDF בלבד\. תצוגה מאומתת אם זמינה\. אין חתימה או שליחה\./).count(),1);
+ assert.equal(await p.getByText("אין שינויים שלא נשמרו",{exact:true}).count(),0);
  await p.getByRole("button",{name:"טעינת תמונת העמוד",exact:true}).click();
  await p.getByText("תמונת העמוד אומתה. המיקום עדיין אינו מאושר להטבעת חתימה.",{exact:true}).waitFor();
  const image=p.locator(".sign-connected-paper image");assert.equal(await image.count(),1);assert.match(await image.getAttribute("href"),/^blob:/);

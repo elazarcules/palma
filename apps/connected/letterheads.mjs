@@ -95,7 +95,7 @@ export function mountLetterheads(host,{workspace,api,current}){
   if(record.revision>1)tools.append(button("גרסה קודמת",()=>navigate(lang,record.revision-1,named)));
   if(record.revision<latest)tools.append(button("גרסה עדכנית",()=>navigate(lang,null,named)));
   if(uncertain){tools.append(button("בדקתי את הגרסה השמורה",()=>{uncertain=false;draw();}));}
-  const notice=el("p","יש עריכה שטרם נשמרה. ניתן לשמור אותה או לבטל אותה במפורש.");notice.dataset.draftNotice="true";notice.hidden=true;tools.append(notice);
+  const notice=el("p","שינויים שלא נשמרו. יש לשמור או לבטל.");notice.dataset.draftNotice="true";notice.hidden=true;tools.append(notice);
   const discard=button("ביטול עריכות שלא נשמרו",()=>{layout=structuredClone(baseline);profileDraft=structuredClone(profile.contacts);createDraft={title:"",family,language:lang,copy:false};uploadDraft={name:"",file:null};branchDraft={id:null,revision:0,labels:{he:"",en:"",ar:""},baseline:{he:"",en:"",ar:""}};branchContactsDraft=null;draw();tell("העריכות שלא נשמרו בוטלו.");});discard.dataset.draftDiscard="true";discard.hidden=true;tools.append(discard);
   const preview=el("section");preview.className="letterhead-preview";preview.setAttribute("aria-label","תצוגה מקדימה של נייר מכתבים");
   function refresh(){
@@ -108,11 +108,11 @@ export function mountLetterheads(host,{workspace,api,current}){
     const contrast=1.05/(0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2]+0.05);
     if(contrast<4.5)weak=true;
    }
-   if(weak)preview.append(el("p","אזהרה: חלק מהטקסט על רקע נייר לבן בניגודיות נמוכה. מומלץ לבחור צבע כהה יותר."));
+   if(weak)preview.append(el("p","ניגודיות נמוכה על נייר לבן. בחרו צבע כהה יותר."));
   }
   const item=named?library.templates.find(t=>t.id===named):null;
   const editable=catalog.canManage&&!uncertain&&record.revision===latest&&!item?.archived;
-  if(item?.archived)tools.append(el("p","תבנית בארכיון. אפשר לעיין בגרסאות קודמות, אך לא לבחור אותה למסמך חדש."));
+  if(item?.archived)tools.append(el("p","בארכיון. גרסאות קודמות זמינות לעיון בלבד, לא למסמכים חדשים."));
   if(item&&catalog.canManage&&!uncertain&&record.revision===latest){
    const lifecycle=el("details");lifecycle.append(el("summary","ניהול מחזור חיי התבנית"));tools.append(lifecycle);
    const activeDefaults=library.defaults.filter(d=>d.template===named);
@@ -125,7 +125,7 @@ export function mountLetterheads(host,{workspace,api,current}){
     const confirm=button(item.archived?"אישור שחזור":"אישור העברה לארכיון",()=>void commit("/api/letterhead-lifecycle",{workspace,template:named,expected:item.lifecycleRevision??0,operation:crypto.randomUUID(),archived:!item.archived}));confirm.dataset.confirmLifecycle="true";lifecycle.append(confirm);
    }));
   }
-  const identity=el("details");identity.append(el("summary","פרטי המשרד המרכזיים"),el("p",languages[lang]+" · "+(profile.revision?"גרסה "+profile.revision:"טרם נשמר פרופיל")),el("p","פרטים המיועדים להצגה חיצונית בלבד. פרופיל זה אינו משנה את זהות הישות המשפטית או החשבונאית."));tools.append(identity);
+  const identity=el("details");identity.append(el("summary","פרטי המשרד המרכזיים"),el("p",languages[lang]+" · "+(profile.revision?"גרסה "+profile.revision:"טרם נשמר פרופיל")),el("p","פרטי תצוגה בלבד. זהות הישות המשפטית והחשבונאית אינה משתנה."));tools.append(identity);
   if(catalog.canManage&&!uncertain){
    const form=el("form"),list=el("div"),contacts=profileDraft;form.dataset.editDomain="profile";
    form.className="finance-terms-form";form.append(el("p","שמירת הפרופיל אינה מעדכנת תבניות שמורות. בזמן עריכת הפרופיל, עריכת התבנית מושהית עד שמירה או ביטול."),list);identity.append(form);
@@ -240,7 +240,7 @@ export function mountLetterheads(host,{workspace,api,current}){
      control(block,title+" מיקום לוגו","select",currentLogo.position,v=>{currentLogo.position=v;refresh();},{options:[["before","לפני שדות"],["after","אחרי שדות"]]});
     }
    }
-  }else if(!catalog.canManage)tools.append(el("p","צפייה בלבד. ניהול תבניות לבעלי המרחב."));
+  }else if(!catalog.canManage)tools.append(el("p","צפייה בלבד. רק בעלי המרחב יכולים לנהל תבניות."));
   const scopePanel=el("details"),scopeBody=el("div");
   scopePanel.append(el("summary","סניפים וישויות מנפיקות"),el("p","סניפים הם יחידות תצוגה; ישות מנפיקה נקבעת במערכת הכספים ואינה משתנה בעקבות בחירת תבנית."),scopeBody);tools.append(scopePanel);
   let scopeTicket=0,scopeReady=false;

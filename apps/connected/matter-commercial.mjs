@@ -108,7 +108,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
    const row=el("div");row.className="finance-terms-row";const title=terms.find(t=>t.id===a.template_id)?.title??"הסכם";
    row.append(el("strong",title),el("p","גרסה "+a.version+" · "+a.effective_from+" · טיוטה"),btn("גרסאות הסכם "+title,()=>void showHistory(a,history,editor)));commercial.append(row);
   }
-  const recovery=el("details");recovery.append(el("summary","אישורי שמירה אחרונים"),el("p","מוצגות עד 50 פעולות שמירה אישיות שהושלמו. היעדר אישור אינו הוכחה שהפעולה נכשלה."));
+  const recovery=el("details");recovery.append(el("summary","אישורי שמירה אחרונים"),el("p","עד 50 פעולות שמירה אישיות שהושלמו. היעדר אישור אינו מעיד בהכרח על כשל."));
   for(const r of receipts)recovery.append(el("p","גרסה "+r.response?.version+" · "+r.created_at+" · "+r.operation_id));
   if(!receipts.length)recovery.append(el("p","אין אישורי שמירה זמינים."));
   commercial.append(recovery,history,editor);
@@ -160,7 +160,7 @@ export function mountMatterCommercial(host,{workspace,matter,api,current}){
  }
  function showContract(target,request){
   const sections={identity:"זהות הצדדים וסמכות חתימה",scope:"מהות השירות וגבולותיו",fees:"שכר טרחה ותעריפים",payment:"מועדי ותנאי תשלום",expenses:"הוצאות בנפרד משכר טרחה",trust:"פיקדונות ונאמנות",tax:"מיסוי ומע״מ",changes:"שינויים בהתקשרות",termination:"סיום והתחשבנות",signature:"תנאי הסכמה וחתימה"};
-  const d=el("details"),panel=el("div");d.append(el("summary","ניסוח טיוטת הסכם ללקוח"),el("p","טיוטה פנימית בלבד. נסח כל סעיף במפורש ובדוק התאמה לעותק המסחרי. אין לשלוח או להחתים מתוך מסך זה."),panel);target.append(d);
+  const d=el("details"),panel=el("div");d.append(el("summary","ניסוח טיוטת הסכם ללקוח"),el("p","טיוטה פנימית בלבד. נסחו כל סעיף ובדקו התאמה לעותק המסחרי. אין שליחה או החתמה."),panel);target.append(d);
   let ticket=0;
   async function load(revision=null){
    const e=epoch,t=++ticket;panel.replaceChildren(el("p","טוען נוסח"));
