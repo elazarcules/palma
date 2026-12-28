@@ -3,7 +3,7 @@ export function mountFinanceTerms(host,{workspace,api,current,onOpenMatter}){
  const doc=host.ownerDocument;
  const el=(tag,t)=>{const e=doc.createElement(tag);if(t!==undefined)e.textContent=t;return e;};
  const root=el("details"),summary=el("summary","מחירונים ותבניות שכר טרחה"),panel=el("div"),notice=el("p"),selector=el("div"),list=el("div"),editor=el("div"),history=el("div");
- root.className="palma-disclosure";notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. גרסאות נשמרות כטיוטות. אין להכניס פרטי לקוח אמיתיים; אין הפעלה או חיוב."),notice,selector,list,editor,history);host.replaceChildren(root);
+ root.className="palma-disclosure";notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד, ללא פרטי לקוח אמיתיים. שמירת טיוטות בלבד, ללא הפעלה או חיוב."),notice,selector,list,editor,history);host.replaceChildren(root);
  let disposed=false,epoch=0,controller=null,entity=null,entities=[],objects=[],receipts=[],pending=null,working=false,uncertain=false;
  const valid=()=>!disposed&&current()&&root.isConnected&&root.open&&!doc.hidden;
  const btn=(t,fn)=>{const b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;};
@@ -85,7 +85,7 @@ export function mountFinanceTerms(host,{workspace,api,current,onOpenMatter}){
  function drawList(){
   list.replaceChildren();if(!entity)return;
   list.append(el("h3","מחירונים ותבניות"));
-  const recovery=el("details");recovery.append(el("summary","אישורי שמירה אישיים"),el("p","עד 50 אישורים זמינים. היעדר אישור אינו הוכחה לכשל."));
+  const recovery=el("details");recovery.append(el("summary","אישורי שמירה אישיים"),el("p","עד 50 אישורים. היעדר אישור אינו מעיד בהכרח על כשל."));
   for(const r of receipts)recovery.append(el("p",(r.created_at??"מועד לא ידוע")+" · גרסה "+r.response?.version+" · "+r.operation_id));
   if(!receipts.length)recovery.append(el("p","אין אישורים זמינים."));
   list.append(recovery,reviewQueue());

@@ -5,7 +5,7 @@ export function mountCalendar(host,{workspace,api,current}){
  const el=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
  const root=el("details"),summary=el("summary","יומן אישי במרחב — בדיקה מקומית");root.className="palma-disclosure";
  const panel=el("div"),form=el("form"),notice=el("p"),list=el("div"),review=el("div");
- notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. השעות מוזנות ב־UTC ומוצגות גם בשעון ירושלים. בדיקת התנגשויות מתייחסת ליומן האישי בלבד; בדיקת זמינות עמיתים היא פעולה נפרדת ובהסכמה. חגים ויומנים חיצוניים אינם נבדקים."),form,review,notice,list);
+ notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. הזנה ב-UTC, תצוגה גם בשעון ירושלים. התנגשויות נבדקות ביומן האישי בלבד. זמינות עמיתים נבדקת בנפרד ובהסכמה. חגים ויומנים חיצוניים אינם נבדקים."),form,review,notice,list);
  host.replaceChildren(root);
  let disposed=false,epoch=0,operation=0,listEpoch=0,controller=null,listController=null,working=false,pending=null,prepared=null;
  const valid=()=>!disposed&&current()&&root.isConnected&&root.open&&!doc.hidden;
@@ -103,7 +103,7 @@ function mountAvailability(parent,{workspace,api,current,localFmt,window}){
  root.append(body);parent.append(root);
  const btn=(label,fn)=>{const b=el("button",label);b.type="button";b.addEventListener("click",fn);return b;};
  const field=(label,type)=>{const l=el("label",label),e=el("input");e.type=type;l.append(e);body.append(l);return e;};
- body.append(el("p","שיתוף זמינות בלבד, ללא שמות פגישות או פרטי תיק. חלונות תפוסים עשויים לחשוף דפוסי זמן. אין כאן הזמנת משתתפים, והבדיקה אינה שריון או אישור זמינות מכל היומנים."));
+ body.append(el("p","שיתוף חלונות תפוסים בלבד, ללא שמות פגישות או פרטי תיק. החלונות עשויים לחשוף דפוסי זמן. הבדיקה אינה הזמנה, שריון או אישור זמינות מכל היומנים."));
  body.append(el("h4","בדיקת משתתפים למועד שנבחר למעלה"));
  const people=field("מזהי משתתפים לבדיקה, מופרדים בפסיקים (UUID)","text");people.maxLength=400;people.autocomplete="off";people.spellcheck=false;
  let queryEpoch=0,grantEpoch=0,queryController=null,grantController=null,expiry=null,disposed=false,writing=false;
@@ -123,7 +123,7 @@ function mountAvailability(parent,{workspace,api,current,localFmt,window}){
     result.append(el("p","משתתף "+(i+1)+" · "+(row.state==="unknown"?"זמינות לא ידועה":row.state==="busy"?"תפוס":"אין תפוסה בחלון שנבדק")));
     for(const b of row.busy)result.append(el("p",localFmt.format(new Date(b.start))+" – "+localFmt.format(new Date(b.end))+" · תפוס"));
    }
-   result.append(el("p","בדיקת רגע ביומנים פנימיים בלבד, כולל מרווחים. יש לבדוק מחדש לפני תיאום."));
+   result.append(el("p","זמינות רגעית ביומנים פנימיים, כולל מרווחים. בדקו שוב לפני תיאום."));
    expiry=setTimeout(()=>{if(valid()&&t===queryEpoch){clearQuery();result.textContent="תוקף תצוגת הזמינות פג. נדרשת בדיקה חוזרת.";}},30000);
   }catch{if(valid()&&t===queryEpoch)result.textContent="הזמינות לא אומתה.";}
   finally{if(valid()&&t===queryEpoch)query.disabled=false;}

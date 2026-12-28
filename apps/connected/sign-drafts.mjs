@@ -62,14 +62,14 @@ export function mountSignDrafts(host,{workspace,matter,version,actor,api,current
  function render(){
   if(!valid()||body.hidden)return;const s=session.view();const disabled=busy||s.uncertain;
   const old=doc.activeElement?.dataset?.focusKey;
-  body.replaceChildren(el("h4","הכנת טיוטת חתימה"),el("p","מקור: גרסה "+version.slice(0,8)+" · PDF בלבד. תצוגת עמוד מאומתת לפי דרישה, אם זמינה. אין חתימה או שליחה."));
+  body.replaceChildren(el("h4","הכנת טיוטת חתימה"),el("p","מקור: גרסה "+version.slice(0,8)+" · PDF בלבד. תצוגה מאומתת אם זמינה. אין חתימה או שליחה."));
   const controls=el("div");controls.className="sign-connected-actions";
   const addDraft=btn("טיוטה חדשה",()=>{if(allowedLeave()){session.discard();newDraft();render();}});addDraft.disabled=disabled;controls.append(addDraft);
   const refresh=btn("רענון רשימת טיוטות",()=>void run(()=>catalog()));refresh.disabled=disabled;controls.append(refresh);body.append(controls);
   for(const r of rows){const b=btn("טיוטה "+r.id.slice(0,8)+" · גרסה "+r.revision,()=>{if(!allowedLeave())return;session.discard();clearPreview();pageCount=null;selected=null;page=1;void run(async()=>{const q=await call("sign-draft-read",{workspace,matter,draft:r.id,revision:null});if(valid()){session.load(q);tell("טיוטה נטענה.");}});});b.disabled=disabled;body.append(b);}
   if(cursor){const more=btn("טיוטות נוספות",()=>void run(()=>catalog(cursor)));more.disabled=disabled;body.append(more);}
   if(!s.layout)return;
-  body.append(el("p",s.draft?"גרסה "+s.revision:"טרם נשמרה"),el("p",s.uncertain?"שמירה לא אומתה":s.conflict?"התנגשות גרסאות":s.dirty?"שינויים שלא נשמרו":"אין שינויים שלא נשמרו"));
+  body.append(el("p",s.draft?"גרסה "+s.revision:"טרם נשמרה"),el("p",s.uncertain?"שמירה לא אומתה":s.conflict?"התנגשות גרסאות":s.dirty?"שינויים שלא נשמרו":"אין שינויים ממתינים לשמירה"));
   const editor=el("fieldset");editor.disabled=disabled;editor.className="sign-connected-editor";editor.append(el("legend","שדות וחותמים"));
   for(const r of s.layout.recipients){const stage=el("select");for(let n=1;n<=s.layout.recipients.length;n++)stage.append(option(n,n));stage.value=String(r.stage);stage.dataset.focusKey="stage-"+r.id;
    stage.addEventListener("change",()=>{const v=session.view().layout;v.recipients.find(x=>x.id===r.id).stage=Number(stage.value);session.edit(v);render();});
@@ -107,7 +107,7 @@ export function mountSignDrafts(host,{workspace,matter,version,actor,api,current
    const required=el("input");required.type="checkbox";required.checked=f.required;required.addEventListener("change",()=>fieldUpdate(x=>({...x,required:required.checked})));editor.append(label("שדה חובה",required));
    editor.append(btn("הסרת שדה",()=>{const v=session.view().layout;v.fields=v.fields.filter(x=>x.id!==selected);session.edit(v);selected=null;render();}));
   }
-  const findings=issues(s.layout);editor.append(el("p",findings.length?findings.map(x=>({missing:"חסרה חתימת חובה",order:"שלבים לא רציפים",overlap:"קיימת חפיפה"})[x]).join(" · "):"בדיקת פריסה מקומית בלבד, ללא אישור חתימה."));
+  const findings=issues(s.layout);editor.append(el("p",findings.length?findings.map(x=>({missing:"חסרה חתימת חובה",order:"שלבים לא רציפים",overlap:"קיימת חפיפה"})[x]).join(" · "):"הפריסה נבדקה מקומית. אין אישור חתימה."));
   body.append(editor);
   const save=btn(s.uncertain?"נסה שוב את אותה שמירה":"שמירת טיוטה",()=>void run(async()=>{const request=session.request();const response=await call("sign-draft-save",request);if(!valid())return;session.accept(response);if(session.view().conflict){tell("הגרסה השתנתה בשרת. העריכה נשמרה בזיכרון בלבד; לא בוצעה דריסה.");return;}tell("טיוטה נשמרה בשרת המקומי. אין חתימה.");await catalog();}));save.className="primary";save.disabled=busy||s.conflict||(!s.dirty&&!s.uncertain);body.append(save);
   if(s.conflict){const reload=btn("ויתור על העריכה וטעינת הגרסה העדכנית",()=>{if(!allowedLeave())return;const id=s.draft;session.discard();void run(async()=>{if(id){const r=await call("sign-draft-read",{workspace,matter,draft:id,revision:null});if(valid())session.load(r);}});});reload.disabled=busy;body.append(reload);}
