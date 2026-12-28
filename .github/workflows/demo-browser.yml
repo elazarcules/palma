@@ -46,6 +46,8 @@ jobs:
           node apps/demo/geometry-system.browser.test.mjs
           node apps/marketing/marketing.browser.test.mjs
           node apps/demo/focus-lab.browser.test.mjs
+          node --test apps/demo/sign-layout.test.mjs
+          node apps/demo/sign-lab.browser.test.mjs
           node apps/demo/shell-stability.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
           node apps/connected/capture.browser.test.mjs
