@@ -232,6 +232,8 @@ function focusSheiltaQuestion(){const field=$("content").querySelector("#sheilta
 function syncCommandPresentation(){
  const contextual=page==="sheilta"&&safe()&&!omniOpen,control=$("omni-toggle");
  document.documentElement.dataset.commandMode=contextual?"conversation":"search";
+ const symbol=contextual?"sheilta":"search",current=control.querySelector("svg");
+ if(current?.dataset.symbol!==symbol)current?.replaceWith(icon(symbol));
  control.setAttribute("aria-label",contextual?"שאלה לשאילתא":"חיפוש ופעולות בשאילתא");
  control.querySelector("span").textContent=contextual?"שאלה לשאילתא":"שאילתא · חיפוש ופעולות";
  control.setAttribute("aria-controls",contextual?"sheilta-question":"omni");

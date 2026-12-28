@@ -1,3 +1,4 @@
+import {SYMBOL_PATHS} from "../../packages/design-system/symbols.mjs";
 import assert from "node:assert/strict";
 import {pathToFileURL} from "node:url";
 import {locales} from "./content.mjs";
@@ -19,6 +20,8 @@ try{
    const cta=p.locator(".hero .cta");assert.ok((await cta.boundingBox()).height>=48);
    const card=p.locator(".journey-list a").first();const style=await card.evaluate(n=>{const s=getComputedStyle(n);return {border:s.borderTopWidth,radius:s.borderTopLeftRadius,display:s.display};});assert.equal(style.border,"1px");assert.ok(parseFloat(style.radius)>=16);assert.equal(style.display,width>800?"grid":"flex");
    assert.equal(await p.locator(".hero-visual .specimen").count(),1);
+   const icons=p.locator('a[href$="product/sheilta/"] .web-icon svg path');
+   assert.ok(await icons.count()>0);assert.ok((await icons.evaluateAll(nodes=>nodes.map(n=>n.getAttribute("d")))).every(d=>d===SYMBOL_PATHS.sheilta));
   };
   await visualChecks();
   assert.equal(await p.locator("[data-hero]").count(),0);
