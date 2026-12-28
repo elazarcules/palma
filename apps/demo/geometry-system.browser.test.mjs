@@ -9,7 +9,20 @@ try{
  for(const [width,scheme] of [[320,"dark"],[390,"light"],[768,"dark"],[1440,"light"]]){
   const p=await browser.newPage({viewport:{width,height:900},colorScheme:scheme,reducedMotion:"reduce"});const errors=[];p.on("pageerror",e=>errors.push(e.message));
   await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();const nav=width<700?"#mobile-nav":"#desktop-nav";
-  const go=async name=>{await p.locator(nav+' [data-page="'+name+'"]').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" overflow at "+width);};
+  const audit=async()=>{
+   const failures=await p.locator("#content").evaluate(host=>{
+    const bad=[];
+    for(const n of host.querySelectorAll(".pill:not(button):not(a):not([role=button]):not([role=link])")){
+     const s=getComputedStyle(n);if(s.borderTopWidth!=="0px"||s.cursor==="pointer")bad.push("metadata:"+n.textContent);
+    }
+    for(const n of host.querySelectorAll("button.quiet")){
+     if(n.disabled||!n.getClientRects().length||!n.textContent.trim()||n.closest(".palma-time-dial")||n.matches(".nav-button,.palma-fluid-agenda-grab,.palma-icon-button,[aria-pressed],[data-action-kind]"))continue;
+     const s=getComputedStyle(n);if(!s.textDecorationLine.includes("underline")&&parseFloat(s.borderTopWidth)===0)bad.push("action:"+n.textContent);
+    }
+    return bad;
+   });assert.deepEqual(failures,[]);
+  };
+  const go=async name=>{await p.locator(nav+' [data-page="'+name+'"]').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" overflow at "+width);await audit();};
   await go("today");await assertSemanticPillColors(p);assert.equal(await p.locator("#main").getAttribute("data-attention-mode"),"browse");
   const board=p.locator(".palma-fluid-today"),focus=board.locator(".palma-fluid-focus"),dial=board.locator(".palma-time-dial");
   assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);

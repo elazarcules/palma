@@ -1,4 +1,5 @@
 @import url('./packages/design-system/tokens.css');
+@import url('./packages/design-system/components.css');
 *{box-sizing:border-box}
 body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.5 system-ui,Arial,sans-serif}
 header,main{max-inline-size:1200px;margin-inline:auto;padding:var(--palma-space-4)}

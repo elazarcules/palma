@@ -192,10 +192,37 @@ button[aria-busy=true]{cursor:progress}
 @media(max-width:700px){.palma-announcement{justify-content:space-between;padding:0 12px;gap:8px}.palma-announcement a{min-block-size:48px;flex-shrink:0}}
 @media(forced-colors:active){.palma-announcement{background:Canvas;color:CanvasText;border-color:CanvasText}.palma-announcement a{color:LinkText}}
 
-/* Action affordance: explicit text actions are recognizable without hover or color. */
-button.quiet.palma-text-action{font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;min-block-size:var(--palma-target);}
-button.quiet.palma-text-action:disabled{text-decoration:none;}
-:is(.workspace-layout,.connected) a[href]:not(.brand):not(.skip):not(.palma-tile-action){text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;}
-/* Status/category labels communicate, never imply a button. Preserve semantic ink and icon. */
-.palma-semantic.pill:not(:is(button,a,[role=button],[role=link])){border:0;border-radius:0;background:transparent;padding:2px 4px;min-block-size:0;cursor:default;box-shadow:none;}
-@media(forced-colors:active){button.quiet.palma-text-action{color:ButtonText}.palma-semantic.pill:not(:is(button,a,[role=button],[role=link])){color:CanvasText;background:Canvas;}}
+/* Interaction grammar: default for all work surfaces, including independently mounted modules.
+   Quiet is a text action, not an absence of affordance. Native controls retain semantics.
+   Explicit icon, navigation and selection controls retain their own visual grammar. */
+button.quiet:not([data-action-kind]):not([aria-pressed]):not(:is(.nav-button,.palma-time-dial-entry,.palma-fluid-agenda-grab,.palma-icon-button)),
+button.quiet.palma-text-action:not([data-action-kind]){
+ font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;min-block-size:var(--palma-target);
+}
+button.quiet:disabled{text-decoration:none;}
+button.quiet[aria-pressed]:not(.nav-button):not([data-action-kind]){border-color:var(--field);}
+button.quiet[aria-pressed=true]:not(.nav-button):not([data-action-kind]){border-color:var(--accent);background:var(--soft);}
+a[href]:not(:is(.brand,.skip,.palma-tile-action,.link,.palma-button,[data-action-kind])){text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;}
+/* Reusable framed context action and tile, not route-specific styles. */
+:is(.matter-toolbar,.palma-inline-card-actions) button.quiet,.palma-tool-card:not([data-tool=sheilta])>.palma-tile-action{
+ border:1px solid var(--field);background:transparent;text-decoration:none;
+}
+/* Read-only information labels are never styled as controls. */
+.pill{font-size:12px;color:var(--accent);display:inline-block;}
+.pill:not(:is(button,a,[role=button],[role=link],[role=checkbox],[role=option],[role=tab])){
+ border:0;border-radius:0;background:transparent;padding:2px 4px;min-block-size:0;cursor:default;box-shadow:none;
+}
+.palma-semantic.pill:not(:is(button,a,[role=button],[role=link])){color:var(--palma-semantic-ink);}
+@media(forced-colors:active){
+ button.quiet{color:ButtonText}
+ .palma-semantic.pill:not(:is(button,a,[role=button],[role=link])){color:CanvasText;background:Canvas;}
+ :is(.matter-toolbar,.palma-inline-card-actions) button.quiet,.palma-tool-card:not([data-tool=sheilta])>.palma-tile-action{border-color:ButtonText;}
+}
+/* Shared fixed dock end treatment. The shell measures the whole base, including this band.
+   Explicit class opts a shell into the contract; no page-specific offsets. */
+@media(max-width:700px){
+ :root[data-dock=adaptive] .palma-dock-base{position:relative;padding-block-end:calc(4px + var(--palma-dock-end-band) + env(safe-area-inset-bottom));}
+ :root[data-dock=adaptive] .palma-dock-base::after{content:"";position:absolute;inset-inline:0;inset-block-end:0;block-size:var(--palma-dock-end-band);background:var(--palma-dock-end-gradient);pointer-events:none;}
+ :root[data-dock=adaptive] .palma-dock-base :is(#dock-grip,.nav-button,#omni-toggle){transform:none;}
+}
+@media(forced-colors:active){:root[data-dock=adaptive] .palma-dock-base::after{background:CanvasText;}}

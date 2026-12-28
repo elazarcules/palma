@@ -53,7 +53,7 @@ try{if(!localStorage.getItem("palma-preferences-v2:"+encodeURIComponent(demoActo
 }}catch{}
 let navigation=scopedPreferences.read("navigation");
 function saveNavigation(next){navigation=navigationPreferences(next);scopedPreferences.save("navigation",navigation,preferenceScope);renderNav("mobile-nav",navigation.mobile,{animate:false});}
-function el(t,text,cls){const e=document.createElement(t);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;if(t==="button"&&typeof text==="string"&&text.trim()&&e.classList.contains("quiet"))e.classList.add("palma-text-action");return e;}
+function el(t,text,cls){const e=document.createElement(t);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function btn(text,fn,cls){const e=el("button",text,cls);if(cls==="primary")e.classList.add("palma-optical-accent");e.type="button";e.addEventListener("click",fn);return e;}
 function icon(name){return semanticIcon(document,name);}
 function say(t){$("status").textContent=t;}
