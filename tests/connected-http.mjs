@@ -359,6 +359,41 @@ try{
   assert.equal(await trusted("palma_publish_extraction",{p_version:version,p_payload:{schema:"palma.extraction.v2",integrity:{...manifest,digests},source_sha256:digests["sha-256"],source_bytes:file.length,mime:"application/pdf",requires_review:true,blocks:[{page:1,method:"synthetic_fixture",text:"30 ימים"}]},p_artifact_sha256:"1".repeat(64)}),true);
  }
  await attest(v,hashes);
+ // Signing draft API: synthetic source attestation above, never a real signature.
+ const signRecipient=randomUUID(),signField=randomUUID();
+ const signScope={workspace:w,matter:matter.data,version:v};
+ const signLayout={recipients:[{id:signRecipient,principalId:a.data.actor,stage:1,profile:"electronic_intent"}],fields:[{id:signField,recipientId:signRecipient,page:1,x:10000,y:10000,width:200000,height:100000,type:"signature",required:true}]};
+ const signRequest={...signScope,draft:null,operation:randomUUID(),expected:0,layout:signLayout};
+ const signEmpty=await call("/api/sign-draft-list",{...signScope,after:null},a.cookie);
+ assert.equal(signEmpty.status,200);assert.deepEqual(signEmpty.data,{items:[],next:null});
+ assert.equal((await call("/api/sign-draft-save",signRequest)).status,401);
+ assert.equal((await call("/api/sign-draft-save",signRequest,a.cookie,"http://evil.invalid")).status,403);
+ assert.equal((await call("/api/sign-draft-save",signRequest,b.cookie)).status,403);
+ assert.equal((await call("/api/sign-draft-save",{...signRequest,signable:true},a.cookie)).status,400);
+ assert.equal((await call("/api/sign-draft-save",{...signRequest,matter:randomUUID()},a.cookie)).status,403);
+ const signSaved=await call("/api/sign-draft-save",signRequest,a.cookie);
+ assert.equal(signSaved.status,200);assert.equal(signSaved.data.signable,false);assert.equal(signSaved.data.revision,1);
+ const signReplay=await call("/api/sign-draft-save",signRequest,a.cookie);assert.equal(signReplay.data.replayed,true);assert.equal(signReplay.data.draft,signSaved.data.draft);
+ const signRead={workspace:w,matter:matter.data,draft:signSaved.data.draft,revision:1};
+ const signOriginal=await call("/api/sign-draft-read",signRead,a.cookie);
+ assert.equal(signOriginal.status,200);assert.deepEqual(signOriginal.data.payload.layout,signLayout);assert.equal(signOriginal.data.payload.documentSha256,hashes["sha-256"]);
+ assert.equal((await call("/api/sign-draft-read",signRead,b.cookie)).status,403);
+ const signUpdate={...signRequest,draft:signSaved.data.draft,expected:1,operation:randomUUID(),layout:{...signLayout,fields:[{...signLayout.fields[0],x:20000}]}};
+ assert.equal((await call("/api/sign-draft-save",signUpdate,a.cookie)).data.revision,2);
+ assert.equal((await call("/api/sign-draft-save",{...signUpdate,operation:randomUUID()},a.cookie)).data.status,"conflict");
+ assert.equal((await call("/api/sign-draft-read",signRead,a.cookie)).data.payload.layout.fields[0].x,10000);
+ assert.equal((await call("/api/sign-draft-read",{...signRead,revision:null},a.cookie)).data.payload.layout.fields[0].x,20000);
+ const signCatalog=await call("/api/sign-draft-list",{...signScope,after:null},a.cookie);
+ assert.equal(signCatalog.status,200);assert.equal(signCatalog.data.items.length,1);assert.equal(signCatalog.data.items[0].revision,2);assert.ok(!("payload" in signCatalog.data.items[0]));
+ assert.deepEqual((await call("/api/sign-draft-list",{...signScope,after:signSaved.data.draft},a.cookie)).data,{items:[],next:null});
+ const signReceipts=await call("/api/sign-draft-receipts",{...signScope,after:null},a.cookie);
+ assert.equal(signReceipts.status,200);assert.equal(signReceipts.data.items.length,2);assert.ok(signReceipts.data.items.every(x=>!("request" in x)&&!("payload" in x)&&x.signable===false));
+ assert.ok(signReceipts.data.items.some(x=>x.operation_id===signRequest.operation));
+ for(const path of ["/api/sign-draft-list","/api/sign-draft-receipts"]){assert.equal((await call(path,{...signScope,after:null},b.cookie)).status,403);assert.equal((await call(path,{...signScope,workspace:firm.data,after:null},a.cookie)).status,403);}
+ assert.equal((await call("/api/sign-confirm",{workspace:w},a.cookie)).status,404);
+ assert.equal((await call("/api/sign-send",{workspace:w},a.cookie)).status,404);
+ console.log("Sign draft HTTP: immutable revisions, scope, replay, receipt recovery, no signing or send.");
+
  const preview=await call("/api/preview-original-export",exportSpec,a.cookie);
  assert.equal(preview.status,200);assert.equal(preview.data.version,v);assert.deepEqual(preview.data.integrity,manifest);
  assert.equal((await call("/api/preview-original-export",exportSpec,b.cookie)).status,403);
