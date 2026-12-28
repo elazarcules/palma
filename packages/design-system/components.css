@@ -240,3 +240,21 @@ a[href]:not(:is(.brand,.skip,.palma-tile-action,.link,.palma-button,[data-action
 .palma-web-card-link:hover{border-color:var(--accent);background:var(--soft);}
 .palma-web-card-link:focus-visible,.palma-web-action:focus-visible{outline:2px solid var(--focus);outline-offset:4px;}
 @media(forced-colors:active){.palma-web-action,.palma-web-card-link{border:1px solid ButtonText;color:LinkText;background:Canvas;}}
+
+/* Work action and conversation presentation, independent of route styles. */
+.palma-heading-symbol,.palma-action-symbol{inline-size:var(--palma-icon-md);block-size:var(--palma-icon-md);flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.palma-heading-symbol{color:var(--accent)}
+.palma-section-label{min-inline-size:0;display:grid;gap:var(--palma-space-1)}
+.palma-section-label p{margin:0;line-height:1.4;font-variant-numeric:tabular-nums}
+.palma-heading-label{min-inline-size:0;overflow-wrap:anywhere}
+button[data-action-kind],.palma-tile-action{display:inline-flex;align-items:center;justify-content:center;gap:var(--palma-space-2);min-block-size:var(--palma-target);min-inline-size:var(--palma-target);border-radius:var(--palma-radius);font-weight:550}
+button[data-action-kind=secondary],a.palma-tile-action{border:1px solid var(--field);color:var(--ink);background:var(--paper)}
+button[data-action-kind=tertiary]{border:1px solid var(--field);color:var(--ink);background:transparent}
+button[data-action-kind] svg{inline-size:var(--palma-icon-sm);block-size:var(--palma-icon-sm)}
+button[data-action-kind]:focus-visible,a.palma-tile-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+button[data-action-kind]:disabled{opacity:.5}
+@media(forced-colors:active){button[data-action-kind],a.palma-tile-action{background:ButtonFace;color:ButtonText;border-color:ButtonText}}
+[dir=rtl] .palma-tile-action [data-symbol=chevron]{transform:scaleX(-1)}
+.palma-conversation-input{display:flex;align-items:end;gap:var(--palma-space-1);min-inline-size:0}
+.palma-conversation-input textarea{flex:1;min-inline-size:0;min-block-size:48px;max-block-size:128px;resize:none}
+.palma-conversation-input button{flex:none;inline-size:48px;block-size:48px;padding:0}

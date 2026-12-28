@@ -28,7 +28,11 @@ try{
   assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);
   const focusStyle=await focus.evaluate(e=>{const s=getComputedStyle(e);return {image:s.backgroundImage,shadow:s.boxShadow};});
   assert.deepEqual(focusStyle,{image:"none",shadow:"none"});
-  assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());
+  const taskHeading=focus.getByRole("heading",{level:2});
+  assert.ok(await taskHeading.isVisible());
+  const taskType=await taskHeading.evaluate(n=>{const s=getComputedStyle(n);return {size:parseFloat(s.fontSize),line:parseFloat(s.lineHeight),weight:s.fontWeight,wrap:s.overflowWrap};});
+  assert.ok(Math.abs(taskType.line/taskType.size-1.24)<.01);assert.equal(taskType.weight,"650");assert.equal(taskType.wrap,"anywhere");
+ assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());
   assert.equal(await p.locator(".palma-fluid-links .row-item").count(),2);
   // Craft gate: real context and task counts are placed in their respective work regions.
   assert.equal(await focus.locator(".palma-fluid-kicker").count(),0);
