@@ -501,6 +501,15 @@ async function dispatch(req,res,p,d){
   const actors=d.actors.map(uuid);if(new Set(actors).size!==actors.length)fail(400);
   return rpc(s,"palma_calendar_freebusy",{p_workspace:w,p_actors:actors,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end)});
  }
+ if(p==="/api/calendar-split-preview"||p==="/api/calendar-split-apply"){
+  const apply=p==="/api/calendar-split-apply",keys=["workspace","first","second","boundary",...(apply?["request","revision","confirmed"]:[])];
+  if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k)))fail(400);
+  const args={p_workspace:w,p_first:uuid(d.first),p_second:uuid(d.second),p_boundary:calendarInstant(d.boundary)};
+  if(args.p_first===args.p_second)fail(400);
+  if(!apply)return rpc(s,"palma_calendar_split_preview",args);
+  if(d.confirmed!==true||typeof d.revision!=="string"||!/^[a-f0-9]{64}$/.test(d.revision))fail(400);
+  return rpc(s,"palma_calendar_split_apply",{...args,p_request:uuid(d.request),p_revision:d.revision,p_confirmed:true});
+ }
  if(p==="/api/calendar-list")return rpc(s,"palma_calendar_list",{p_workspace:w,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end)});
  if(p==="/api/calendar-preview"||p==="/api/calendar-record"){
   const args={p_workspace:w,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end),p_before:calendarBuffer(d.before),p_after:calendarBuffer(d.after)};

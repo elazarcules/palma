@@ -1,7 +1,7 @@
 // Run against a disposable LOCAL Supabase stack only. Admin key is fixture-only.
 import assert from "node:assert/strict";
 import {execFileSync,spawn} from "node:child_process";
-import {randomBytes} from "node:crypto";
+import {randomBytes,randomUUID} from "node:crypto";
 const info=execFileSync("supabase",["status","-o","env"],{encoding:"utf8"});
 function val(k){const match=info.match(new RegExp("^"+k+"=(.*)$","m"));if(!match)throw Error("Missing local key "+k);return match[1].trim().replace(/^"|"$/g,"");}
 const anon=val("ANON_KEY"),admin=val("SERVICE_ROLE_KEY"),origin="http://127.0.0.1:4174";
@@ -45,6 +45,46 @@ try{
  assert.equal((await call("/api/calendar-cancel",{workspace:w,event:id,confirmed:true},a.cookie)).data,false);
  assert.equal((await call("/api/calendar-record",winning,a.cookie)).data.status,"cancelled");
  assert.equal((await call("/api/calendar-list",scope,a.cookie)).data.items.length,1);
+ // Isolated adjacent appointments with preserved external buffers.
+ async function create(start,end,before=0,after=0,acceptOverlap=false){
+  const args={workspace:w,start,end,before,after};
+  const pv=await call("/api/calendar-preview",args,a.cookie);
+  const payload={...args,title:"Synthetic split appointment",request:randomUUID(),revision:pv.data.revision,acceptOverlap};
+  const res=await call("/api/calendar-record",payload,a.cookie);assert.equal(res.data.status,"created");return {id:res.data.id,payload};
+ }
+ const one=await create("2027-02-03T10:00:00.000Z","2027-02-03T10:30:00.000Z",5,0);
+ const two=await create("2027-02-03T10:30:00.000Z","2027-02-03T11:00:00.000Z",0,5);
+ const pair={workspace:w,first:one.id,second:two.id,boundary:"2027-02-03T10:35:00.000Z"};
+ const previewSplit=await call("/api/calendar-split-preview",pair,a.cookie);
+ assert.equal(previewSplit.status,200);assert.equal(previewSplit.data.conflicts,0);
+ assert.equal((await call("/api/calendar-split-preview",pair,b.cookie)).status,403);
+ assert.equal((await call("/api/calendar-split-preview",{...pair,boundary:"2027-02-03T10:05:00.000Z"},a.cookie)).status,400);
+ const request={...pair,request:randomUUID(),revision:previewSplit.data.revision,confirmed:true};
+ assert.equal((await call("/api/calendar-split-apply",{...request,confirmed:false},a.cookie)).status,400);
+ assert.equal((await call("/api/calendar-split-apply",request,b.cookie)).status,403);
+ const other={...pair,boundary:"2027-02-03T10:25:00.000Z"};
+ const otherPreview=await call("/api/calendar-split-preview",other,a.cookie);
+ const raceSplit=await Promise.all([call("/api/calendar-split-apply",request,a.cookie),call("/api/calendar-split-apply",{...other,request:randomUUID(),revision:otherPreview.data.revision,confirmed:true},a.cookie)]);
+ assert.deepEqual(raceSplit.map(x=>x.data.status).sort(),["applied","stale"]);
+ const boundary=raceSplit[0].data.status==="applied"?pair.boundary:other.boundary;
+ const dayScope={workspace:w,start:"2027-02-03T00:00:00.000Z",end:"2027-02-04T00:00:00.000Z"};
+ const dayItems=(await call("/api/calendar-list",dayScope,a.cookie)).data.items;
+ assert.equal(dayItems.length,2);assert.equal(new Date(dayItems[0].ends_at).toISOString(),boundary);assert.equal(new Date(dayItems[1].starts_at).toISOString(),boundary);
+ assert.equal(dayItems[0].before_minutes,5);assert.equal(dayItems[1].after_minutes,5);
+ assert.equal((await call("/api/calendar-record",one.payload,a.cookie)).data.status,"existing");
+ assert.equal((await call("/api/calendar-record",two.payload,a.cookie)).data.status,"existing");
+ const finalPair={...pair,boundary:"2027-02-03T10:40:00.000Z"};
+ const finalPreview=await call("/api/calendar-split-preview",finalPair,a.cookie);
+ const finalRequest={...finalPair,request:randomUUID(),revision:finalPreview.data.revision,confirmed:true};
+ assert.equal((await call("/api/calendar-split-apply",finalRequest,a.cookie)).data.replayed,false);
+ assert.equal((await call("/api/calendar-split-apply",finalRequest,a.cookie)).data.replayed,true);
+ assert.equal((await call("/api/calendar-split-apply",{...finalRequest,boundary:pair.boundary},a.cookie)).status,400);
+ const third=await create("2027-02-03T10:50:00.000Z","2027-02-03T11:10:00.000Z",0,0,true);
+ const blocked=await call("/api/calendar-split-preview",pair,a.cookie);assert.equal(blocked.data.conflicts,1);
+ assert.equal((await call("/api/calendar-split-apply",{...pair,request:randomUUID(),revision:blocked.data.revision,confirmed:true},a.cookie)).data.status,"conflict");
+ await call("/api/calendar-cancel",{workspace:w,event:third.id,confirmed:true},a.cookie);
+ assert.equal((await call("/api/calendar-split-apply",{...pair,request:randomUUID(),revision:blocked.data.revision,confirmed:true},a.cookie)).data.status,"stale");
+ console.log("Calendar split: atomic adjacent appointments, conflict, stale race, original create and split replay.");
  assert.equal((await call("/api/logout",{},a.cookie)).status,200);
  assert.equal((await call("/api/calendar-list",scope,a.cookie)).status,401);
  console.log("Calendar local HTTP smoke: concurrent conflict recheck, replay, acknowledgement, cancellation, scope and logout");
