@@ -47,6 +47,7 @@ jobs:
           node apps/demo/action-affordance.browser.test.mjs
           node --test packages/design-system/schedule-split.test.mjs
           node apps/demo/schedule-split.browser.test.mjs
+          node apps/motion-lab/gesture-labels.browser.test.mjs
           node apps/marketing/marketing.browser.test.mjs
           node apps/demo/focus-lab.browser.test.mjs
           node --test apps/demo/sign-layout.test.mjs
