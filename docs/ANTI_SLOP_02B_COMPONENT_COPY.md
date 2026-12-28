@@ -1,0 +1,3 @@
+# Anti-Slop 02B: component copy
+
+Copy-only batch on 104e3411a25770939ac7967718cdd6a2f4e8d5da. Removes the idle schedule delta sentence; the existing live delta, controls, status and semantics remain. Shortens capture, preferences, haptics, undo, demo chat and date-picker notices, preserving their operative limits. No changed CSS, icons, route structure, API, data, confirmation logic, or dependencies. Before: always-visible neutral split text and repeated explanatory phrases. After: delta shown only when a change exists; concise notices. The existing browser test now checks the empty idle delta and retained demo disclosure. No rendered screenshots captured in this batch; CI pending. Existing tests and accessibility labels remain intact.

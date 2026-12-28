@@ -10,10 +10,11 @@ try{
  await p.reload();await p.locator('html[data-boot="ready"]').waitFor();
  const host=p.locator(".palma-schedule-split"),slider=host.getByRole("slider"),apply=host.getByRole("button",{name:"החלת שינוי"}),cancel=host.getByRole("button",{name:"ביטול",exact:true});
  await slider.waitFor();assert.equal(await slider.inputValue(),"630");assert.equal(await apply.isDisabled(),true);
+ assert.equal(await host.locator(".palma-split-delta").textContent(),"");assert.match(await host.locator(".palma-split-heading").innerText(),/יומן דמה/);
  const track=host.locator(".palma-split-track"),before=await track.boundingBox();
  await slider.focus();await slider.press("ArrowRight");assert.equal(await slider.inputValue(),"635");assert.equal(await apply.isEnabled(),true);
  assert.match(await host.locator(".palma-split-delta").textContent(),/5 דקות/);
- await cancel.click();assert.equal(await slider.inputValue(),"630");
+ await cancel.click();assert.equal(await slider.inputValue(),"630");assert.equal(await host.locator(".palma-split-delta").textContent(),"");
  await slider.press("ArrowLeft");assert.equal(await slider.inputValue(),"625");await apply.click();assert.equal(await apply.isDisabled(),true);
  await slider.press("End");assert.equal(await slider.inputValue(),"650");await slider.press("Escape");assert.equal(await slider.inputValue(),"625");
  const box=await slider.boundingBox();await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.down();await p.mouse.move(box.x+box.width-30,box.y+box.height/2,{steps:10});await p.mouse.up();assert.ok(Number(await slider.inputValue())>=640);
