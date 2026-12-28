@@ -77,3 +77,11 @@ test("thirty bilingual editorial guides have distinct intent, visible content an
 test("marketing action grammar is explicit across all paired routes",()=>{
  for(const [lang,l] of Object.entries(locales))for(const p of l.pages){const html=renderPage(lang,p);for(const a of html.matchAll(/<a\b[^>]*>/g)){if(a[0].includes('class="skip"'))continue;assert.match(a[0],/data-action-kind="(?:primary|secondary|navigation|card|brand)"/,p.slug+" "+a[0]);}assert.ok(html.includes('data-action-kind="primary"'));}
 });
+
+test("home copy describes legal work without redundant section introductions",()=>{
+ for(const [lang,l] of Object.entries(locales)){
+  const html=renderPage(lang,l.pages[0]);assert.equal(l.heroTitle,l.pages[0].title);
+  assert.ok(!html.includes('class="section-lead"'));assert.ok(!html.includes('class="closing-kicker"'));
+  assert.ok(html.includes(l.specimen.caption));assert.ok(html.includes(l.demoNote));assert.ok(html.includes(l.faqs[0][1]));
+ }
+});
