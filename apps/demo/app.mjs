@@ -461,18 +461,17 @@ function renderContent(){
   const pending=queue.filter(t=>t.kind==="task.pending"),incoming=queue.filter(i=>i.kind==="inbox.pending");
   const board=el("div",undefined,"palma-fluid-today");root.append(board);
   const focus=el("section",undefined,"panel palma-fluid-focus");applyAttentionProfile(focus,"browse");focus.dataset.state=pending.length?"pending":"empty";
-  const eyebrow=el("div",undefined,"palma-fluid-kicker");eyebrow.append(el("span","הפעולה הבאה"));focus.append(eyebrow);
   const title=el("h2",pending[0]?.title??"אין משימות פתוחות");title.id="fluid-today-focus";focus.setAttribute("aria-labelledby",title.id);focus.append(title);
   const count=pending.length===1?"משימה אחת פתוחה":pending.length+" משימות פתוחות";
   if(pending.length){
    const first=pending[0],matter=data.matters.find(m=>m.id===first.matter);
-   focus.append(el("p",matter?matter.number+" · "+matter.type:count,"palma-fluid-count"));
+   focus.append(el("p",matter?matter.number+" · "+matter.title:count,"palma-fluid-count"));
    const actions=el("div",undefined,"palma-fluid-focus-actions");
    const review=btn("סקירה והשלמה",()=>{if(allowed()&&selectOne("task",first.id)){renderSuggestions();choose("task.complete");}},"primary");review.classList.remove("palma-optical-accent");
    const detail=el("div",undefined,"palma-fluid-context");detail.id="fluid-focus-context";detail.inert=true;detail.setAttribute("aria-hidden","true");
    const clip=el("div",undefined,"palma-fluid-context-clip"),inner=el("div",undefined,"palma-fluid-context-inner");
    inner.append(el("h3",matter?.title??"אין תיק משויך"));
-   if(matter)inner.append(el("p",matter.number+" · "+matter.type),btn("פתיחת התיק",()=>{if(allowed())openPage("matter",matter.id);},"quiet"));
+   if(matter)inner.append(el("p",matter.type),btn("פתיחת התיק",()=>{if(allowed())openPage("matter",matter.id);},"quiet"));
    clip.append(inner);detail.append(clip);
    const toggle=el("button","פרטי משימה","quiet");toggle.type="button";toggle.id="fluid-focus-toggle";toggle.append(icon("chevron"));
    const chevron=toggle.querySelector("path");chevron.setAttribute("d","m6 9 6 6 6-6");

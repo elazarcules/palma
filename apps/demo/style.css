@@ -954,7 +954,11 @@ button[data-action-kind]:disabled{opacity:.5}
 }
 .palma-fluid-focus h2{max-inline-size:34ch;line-height:1.24}
 .palma-fluid-focus .palma-fluid-kicker{font-weight:500}
-.palma-fluid-focus .palma-fluid-context-inner{border:0;border-radius:var(--palma-radius);gap:var(--palma-space-2)}
+.palma-fluid-focus .palma-fluid-context-inner{border:0;border-block-start:1px solid currentColor;border-radius:0;gap:var(--palma-space-2);padding:var(--palma-space-2) 0 0;margin:0;background:var(--accent);color:var(--on-accent)}
+.palma-fluid-focus .palma-fluid-context-inner p{color:inherit}
+.palma-fluid-focus .palma-fluid-context-inner button{color:inherit;background:var(--accent);border:1px solid currentColor;text-decoration:none}
+.palma-fluid-focus .palma-fluid-context-inner button:focus-visible{outline-color:var(--on-accent)}
+@media(forced-colors:active){.palma-fluid-focus .palma-fluid-context-inner{background:Canvas;color:CanvasText;border-block-start-color:CanvasText}.palma-fluid-focus .palma-fluid-context-inner button{background:ButtonFace;color:ButtonText;border-color:ButtonText}.palma-fluid-focus .palma-fluid-context-inner button:focus-visible{outline-color:Highlight}}
 .palma-fluid-agenda-head .palma-section-label{flex:1;min-inline-size:90px}
 .palma-fluid-agenda-head .palma-section-label p{font-size:12px}
 .palma-fluid-agenda .palma-fluid-row-mark[data-role]{background:transparent;border-radius:0}
