@@ -18,6 +18,8 @@ import {bindPullLadder,pullOffset,pullProgress} from "./packages/design-system/p
 import {createWorktime} from "./packages/design-system/worktime.mjs";
 import {mountWorktime,mountTimeDial} from "./packages/design-system/worktime-view.mjs";
 import {createTimePicker} from "./packages/design-system/time-picker.mjs";
+import {createScheduleSplit} from "./packages/design-system/schedule-split.mjs";
+import {mountScheduleSplit} from "./packages/design-system/schedule-split-view.mjs";
 import {createElasticReveal,createEdgeReveal} from "./packages/design-system/elastic-reveal.mjs";
 import {bindDockGrip,createDockGeometry,dockPreviewHeight} from "./packages/design-system/dock.mjs";
 import {semanticIcon,decorateAction} from "./packages/design-system/symbols.mjs";
@@ -34,6 +36,7 @@ import {createModel,WORKSPACES} from "./model.mjs";
 const $=id=>document.getElementById(id);
 const attention=createAttention();
 const sheilta=createSheiltaPreview(),communication=createCommunication();let disposeSheilta=null,disposeFluidAgenda=null,disposeInlineCards=[],disposeFinance=null,disposeActionReview=null;let sheiltaHandoff=null;
+const scheduleSplits=new Map();let disposeScheduleSplit=null;
 const worktime=createWorktime();let disposeWorktime=null,worktimePreferred=null;
 const demoActor="10000000-0000-0000-0000-000000000003";
 const model=createModel(),financeWorkspace=createFinanceWorkspace(),ctx=createContext({actor:demoActor,session:"10000000-0000-0000-0000-000000000004",workspace:WORKSPACES.personal});
@@ -436,6 +439,7 @@ function renderMatterWorkspace(root,data,m){
  layout.append(work,context);root.append(layout);updateDocumentSelection();
 }
 function renderContent(){
+ disposeScheduleSplit?.();disposeScheduleSplit=null;
  continuity.cancel();cancelMotion($("content"));
  disposeFluidAgenda?.();disposeFluidAgenda=null;
  for(const dispose of disposeInlineCards)dispose();disposeInlineCards=[];
@@ -582,7 +586,7 @@ function renderContent(){
  for(const change of c.changes){const item=el("article",undefined,"palma-comparison-change");item.append(el("h3",change.id+" · "+change.title),el("p",change.numeric?"שינוי מספרי · דרושה סקירה":"שינוי תוכן · דרושה סקירה","muted"));let g=el("div",undefined,"compare");for(const [label,text,cls] of [["לפני",change.before,"old"],["אחרי",change.after,"new"]]){let side=el("div",undefined,"change-side");side.append(el("small",label),el("p",text??"—",cls));g.append(side);}item.append(g);p.append(item);}if(!c.changes.length)p.append(el("p","לא נמצאו הבדלים בסעיפי הדמה."));return;}
  if(page==="tasks"){heading(root,"משימות","סקירה לפני השלמה.");taskList(root,data.tasks);return;}
  if(page==="people"){heading(root,"אנשים","לקוחות וקולגות בסביבה הנוכחית.");root.append(btn("הודעות ושיחות",()=>openAttention("messages"),"quiet"));peopleList(root,data);return;}
- if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן",null,null,"list");for(const [a,b,role] of [["יומן וזמינות","פגישות, זמינות ופגרות","appointment"],["מועדים משפטיים","מועדים לפי דין והחלטות","deadline"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם","factual"],["מועדי רשויות","מסים, מכס והגשות","authority"]])row(p,a,b,null,null,null,{titleRole:role});section(root,"בחירת תאריך ושעה").append(createTimePicker(document));const timeAction=btn("פתיחת Palma Time",()=>openPage("worktime",null,null,{origin:timeAction,returnKey:"calendar-time"}),"primary");timeAction.dataset.continuityKey="calendar-time";section(root,"רישום שעות עבודה").append(timeAction);return;}
+ if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן",null,null,"list");for(const [a,b,role] of [["יומן וזמינות","פגישות, זמינות ופגרות","appointment"],["מועדים משפטיים","מועדים לפי דין והחלטות","deadline"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם","factual"],["מועדי רשויות","מסים, מכס והגשות","authority"]])row(p,a,b,null,null,null,{titleRole:role});const scheduleScope=key;if(!scheduleSplits.has(scheduleScope))scheduleSplits.set(scheduleScope,createScheduleSplit({start:600,end:660,boundary:630,editable:true}));disposeScheduleSplit=mountScheduleSplit(section(root,"תכנון יומן"),{model:scheduleSplits.get(scheduleScope),allowed:()=>safe()&&key===scheduleScope&&page==="time"});section(root,"בחירת תאריך ושעה").append(createTimePicker(document));const timeAction=btn("פתיחת Palma Time",()=>openPage("worktime",null,null,{origin:timeAction,returnKey:"calendar-time"}),"primary");timeAction.dataset.continuityKey="calendar-time";section(root,"רישום שעות עבודה").append(timeAction);return;}
  if(page==="help"){heading(root,"עזרה","נסה לקלוט טיוטה, לפתוח תיק, להשוות שתי גרסאות ולהשלים משימה. הנתונים נשמרים ברענון פנימי ומתאפסים בטעינה מחדש של הדפדפן.");root.append(btn("חזרה להיום",()=>openPage("today"),"primary"));return;}
  heading(root,"כלים","סביבות עבודה ופעולות מהירות");const scope=key;mountTools(root,{allowed:()=>safe()&&key===scope&&page==="tools",first:communication.firstTools(scope),order:navigation.tools,open:openPage,welcome:new URL("./welcome.html",import.meta.url).href,reset:()=>{continuity.cancel();returnTrail.clear();cancelPending();rewind.clear(key);model.reset(key);financeWorkspace.reset(key);worktime.reset(key);attention.reset(key);captureAudit.reset(key);sheilta.reset(key);communication.reset(key);openPage("today");}});
 }
