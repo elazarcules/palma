@@ -129,7 +129,7 @@ try{
  await root.getByText("ניהול מחזור חיי התבנית",{exact:true}).click();
  await root.getByRole("button",{name:"העברה לארכיון",exact:true}).click();
  await root.getByRole("button",{name:"אישור העברה לארכיון",exact:true}).click();
- await root.getByText("תבנית בארכיון. אפשר לעיין בגרסאות קודמות, אך לא לבחור אותה למסמך חדש.",{exact:true}).waitFor();
+ await root.getByText("בארכיון. גרסאות קודמות זמינות לעיון בלבד, לא למסמכים חדשים.",{exact:true}).waitFor();
  assert.equal(await root.getByRole("button",{name:"שמירת תבנית",exact:true}).count(),0);
  await root.getByText("ניהול מחזור חיי התבנית",{exact:true}).click();
  await root.getByRole("button",{name:"שחזור תבנית מהארכיון",exact:true}).click();
