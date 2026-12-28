@@ -2,6 +2,7 @@
 // @palma-gap documents.comparison-workflow
 import {semanticLabel} from "/packages/design-system/semantic.mjs";
 import {mountLetterheads} from "/letterheads.mjs";
+import {mountSignDrafts} from "/sign-drafts.mjs";
 import {mountPartyDirectory} from "/party-directory.mjs";
 import {mountMatterCommercial} from "/matter-commercial.mjs";
 import {mountFinanceTerms} from "/finance-terms.mjs";
@@ -16,6 +17,7 @@ import {discover,propose,executeReviewed} from "/packages/omnisurface/engine.mjs
 import {createContext} from "/packages/omnisurface/context.mjs";
 const $=id=>document.getElementById(id);
 let ctx=null,active=null,data=null,generation=0,busy=false,readScope=null,stopSkeletons=[],searchAbort=null,pendingIntake=null;
+let disposeSigns=[];
 let disposeCalendar=null,disposeCapture=null,disposeTime=null,disposeFinance=null,disposeExports=[],disposePeople=[];
 const deadlineReads=new Set();
 const route={palma_complete_task:"/api/complete-task",palma_request_comparison_in_workspace:"/api/compare"};
@@ -23,7 +25,7 @@ function el(tag,text){let e=document.createElement(tag);if(text!==undefined)e.te
 function button(t,fn){let b=el("button",t);b.type="button";b.addEventListener("click",fn);return b;}
 function status(t){$("status").textContent=t;}
 async function api(path,p={},signal){const requestGeneration=generation;const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p),cache:"no-store",credentials:"same-origin",redirect:"error",signal});if(signal?.aborted)throw new DOMException("Aborted","AbortError");if(!r.ok){if(r.status===401&&path!=="/api/login"&&generation===requestGeneration)clear();throw Error("הבקשה לא אושרה");}return r.json();}
-function stopReads(){for(const dispose of disposePeople)dispose();disposePeople=[];disposeTime?.();disposeTime=null;disposeFinance?.();disposeFinance=null;disposeCalendar?.();disposeCalendar=null;for(const dispose of disposeExports)dispose();disposeExports=[];disposeCapture?.();disposeCapture=null;for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
+function stopReads(){for(const d of disposeSigns)d();disposeSigns=[];for(const dispose of disposePeople)dispose();disposePeople=[];disposeTime?.();disposeTime=null;disposeFinance?.();disposeFinance=null;disposeCalendar?.();disposeCalendar=null;for(const dispose of disposeExports)dispose();disposeExports=[];disposeCapture?.();disposeCapture=null;for(const c of deadlineReads)c.abort();deadlineReads.clear();readScope?.close();readScope=null;searchAbort?.abort();searchAbort=null;for(const stop of stopSkeletons)stop();stopSkeletons=[];}
 function clear(){cancelMotion($("app"));pendingIntake=null;stopReads();generation++;ctx=null;active=null;data=null;$("app").hidden=true;$("login").hidden=false;for(const id of ["matters","versions","suggestions","results","review","workspace"])$(id).replaceChildren();for(const id of ["query","matter","firm","password","email","client-name","intake-title"])$(id).value="";}
 async function workspaces(preferred,known){const t=generation;let list=known??await api("/api/workspaces");if(t!==generation||!ctx)return;const select=$("workspace");select.replaceChildren();for(const w of list){let o=el("option",w.name);o.value=w.id;select.append(o);}if(preferred&&list.some(x=>x.id===preferred))select.value=preferred;if(!select.value)throw Error("אין מרחב זמין");await load(select.value);}
 async function load(w){
@@ -477,14 +479,15 @@ function reviewInbox(controls){
 }
 
 function renderVersions(){
+ for(const d of disposeSigns)d();disposeSigns=[];
  for(const dispose of disposeExports)dispose();disposeExports=[];
  const versions=$("versions"),controls=new Map();versions.replaceChildren(el("h2","גרסאות מאושרות להשוואה"),reviewInbox(controls));
  if(!data.versions.length)versions.append(el("p","אין גרסאות מוכנות. אפשר לקלוט ולתייק קובץ; עיבוד מתבצע בנפרד ב־Worker המקומי."));
- for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.classList.add("palma-select-row");label.append(motionControl(cb,"checkbox"),document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));const review=claimReviewControl(v);controls.set(v.id,review);versions.append(label,exportControl(v),evidenceControl(v),standaloneEvidenceReader(v),review.root,el("p"));}
+ for(const v of data.versions){const label=el("label"),cb=el("input");cb.type="checkbox";cb.addEventListener("change",()=>{let s=ctx.snapshot().selection.filter(x=>x.kind==="version"&&x.id!==v.id);if(cb.checked)s.push({kind:"version",id:v.id,workspace:active});if(!ctx.setSelection(s))cb.checked=false;$("review").replaceChildren();suggestions();});label.classList.add("palma-select-row");label.append(motionControl(cb,"checkbox"),document.createTextNode((data.resources.find(r=>r.id===v.document_id)?.title??"מסמך")+" · "+v.version_no));const review=claimReviewControl(v);controls.set(v.id,review);versions.append(label,exportControl(v),evidenceControl(v),standaloneEvidenceReader(v),review.root);const source=data.resources.find(r=>r.id===v.document_id);if(source?.matter_id){const host=el("div"),w=active,g=generation;versions.append(host);disposeSigns.push(mountSignDrafts(host,{workspace:w,matter:source.matter_id,version:v.id,actor:ctx.snapshot().actor,api,current:()=>ctx!==null&&active===w&&generation===g}));}versions.append(el("p"));}
 }
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();if(busy)return;busy=true;try{let a=await api("/api/login",{email:$("email").value,password:$("password").value});$("password").value="";let list=await api("/api/workspaces");if(!list.length)throw Error();ctx=createContext({actor:a.actor,session:crypto.randomUUID(),workspace:list[0].id});$("login").hidden=true;$("app").hidden=false;await workspaces(undefined,list);}catch{clear();status("ההתחברות נכשלה");}finally{busy=false;}});
 $("logout").addEventListener("click",async()=>{clear();try{let x=await api("/api/logout");status(x.upstream?"נותקת":"החיבור המקומי נותק; יציאת Auth לא אומתה");}catch{status("התנתקות מקומית בלבד");}});
-$("workspace").addEventListener("change",()=>{if(ctx)void load($("workspace").value);});
+$("workspace").addEventListener("change",()=>{if(!ctx)return;if(disposeSigns.some(d=>d.hasUnsaved())&&!window.confirm("קיימות טיוטות חתימה שלא נשמרו או ששמירתן לא אומתה. לעבור מרחב ולנקות אותן?")){$("workspace").value=active;return;}void load($("workspace").value);});
 for(const [form,path,input] of [["firm-form","/api/create-workspace","firm"],["matter-form","/api/create-matter","matter"]])$(form).addEventListener("submit",async e=>{e.preventDefault();if(busy||!ctx)return;busy=true;let g=generation;try{const v=await api(path,{workspace:active,name:$(input).value,title:$(input).value});$(input).value="";if(g===generation){if(input==="firm")await workspaces(v);else await load(active);}}catch{status("היצירה נכשלה");}finally{busy=false;}});
 $("intake-form").addEventListener("submit",async e=>{
  e.preventDefault();if(busy||!ctx||!data)return;
