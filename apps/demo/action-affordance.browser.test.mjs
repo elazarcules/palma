@@ -1,3 +1,4 @@
+import {SYMBOL_PATHS} from "../../packages/design-system/symbols.mjs";
 import assert from "node:assert/strict";
 import {pathToFileURL} from "node:url";
 import {ROUTE_COVERAGE} from "../../packages/design-system/coverage.mjs";
@@ -29,6 +30,22 @@ try{
     assert.ok(styles.every(s=>s.left==="0px"&&s.right==="0px"&&s.top==="0px"&&s.shadow==="none"&&s.background==="rgba(0, 0, 0, 0)"&&s.height>=64),JSON.stringify(styles));
     assert.equal(await p.getByLabel("ערכת נושא",{exact:true}).count(),1);
    }
+   if(route==="today"){
+    const toggle=p.locator("#fluid-focus-toggle");
+    const style=await toggle.evaluate(n=>{const s=getComputedStyle(n);return {border:s.borderTopWidth,color:s.borderTopColor,style:s.borderTopStyle,height:n.getBoundingClientRect().height};});
+    assert.equal(style.border,"1px");assert.notEqual(style.color,"rgba(0, 0, 0, 0)");assert.equal(style.style,"solid");assert.ok(style.height>=48);
+   }
+   if(route==="tools")assert.equal(await p.locator('[data-tool="sheilta"] .palma-living-icon path').getAttribute("d"),SYMBOL_PATHS.sheilta);
+   if(route==="sheilta"){
+    assert.equal(await heading.locator("svg path").getAttribute("d"),SYMBOL_PATHS.sheilta);
+    assert.equal(await p.locator("#omni-toggle svg path").getAttribute("d"),SYMBOL_PATHS.sheilta);
+   }
+   if(route==="matters"){
+    const rows=p.locator(".palma-matter-card > .row-item");
+    assert.ok(await rows.count()>0);
+    assert.ok(await rows.evaluateAll(nodes=>nodes.every(n=>{const s=getComputedStyle(n);return parseFloat(s.paddingBlockStart)<=8&&parseFloat(s.paddingBlockEnd)<=8&&n.getBoundingClientRect().height>=64;})));
+   }
+   assert.equal(await p.locator("#omni-sheilta svg path").getAttribute("d"),SYMBOL_PATHS.sheilta);
    const violations=await p.locator("#content").evaluate(host=>{
     const result=[];
     for(const n of host.querySelectorAll(".pill:not(:is(button,a,[role=button],[role=link],[role=checkbox],[role=option],[role=tab]))")){

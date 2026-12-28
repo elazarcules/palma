@@ -1,3 +1,4 @@
+import {SYMBOL_PATHS} from "../../packages/design-system/symbols.mjs";
 import {locales,DOMAINS,clusters} from "./content.mjs";
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const url=(lang,slug)=>[lang==="en"?"en":"",slug].filter(Boolean).join("/")+(lang==="en"||slug?"/":"");
@@ -8,7 +9,7 @@ export function renderPage(lang,page,{preview=true}={}){
  const nav=[[l.product,"product"],[l.knowledge,"knowledge"],[l.trust,"trust"],[l.about,"about"]].map(([t,s])=>'<a data-action-kind="navigation" href="'+link(s)+'"'+(page.slug===s?' aria-current="page"':'')+'>'+esc(t)+'</a>').join("");
  const cta='<a class="cta palma-web-action" data-action-kind="primary" href="'+demo+'">'+esc(l.demo)+'<span class="cta-arrow" aria-hidden="true">→</span></a>';
  const arrow='<span class="direction-arrow" aria-hidden="true">→</span>';
- const icons={matters:'<path d="M3 7h7l2 2h9v11H3zM3 7V4h8l2 3"/>',time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',finance:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/>',sheilta:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M10 7v6M7 10h6"/>',trust:'<path d="M12 3 20 6v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/>',migration:'<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/>'};
+ const icons={matters:'<path d="M3 7h7l2 2h9v11H3zM3 7V4h8l2 3"/>',time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/>',finance:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/>',sheilta:'<path d="'+SYMBOL_PATHS.sheilta+'"/>',trust:'<path d="M12 3 20 6v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/>',migration:'<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/>'};
  const icon=s=>'<span class="web-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+(icons[s.split("/").pop()]||'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>')+'</svg></span>';
  const section=(h,p,i)=>'<section class="editorial-section" id="section-'+(i+1)+'"><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p></section>';
  const list=(items,cls)=>'<ul class="'+cls+'">'+items.map(([h,p,s])=>'<li><a class="palma-web-card-link" data-action-kind="card" href="'+link(s)+'">'+icon(s)+'<span class="item-copy"><strong>'+esc(h)+'</strong><span class="item-description">'+esc(p)+'</span></span>'+arrow+'</a></li>').join("")+'</ul>';
