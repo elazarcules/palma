@@ -67,9 +67,9 @@ begin
  then raise exception 'Review scope mismatch' using errcode='22023';end if;
  -- The stored reference must describe the actual saved layout, regardless of JS sort order.
  if jsonb_array_length(c->'recipients')<>jsonb_array_length(layout->'recipients')
- or not(c->'recipients' @> layout->'recipients' and layout->'recipients' @> c->'recipients')
+ or not((c->'recipients') @> (layout->'recipients') and (layout->'recipients') @> (c->'recipients'))
  or jsonb_array_length(c->'fields')<>jsonb_array_length(layout->'fields')
- or not(c->'fields' @> layout->'fields' and layout->'fields' @> c->'fields')
+ or not((c->'fields') @> (layout->'fields') and (layout->'fields') @> (c->'fields'))
  or jsonb_array_length(r->'placements')<>jsonb_array_length(c->'fields')
  or jsonb_array_length(r->'requiredProfiles')<>jsonb_array_length(c->'recipients')
  or exists(select 1 from jsonb_array_elements(c->'fields') f where
