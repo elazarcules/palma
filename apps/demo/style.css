@@ -524,17 +524,13 @@ html:has(#focus-review[open]){overflow:hidden}
    Keep approved tokens, opaque surfaces, navigation and domain semantics. */
 :root[data-protection=normal] main[data-page=today] #content{container:palma-work/inline-size}
 :root[data-protection=normal] #content .palma-page-heading{display:grid;align-content:center;gap:var(--palma-space-2);margin-block-end:var(--palma-space-6)}
-:root[data-protection=normal] #content .palma-page-heading h1{font-size:clamp(1.625rem,2.4vw,2.25rem);font-weight:650;line-height:1.22;letter-spacing:-.025em;overflow-wrap:anywhere}
-:root[data-protection=normal] #content .palma-page-heading p{margin:0;font-size:14px;line-height:1.5}
 :root[data-protection=normal] #content .section-title{margin-block:var(--palma-space-6) var(--palma-space-2);align-items:center}
-:root[data-protection=normal] #content .section-title h2{font-size:1.125rem;font-weight:650;line-height:1.4}
+:root[data-protection=normal] #content .section-title h2{font-size:var(--palma-type-section);font-weight:var(--palma-weight-heading);line-height:1.4;margin:0}
 :root[data-protection=normal] #content :is(.panel,.pf-card,.pt-card,.matter-context){box-shadow:none}
 :root[data-protection=normal] #content .row-main h3{font-weight:600;line-height:1.4;margin-block-end:var(--palma-space-1)}
 :root[data-protection=normal] #content .row-main{overflow-wrap:anywhere}
 .palma-fluid-today{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-3);align-items:stretch}
 .palma-fluid-focus.panel{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;justify-items:start;gap:var(--palma-space-3);padding:var(--palma-space-6);background:var(--soft);border:1px solid var(--hairline);border-radius:var(--palma-card-radius);min-inline-size:0;box-shadow:none}
-.palma-fluid-kicker{display:flex;align-items:center;gap:var(--palma-space-2);color:var(--accent);font-size:13px;font-weight:650}
-.palma-fluid-kicker svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .palma-fluid-focus h2{font-size:clamp(1.375rem,2.4vw,1.875rem);line-height:1.32;font-weight:650;overflow-wrap:anywhere;margin:0}
 .palma-fluid-focus p{margin:0;font-variant-numeric:tabular-nums}
 .palma-fluid-focus button{min-block-size:var(--palma-target);margin-block-start:var(--palma-space-1);max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
@@ -559,18 +555,15 @@ html:has(#focus-review[open]){overflow:hidden}
 }
 @media(forced-colors:active){
  .palma-fluid-focus.panel,.palma-fluid-links>.row-item{background:Canvas;color:CanvasText;border-color:CanvasText}
- .palma-fluid-kicker{color:CanvasText}
 }
 
 /* FL-P3b: the focal surface changes geometry in place; the work queue is a
    continuous, opaque sheet. Only approved palette, timing and spacing tokens. */
 :root[data-protection=normal] main[data-page=today] #content>.palma-page-heading{min-block-size:0;margin-block-end:var(--palma-space-4);gap:var(--palma-space-1)}
-:root[data-protection=normal] main[data-page=today] #content>.palma-page-heading h1{font-size:clamp(1.5rem,2.4vw,2.125rem)}
 .palma-fluid-today{align-items:start}
 .palma-fluid-focus.panel{gap:var(--palma-space-2);justify-items:stretch}
 .palma-fluid-focus[data-state=pending]{background:var(--accent);color:var(--on-accent);border-color:transparent}
-.palma-fluid-focus[data-state=pending] .palma-fluid-kicker{color:inherit;font-weight:600}
-.palma-fluid-focus .palma-fluid-count{color:inherit;font-size:13px}
+.palma-fluid-focus .palma-fluid-count{color:inherit;font-size:var(--palma-type-meta)}
 .palma-fluid-focus h2{font-weight:650;max-inline-size:30ch}
 .palma-fluid-focus-actions{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:stretch;gap:var(--palma-space-2);margin-block-start:var(--palma-space-2)}
 .palma-fluid-focus-actions button{margin:0;inline-size:100%;min-inline-size:0;min-block-size:var(--palma-target);padding-inline:var(--palma-space-2);font-size:14px}
@@ -593,7 +586,7 @@ html:has(#focus-review[open]){overflow:hidden}
 .palma-fluid-today>.palma-time-dial-compact{align-self:start;align-content:start}
 .palma-fluid-agenda.panel{margin-block-start:var(--palma-space-3);padding:var(--palma-space-3) var(--palma-panel-padding);display:block}
 .palma-fluid-agenda-head{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);min-block-size:var(--palma-target);border-block-end:1px solid var(--hairline)}
-.palma-fluid-agenda-head h2{margin:0;font-size:1.125rem;font-weight:650}
+.palma-fluid-agenda-head h2{margin:0;font-size:var(--palma-type-section);font-weight:var(--palma-weight-heading)}
 .palma-fluid-agenda-head button{font-size:13px;flex:none;padding-inline:var(--palma-space-2)}
 .today-queue.palma-fluid-agenda .row-item:not(.palma-tool-card){display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:var(--palma-space-2);padding:var(--palma-space-2) 0;min-block-size:var(--palma-row-min);border-radius:0;background:transparent;border:0;border-block-end:1px solid var(--hairline)}
 .today-queue.palma-fluid-agenda .row-item .row-main{min-inline-size:0}
@@ -739,13 +732,12 @@ html:has(#focus-review[open]){overflow:hidden}
 :root[data-protection=normal] main[data-page=today] #content>.palma-page-heading{
  display:grid;align-content:center;gap:var(--palma-space-2);min-block-size:var(--palma-screen-head);margin-block:0 var(--palma-screen-gap);
 }
-:root[data-protection=normal] #content .palma-page-heading h1,
-:root[data-protection=normal] main[data-page=today] #content>.palma-page-heading h1{
- font-size:clamp(1.5rem,2.4vw,2.125rem);line-height:1.25;font-weight:650;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere
+:root[data-protection=normal] #content .palma-page-heading h1{
+ display:flex;align-items:center;gap:var(--palma-space-2);min-inline-size:0;font-size:var(--palma-type-screen);line-height:1.25;font-weight:var(--palma-weight-heading);letter-spacing:-.02em;margin:0;overflow-wrap:anywhere
 }
-:root[data-protection=normal] #content .palma-page-heading p{margin:0;line-height:1.5;font-size:14px}
+:root[data-protection=normal] main[data-page=today] #content>.palma-page-heading h1{font-size:var(--palma-type-today)}
+:root[data-protection=normal] #content .palma-page-heading p{margin:0;line-height:1.5;font-size:var(--palma-type-label)}
 :root[data-protection=normal] #content .section-title{min-block-size:var(--palma-target);margin-block:var(--palma-screen-gap) var(--palma-space-2);gap:var(--palma-space-2)}
-:root[data-protection=normal] #content .section-title h2{margin:0}
 #content .matter-toolbar{margin-block:0 var(--palma-section-gap)}
 #content :is(.pt-shell,.sheilta,.matter-workspace,.matter-work){min-inline-size:0;max-inline-size:100%}
 #content :is(.panel,.pf-card,.pt-card,.matter-context){overflow-wrap:anywhere}
@@ -845,7 +837,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 .palma-card-disclosure-clip{overflow:hidden;min-block-size:0;min-inline-size:0}
 .palma-inline-card-facts{padding:var(--palma-space-3);margin-block-end:var(--palma-space-2);background:var(--quiet);border:1px solid var(--field);border-radius:var(--palma-radius)}
 .palma-inline-card-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:var(--palma-space-3);margin:0}
-.palma-inline-card-facts dt{font-size:13px;color:var(--muted)}
+.palma-inline-card-facts dt{font-size:var(--palma-type-meta);color:var(--muted)}
 .palma-inline-card-facts dd{margin:var(--palma-space-1) 0 0;overflow-wrap:anywhere;color:var(--ink);font-weight:500}
 @media(max-width:420px){#content .palma-inline-card>.row-item{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--palma-space-2)}.palma-inline-card-actions{max-inline-size:100%;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.palma-card-disclosure{transition:none!important}}
@@ -863,7 +855,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 #content .palma-navigation-row>.palma-inline-card-actions{max-inline-size:none;justify-content:end}
 #content .palma-row-action{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);min-inline-size:0;min-block-size:var(--palma-target);padding:var(--palma-space-2);text-align:start;border:1px solid var(--field);background:var(--paper);color:var(--ink);border-radius:var(--palma-radius);white-space:normal}
 #content .palma-row-action>.row-main{display:grid;gap:var(--palma-space-1);min-inline-size:0;flex:1}
-.palma-row-title{font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.palma-row-title{font-weight:var(--palma-weight-label);line-height:1.4;overflow-wrap:anywhere}
 .palma-row-open-cue{display:flex;align-items:center;gap:var(--palma-space-1);font-size:13px;color:var(--accent);flex:none}
 .palma-row-open-cue svg{inline-size:var(--palma-icon-sm);block-size:var(--palma-icon-sm);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 [dir=rtl] .palma-row-open-cue svg{transform:scaleX(-1)}
@@ -888,7 +880,6 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 
 /* SSE-08a/b — stable shell, semantic headers/actions and conversation primitives. */
 .palma-heading-symbol,.rhythm-display,.palma-action-symbol{inline-size:24px;block-size:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-:root[data-protection=normal] #content .palma-page-heading h1{display:flex;align-items:center;gap:var(--palma-space-2);min-inline-size:0;font-size:clamp(1.25rem,2.1vw,1.75rem)}
 .palma-heading-label{min-inline-size:0;overflow-wrap:anywhere}
 .palma-heading-symbol,.rhythm-display{color:var(--accent)}
 #rhythm-heading .rhythm-display{inline-size:28px;block-size:28px;stroke:currentColor}
@@ -965,7 +956,6 @@ button[data-action-kind]:disabled{opacity:.5}
  outline:2px solid var(--on-accent);outline-offset:2px;
 }
 .palma-fluid-focus h2{max-inline-size:34ch;line-height:1.24}
-.palma-fluid-focus .palma-fluid-kicker{font-weight:500}
 .palma-fluid-focus .palma-fluid-context-inner{border:0;border-block-start:1px solid currentColor;border-radius:0;gap:var(--palma-space-2);padding:var(--palma-space-2) 0 0;margin:0;background:var(--accent);color:var(--on-accent)}
 .palma-fluid-focus .palma-fluid-context-inner p{color:inherit}
 .palma-fluid-focus .palma-fluid-context-inner button{color:inherit;background:var(--accent);border:1px solid currentColor;text-decoration:none}

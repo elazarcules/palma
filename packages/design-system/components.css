@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 html,body{background:var(--canvas);color:var(--ink)}
-body{margin:0;font:16px/1.6 system-ui,Arial,sans-serif}
+body{margin:0;font:var(--palma-type-body)/1.6 system-ui,Arial,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit;max-width:100%}
 button,input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:var(--palma-target);border:1px solid var(--field);border-radius:var(--palma-radius);padding:8px 14px;background:var(--paper)}
 button,select{cursor:pointer}
