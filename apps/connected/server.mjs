@@ -218,6 +218,17 @@ async function dispatch(req,res,p,d){
    return result;
   }finally{signPreviewBusy=false;}
  }
+ if(["/api/sign-review-checkpoint","/api/sign-review-acknowledge"].includes(p)){
+  const ack=p==="/api/sign-review-acknowledge",keys=["workspace","matter","draft","revision",...(ack?["reviewSha256","confirmation"]:[])];
+  if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.revision)||d.revision<1||d.revision>1000000)fail(400);
+  const draft=uuid(d.draft),args={p_workspace:w,p_matter:uuid(d.matter),p_draft:draft,p_revision:d.revision};
+  if(ack){if(typeof d.reviewSha256!=="string"||!/^[a-f0-9]{64}$/.test(d.reviewSha256)||d.confirmation!=="reference-review-only-v1")fail(400);Object.assign(args,{p_review_sha256:d.reviewSha256,p_confirmation:d.confirmation});}
+  const r=await rpc(s,ack?"palma_sign_review_acknowledge":"palma_sign_review_checkpoint",args);
+  if(r?.draft!==draft||r.revision!==d.revision||r.signable!==false||r.sendable!==false)fail(502);
+  if(ack&&(r.status!=="acknowledged_reference"||r.reviewSha256!==d.reviewSha256||typeof r.replayed!=="boolean"))fail(502);
+  if(!ack&&(!["unavailable","superseded","expired","awaiting_owner_review","acknowledged_reference"].includes(r.status)||typeof r.acknowledged!=="boolean"))fail(502);
+  return r;
+ }
  if(p==="/api/sign-review-read"){
   if(Object.keys(d).length!==4||!["workspace","matter","draft","revision"].every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.revision)||d.revision<1||d.revision>1000000)fail(400);
   const draft=uuid(d.draft);
