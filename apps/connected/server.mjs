@@ -218,6 +218,16 @@ async function dispatch(req,res,p,d){
    return result;
   }finally{signPreviewBusy=false;}
  }
+ if(p==="/api/sign-review-read"){
+  if(Object.keys(d).length!==4||!["workspace","matter","draft","revision"].every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.revision)||d.revision<1||d.revision>1000000)fail(400);
+  const draft=uuid(d.draft);
+  const result=await rpc(s,"palma_sign_review_read",{p_workspace:w,p_matter:uuid(d.matter),p_draft:draft,p_revision:d.revision});
+  if(result?.draft!==draft||result.revision!==d.revision||result.signable!==false)fail(502);
+  if(result.status==="unavailable")return result;
+  if(result.status!=="archived_reference"||typeof result.superseded!=="boolean"||typeof result.reviewText!=="string"||Buffer.byteLength(result.reviewText)>1048576||createHash("sha256").update(result.reviewText,"utf8").digest("hex")!==result.reviewSha256)fail(502);
+  if(JSON.parse(result.reviewText).signable!==false)fail(502);
+  return result;
+ }
  if(["/api/sign-draft-save","/api/sign-draft-read","/api/sign-draft-list","/api/sign-draft-receipts"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   const bounded=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
