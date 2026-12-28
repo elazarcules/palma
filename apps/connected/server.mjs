@@ -188,6 +188,24 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ // Signing drafts only: no endpoints for preparation, sending or executing a signature.
+ if(["/api/sign-draft-save","/api/sign-draft-read","/api/sign-draft-list","/api/sign-draft-receipts"].includes(p)){
+  const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+  const bounded=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+  const scope={p_workspace:w,p_matter:uuid(d.matter)};
+  if(p==="/api/sign-draft-read"){
+   if(!exact(["workspace","matter","draft","revision"])||(d.revision!==null&&!bounded(d.revision,1,1000000)))fail(400);
+   return rpc(s,"palma_sign_draft_read",{...scope,p_draft:uuid(d.draft),p_revision:d.revision});
+  }
+  if(p==="/api/sign-draft-list"||p==="/api/sign-draft-receipts"){
+   if(!exact(["workspace","matter","version","after"]))fail(400);
+   return rpc(s,p==="/api/sign-draft-list"?"palma_sign_draft_list":"palma_sign_draft_receipts",{...scope,p_version:uuid(d.version),p_after:d.after===null?null:uuid(d.after)});
+  }
+  if(!exact(["workspace","matter","version","draft","operation","expected","layout"])||!bounded(d.expected,0,999999)||(d.draft===null)!==(d.expected===0)
+   ||!d.layout||typeof d.layout!=="object"||Array.isArray(d.layout)||Buffer.byteLength(JSON.stringify(d.layout),"utf8")>100000
+   ||!Array.isArray(d.layout.recipients)||d.layout.recipients.length<1||d.layout.recipients.length>50||!Array.isArray(d.layout.fields)||d.layout.fields.length>500)fail(400);
+  return rpc(s,"palma_sign_draft_save",{...scope,p_version:uuid(d.version),p_draft:d.draft===null?null:uuid(d.draft),p_operation:uuid(d.operation),p_expected:d.expected,p_layout:d.layout});
+ }
  if(["/api/office-profile-read","/api/office-profile-save"].includes(p)){
   const save=p==="/api/office-profile-save",keys=["workspace","language",...(save?["expected","operation","contacts"]:["revision"])];
   if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!["he","en","ar"].includes(d.language))fail(400);
@@ -590,7 +608,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=="POST"||typeof p!=="string"||!p.startsWith("/api/"))fail(404);
   if(req.headers.origin!==ORIGIN||req.headers["sec-fetch-site"]==="cross-site")fail(403);
   if(p==="/api/original-export"){await originalExport(req,res,await body(req));return;}
-  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/brand-stage"?710000:["/api/letterhead-save","/api/letterhead-named-save"].includes(p)?36000:["/api/office-profile-save","/api/branch-profile-save"].includes(p)?18000:8192));reply(res,200,result);
+  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/brand-stage"?710000:["/api/letterhead-save","/api/letterhead-named-save"].includes(p)?36000:["/api/office-profile-save","/api/branch-profile-save"].includes(p)?18000:p==="/api/sign-draft-save"?112000:8192));reply(res,200,result);
  }catch(e){if(!res.headersSent)reply(res,e instanceof HttpError?e.status:500,{error:"request_failed"});else res.end();}
 });
 server.requestTimeout=20000;server.headersTimeout=10000;server.maxHeadersCount=64;

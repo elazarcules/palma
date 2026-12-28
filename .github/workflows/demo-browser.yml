@@ -1,15 +1,6 @@
 name: Palma browser smoke tests
 on:
-  pull_request:
-    paths:
-      - 'apps/demo/**'
-      - 'apps/connected/**'
-      - 'packages/omnisurface/**'
-      - 'packages/design-system/**'
-      - 'scripts/build-demo.mjs'
-      - 'scripts/build-marketing.mjs'
-      - 'apps/marketing/**'
-      - '.github/workflows/demo-browser.yml'
+  workflow_call:
   push:
     branches: [main, testing]
 permissions:
@@ -55,6 +46,8 @@ jobs:
           node apps/demo/geometry-system.browser.test.mjs
           node apps/marketing/marketing.browser.test.mjs
           node apps/demo/focus-lab.browser.test.mjs
+          node --test apps/demo/sign-layout.test.mjs
+          node apps/demo/sign-lab.browser.test.mjs
           node apps/demo/shell-stability.browser.test.mjs
           node apps/connected/cascade.browser.test.mjs
           node apps/connected/capture.browser.test.mjs

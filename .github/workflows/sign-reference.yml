@@ -1,9 +1,6 @@
 name: Palma Sign reference tests
 on:
-  pull_request:
-    paths:
-      - 'packages/sign/**'
-      - '.github/workflows/sign-reference.yml'
+  workflow_call:
   push:
     branches: [main]
     paths:

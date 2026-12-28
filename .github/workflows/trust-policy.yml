@@ -1,8 +1,9 @@
 name: Palma adaptive security reference tests
 on:
+  workflow_call:
   pull_request:
   push:
-    branches: [main, 'foundation/**']
+    branches: [main]
 permissions:
   contents: read
 jobs:
