@@ -213,6 +213,8 @@ a[href]:not(:is(.brand,.skip,.palma-tile-action,.link,.palma-button,[data-action
  border:0;border-radius:0;background:transparent;padding:2px 4px;min-block-size:0;cursor:default;box-shadow:none;
 }
 .palma-semantic.pill:not(:is(button,a,[role=button],[role=link])){color:var(--palma-semantic-ink);}
+.palma-semantic.pill:is([data-role=success],[data-role=neutral]):not(:is(button,a,[role=button],[role=link],[role=checkbox],[role=option],[role=tab])){--palma-semantic-ink:var(--muted);padding-inline:0;gap:0;}
+.palma-semantic.pill:is([data-role=success],[data-role=neutral]):not(:is(button,a,[role=button],[role=link],[role=checkbox],[role=option],[role=tab]))>.palma-semantic-symbol{display:none;}
 @media(forced-colors:active){
  button.quiet{color:ButtonText}
  .palma-semantic.pill:not(:is(button,a,[role=button],[role=link])){color:CanvasText;background:Canvas;}
