@@ -22,6 +22,13 @@ try{
    if(route==="create")assert.match(await heading.innerText(),/נתוני דמה בלבד/);
    if(route==="comparison")assert.match(await heading.innerText(),/סעיפי דמה בלבד.*ללא מנוע ההשוואה שבשרת/);
 
+   if(route==="settings"){
+    const rows=p.locator(".display-settings .display-row");
+    assert.ok(await rows.count()>0);
+    const styles=await rows.evaluateAll(nodes=>nodes.map(n=>{const s=getComputedStyle(n);return {left:s.borderLeftWidth,right:s.borderRightWidth,top:s.borderTopWidth,shadow:s.boxShadow,background:s.backgroundColor,height:n.getBoundingClientRect().height};}));
+    assert.ok(styles.every(s=>s.left==="0px"&&s.right==="0px"&&s.top==="0px"&&s.shadow==="none"&&s.background==="rgba(0, 0, 0, 0)"&&s.height>=64),JSON.stringify(styles));
+    assert.equal(await p.getByLabel("ערכת נושא",{exact:true}).count(),1);
+   }
    const violations=await p.locator("#content").evaluate(host=>{
     const result=[];
     for(const n of host.querySelectorAll(".pill:not(:is(button,a,[role=button],[role=link],[role=checkbox],[role=option],[role=tab]))")){

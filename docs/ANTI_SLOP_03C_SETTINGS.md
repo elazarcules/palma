@@ -1,0 +1,3 @@
+# Anti-Slop 03C
+
+Appearance setting rows previously duplicated the existing row structure with individual rounded optical cards. Remove fill, all-sided frame, radius and inset shadow from the local override; preserve the existing bottom separator, original spacing and controls. The actual select/switch and brand preview keep their visual and accessible affordances. Before: separate boxes around each setting. After: readable list with separators. Existing route browser test checks computed row styles and theme label at 390 and 1440. No DOM restructuring. No new dependencies. CI and independent visual review pending.
