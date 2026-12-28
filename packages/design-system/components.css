@@ -226,3 +226,15 @@ a[href]:not(:is(.brand,.skip,.palma-tile-action,.link,.palma-button,[data-action
  :root[data-dock=adaptive] .palma-dock-base :is(#dock-grip,.nav-button,#omni-toggle){transform:none;}
 }
 @media(forced-colors:active){:root[data-dock=adaptive] .palma-dock-base::after{background:CanvasText;}}
+
+/* Explicit marketing actions: native anchors with shape, not document-link underlines.
+   Inline editorial links retain the default underlined grammar. */
+.palma-web-action{display:inline-flex;justify-content:center;align-items:center;gap:10px;min-block-size:var(--palma-target);padding:12px 20px;border:1px solid transparent;border-radius:var(--palma-web-control-radius);font-weight:650;text-decoration:none;line-height:1.35;}
+.palma-web-action[data-action-kind=primary]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);}
+.palma-web-action[data-action-kind=primary]:hover{background:var(--accent-hover);border-color:var(--accent-hover);}
+.palma-web-action[data-action-kind=secondary]{background:transparent;color:var(--ink);border-color:var(--field);}
+.palma-web-action[data-action-kind=secondary]:hover{background:var(--soft);}
+.palma-web-card-link{display:flex;gap:14px;align-items:center;min-block-size:var(--palma-target);padding:20px;border-radius:var(--palma-web-radius);border:1px solid var(--palma-web-line);background:var(--paper);color:var(--ink);text-decoration:none;}
+.palma-web-card-link:hover{border-color:var(--accent);background:var(--soft);}
+.palma-web-card-link:focus-visible,.palma-web-action:focus-visible{outline:2px solid var(--focus);outline-offset:4px;}
+@media(forced-colors:active){.palma-web-action,.palma-web-card-link{border:1px solid ButtonText;color:LinkText;background:Canvas;}}

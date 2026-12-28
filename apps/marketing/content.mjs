@@ -6,25 +6,25 @@ export const FEATURE_STATUS=Object.freeze({matters:"preview",documents:"preview"
 const page=(slug,title,description,sections,kind="article")=>({slug,title,description,sections,kind});
 export const locales={
  he:{
-  lang:"he",dir:"rtl",brand:"פאלמה",nav:"ניווט ראשי",skip:"דילוג לתוכן",demo:"לפתיחת הדמו",home:"ראשי",product:"המוצר",knowledge:"מרכז הידע",about:"אודות",trust:"אמון ושקיפות",other:"English",preview:"אתר בתצוגה מוקדמת. הדמו מכיל מידע להמחשה בלבד.",
-  heroTitle:"משרד עורכי דין, בלי פרויקט הקמה.",
-  heroText:"פאלמה נבנית כדי לחבר בין התיקים, האנשים, המסמכים, הזמן והכספים של המשרד. להתחיל לעבוד יחד, בלי להתחיל מניהול מערכות.",
-  heroIntro:"סביבת עבודה למשרדי עורכי דין",explore:"להכיר את המוצר",demoNote:"ללא חשבון וללא הזנת מידע אמיתי.",
+  lang:"he",dir:"rtl",brand:"פאלמה",nav:"ניווט ראשי",skip:"דילוג לתוכן",demo:"התנסו בפאלמה",home:"ראשי",product:"המוצר",knowledge:"מרכז הידע",about:"אודות",trust:"אמון ושקיפות",other:"English",preview:"אתר בתצוגה מוקדמת. הדמו מכיל מידע להמחשה בלבד.",
+  heroTitle:"יותר משפט. פחות ניהול.",
+  heroText:"תיקים, מסמכים, אנשים, זמן וכספים. פאלמה נבנית כדי שכל מה שמניע את המשרד שלכם יתחבר לסביבת עבודה אחת.",
+  heroIntro:"סביבת עבודה חדשה לעורכי דין",explore:"גלו את המוצר",demoNote:"התנסות חופשית בדמו. ללא הרשמה וללא מידע אמיתי.",journeyIntro:"היכנסו דרך משימה שאתם מכירים מהיום שלכם.",capabilityIntro:"מהפתיחה של תיק ועד לסוף יום העבודה, הכל מתחיל מההקשר המקצועי.",valueTitle:"המשרד שלכם. בדרך שלכם.",closingKicker:"הצעד הראשון",specimenKicker:"יום העבודה",specimenContext:"תיק לדוגמה",specimenNow:"על סדר היום",specimenOpen:"התנסו בסביבת העבודה",
   specimen:{caption:"תרחיש להמחשה, לא צילום מסך",title:"תיק אחד. יום עבודה אחד.",matter:"לוי | הסכם שכירות (דוגמה)",rows:[["09:00","פגישה עם הלקוח","יומן","appointment"],["11:30","בדיקת טיוטת ההסכם","משימה","work"],["15:00","בדיקת מועד להגשה","מועד לבדיקה","deadline"]],foot:"מסמכים, משימות ומועדים נשארים בהקשר של אותו תיק."},
   audienceTitle:"לכל משרד נקודת התחלה אחרת.",
   audiences:[["עצמאיים","להתחיל לעבוד בצורה מסודרת, בלי לנהל תשתיות או לייצר שיטת עבודה מאפס."],["שותפים ומשרדים קטנים","ליצור מרחב משותף ולהגדיר מי רואה מה, בלי לוותר על העצמאות המקצועית."],["משרדים שמתפתחים","להוסיף אנשים ותהליכים באופן מבוקר, עם חלוקת אחריות ותיעוד."]],
-  pathTitle:"מה אפשר לבדוק בדמו?",
+  pathTitle:"תראו איך יום העבודה יכול להיראות.",
   journeys:[["פתיחת תיק","התנסו בקליטת תיק ובארגון משימות ומסמכים.","product/matters"],["יום עבודה","בדקו איך יומן, מועדים ושעות עבודה מקבלים הקשר שונה.","product/time"],["חיפוש ושאילתא","הכירו את דרך החיפוש והפעולות מתוך סביבת העבודה.","product/sheilta"]],
-  capabilitiesTitle:"להכיר את המערכת לפי העבודה שלכם",
+  capabilitiesTitle:"כל מה שמניע את המשרד.",
   capabilities:[["תיקים ומסמכים","ההקשר המקצועי במקום אחד","product/matters"],["זמן","יומן, מועדים וכרונולוגיה","product/time"],["כספים","משעות עבודה לתהליכי חיוב","product/finance"],["שאילתא","חיפוש ופעולות בשפה טבעית","product/sheilta"],["אנשים והרשאות","חברות במשרד אינה הרשאה לתיק","trust"],["מעבר בין מערכות","שליטה במידע ויציאה מתוכננת","guides/migration"]],
   faqTitle:"לפני שמתחילים",
   faqs:[["האם פאלמה זמינה לשימוש במשרד אמיתי?","עדיין לא. האתר מציג את כיוון המוצר ודמו עם נתונים סינתטיים. אין להזין בו פרטים אמיתיים של לקוחות או תיקים."],["האם צריך להתקין תוכנה כדי להתנסות?","לא. הדמו נפתח בדפדפן. אפליקציות ייעודיות ותנאי השימוש בגרסת הייצור יפורסמו לאחר אימות."],["מה המחיר?","מחירון ומסלולי שירות טרם פורסמו. אין בדמו רכישה, חיוב או התחייבות."],["האם אפשר להעביר מידע ממערכת קיימת?","ייבוא וייצוא מלאים הם חלק מכיוון המוצר. לפני מעבר אמיתי נדרשים אימות יכולות הייצוא, הרשאות ושחזור."],["האם שאילתא מבצעת מחקר משפטי?","בדמו היא מדגימה חיפוש ופעולות באמצעות נתונים מדומים וכללים מקומיים. אין בו מנוע מחקר משפטי חיצוני פעיל."]],
-  closingTitle:"הכירו את פאלמה דרך העבודה עצמה.",closingText:"פתחו את סביבת ההתנסות, עברו על תיק לדוגמה ובדקו אם שיטת העבודה מתאימה לכם.",footer:"פאלמה | סביבת עבודה משפטית בפיתוח",
+  closingTitle:"תנו לעצמכם יום עבודה אחר.",closingText:"פתחו תיק לדוגמה, נסו את הכלים והכירו את פאלמה בקצב שלכם.",footer:"פאלמה | סביבת עבודה משפטית בפיתוח",
   pages:[
-   page("","משרד עורכי דין, בלי פרויקט הקמה.","פאלמה היא סביבת עבודה בפיתוח למשרדי עורכי דין בישראל. הכירו תיקים, זמן, אנשים, מסמכים וכספים בדמו סינתטי.",[
-    ["משרד מתחיל באנשים, לא בהתקנות","שני עורכי דין שמחליטים לעבוד יחד לא אמורים להתחיל מבחירת שרת, בניית תהליכי IT וחיבור מערכות. החזון של פאלמה הוא מרחב משותף שניתן להקים בהדרגה, עם הרשאות מתאימות. החובות המקצועיות והחשבונאיות של המשרד נשארות בעינן."],
-    ["תיק אינו תיקייה","שיחה עם הלקוח, טיוטה, משימה, מועד ושעת עבודה קשורים כולם לאותו עניין משפטי. פאלמה מתוכננת סביב הקשר זה, במקום לבקש מכם להרכיב אותו מחדש בכל כלי."],
-    ["המערכת צריכה להשאיר לכם אפשרות בחירה","יכולת לעבור בין מערכות, לייצא מידע ולהמשיך לעבוד גם עם כלים אחרים היא חלק מהתכנון. לא נציג יכולת כזמינה לפני שנבדקה."]],"home"),
+   page("","יותר משפט. פחות ניהול.","פאלמה היא סביבת עבודה בפיתוח למשרדי עורכי דין בישראל. הכירו תיקים, זמן, אנשים, מסמכים וכספים בדמו סינתטי.",[
+    ["משרד מתחיל באנשים, לא בהתקנות","הקמת משרד צריכה להתחיל בשותפים, בלקוחות ובעבודה המקצועית. פאלמה נבנית כדי להקל על הקמת מרחב עבודה משותף, בהדרגה ובהרשאות מתאימות."],
+    ["תיק אינו תיקייה","כל שיחה, טיוטה, משימה ומועד הם חלק מאותו עניין משפטי. סביבת עבודה שנבנית סביב התיק חוסכת את הצורך להרכיב מחדש את ההקשר בכל כלי."],
+    ["המערכת צריכה להשאיר לכם אפשרות בחירה","המידע שלכם צריך להישאר שלכם. ייצוא, מעבר בין מערכות וחיבור לכלים אחרים הם חלק מכיוון המוצר, ויפורסמו כיכולות זמינות לאחר אימות."]],"home"),
    page("product","סביבת העבודה של פאלמה","הכירו את יכולות המוצר, מה ניתן לראות בדמו ומה עדיין נמצא בפיתוח.",[
     ["מקום אחד להקשר המקצועי","המוצר מחבר בין ישויות המשרד בלי לערבב הרשאות או סוגי מידע. אפשר לבחון חלק מהתהליכים בסביבה סינתטית."],
     ["מה קיים היום","הדמו מציג מסכים ותהליכים לדוגמה. במקביל נבדקת גרסה מקומית המחוברת למסד נתונים עם חשבונות סינתטיים. שתיהן אינן סביבת ייצור."],
@@ -73,21 +73,21 @@ export const locales={
  },
  en:{
   lang:"en",dir:"ltr",brand:"Palma",nav:"Main navigation",skip:"Skip to content",demo:"Explore Palma",home:"Home",product:"Product",knowledge:"Knowledge",about:"About",trust:"Trust and transparency",other:"עברית",preview:"Website preview. The demo contains illustrative data only.",
-  heroTitle:"Start a law firm, not an IT project.",
-  heroText:"Palma is being built to connect your matters, people, documents, time and finances. Start working together without first managing a collection of systems.",
-  heroIntro:"A workspace for law firms",explore:"Discover the product",demoNote:"No account or real client information required.",
+  heroTitle:"More law. Less admin.",
+  heroText:"Matters, documents, people, time and finances. Palma is being built to bring everything that moves your practice forward into one workspace.",
+  heroIntro:"A new workspace for legal professionals",explore:"Discover the product",demoNote:"Explore the demo freely. No account or real client information required.",journeyIntro:"Start with a task you already know from your working day.",capabilityIntro:"From opening a matter to the end of the working day, everything starts with the professional context.",valueTitle:"Your practice. Your way.",closingKicker:"Your first step",specimenKicker:"Your working day",specimenContext:"Sample matter",specimenNow:"On the agenda",specimenOpen:"Explore the workspace",
   specimen:{caption:"Illustrative workflow, not a screenshot",title:"One matter. One working day.",matter:"Levy | Lease agreement (example)",rows:[["09:00","Client meeting","Calendar","appointment"],["11:30","Review the draft agreement","Task","work"],["15:00","Check the filing deadline","Date to verify","deadline"]],foot:"Documents, tasks and dates stay in the context of the same matter."},
   audienceTitle:"Every firm starts somewhere different.",
   audiences:[["Solo practitioners","Start with a structured way to work, without managing infrastructure or designing every process from scratch."],["Partners and small firms","Create a shared workspace and decide who can see what, without giving up professional independence."],["Growing firms","Add people and processes deliberately, with clear responsibilities and records."]],
-  pathTitle:"What can you try in the demo?",
+  pathTitle:"See what your working day could look like.",
   journeys:[["Open a matter","Explore synthetic intake, tasks and documents.","product/matters"],["Plan a working day","See how calendars, deadlines and work hours differ.","product/time"],["Search and Sheilta","Explore search and actions in context.","product/sheilta"]],
-  capabilitiesTitle:"Explore the product by the work you do",
+  capabilitiesTitle:"Everything that moves your practice forward.",
   capabilities:[["Matters and documents","Keep the professional context together","product/matters"],["Time","Calendar, deadlines and chronology","product/time"],["Finance","From time records to billing workflows","product/finance"],["Sheilta","Search and actions in natural language","product/sheilta"],["People and permissions","Office membership is not matter access","trust"],["Moving between systems","Plan for ownership and a controlled exit","guides/migration"]],
   faqTitle:"Before you start",
   faqs:[["Is Palma ready for real client work?","Not yet. This website presents the product direction and a synthetic demo. Do not enter real client or matter information."],["Do I need to install software to try it?","No. The demo runs in a browser. Native applications and production terms will be announced after verification."],["How much does it cost?","Pricing and service plans have not been published. The demo has no purchases, charges or commitments."],["Can I move information from another system?","Complete import and export are product goals. Verify export capabilities, access and recovery before a real migration."],["Does Sheilta perform legal research?","The demo illustrates search and actions with synthetic data and local rules. It has no live external legal research engine."]],
   closingTitle:"Get to know Palma through the work itself.",closingText:"Open the demo, explore a sample matter and see whether the approach suits your practice.",footer:"Palma | Legal workspace in development",
   pages:[
-   page("","Start a law firm, not an IT project.","Palma is a legal workspace in development for law firms in Israel. Explore matters, people, documents, time and finance in a synthetic demo.",[
+   page("","More law. Less admin.","Palma is a legal workspace in development for law firms in Israel. Explore matters, people, documents, time and finance in a synthetic demo.",[
     ["A firm starts with people, not installations","Two lawyers deciding to work together should not have to begin by selecting servers, designing IT processes and connecting systems. Palma aims to support a shared workspace that can be established gradually, with appropriate permissions. Professional and accounting obligations still apply."],
     ["A matter is more than a folder","A client conversation, draft, task, date and hour of work can all belong to the same legal matter. Palma is designed around that context rather than asking you to reconstruct it across tools."],
     ["Keep the freedom to choose","Portability, export and working with other tools are product goals. We will not present a capability as available until it has been verified."]],"home"),
