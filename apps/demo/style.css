@@ -859,6 +859,18 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 @media(forced-colors:active){.palma-chat-proposal{background:Canvas;color:CanvasText;border-color:CanvasText}}
 
 #content .palma-inline-card>.row-item{padding-block:var(--palma-space-2)}
+#content .palma-inline-card>.palma-navigation-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--palma-space-2)}
+#content .palma-navigation-row>.palma-inline-card-actions{max-inline-size:none;justify-content:end}
+#content .palma-row-action{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2);min-inline-size:0;min-block-size:var(--palma-target);padding:var(--palma-space-2);text-align:start;border:1px solid var(--field);background:var(--paper);color:var(--ink);border-radius:var(--palma-radius);white-space:normal}
+#content .palma-row-action>.row-main{display:grid;gap:var(--palma-space-1);min-inline-size:0;flex:1}
+.palma-row-title{font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.palma-row-open-cue{display:flex;align-items:center;gap:var(--palma-space-1);font-size:13px;color:var(--accent);flex:none}
+.palma-row-open-cue svg{inline-size:var(--palma-icon-sm);block-size:var(--palma-icon-sm);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+[dir=rtl] .palma-row-open-cue svg{transform:scaleX(-1)}
+#content .palma-row-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media(hover:hover) and (pointer:fine){#content .palma-row-action:hover{background:var(--soft);border-color:var(--accent)}}
+@media(max-width:420px){.palma-row-open-cue>span{display:none}}
+@media(forced-colors:active){#content .palma-row-action{background:ButtonFace;color:ButtonText;border-color:ButtonText}.palma-row-open-cue{color:ButtonText}#content .palma-row-action:focus-visible{outline-color:Highlight}}
 @media(max-width:420px){
  #content .palma-person-card>.row-item{grid-template-columns:36px minmax(0,1fr);align-items:center}
  #content .palma-person-card>.row-item>.avatar{grid-column:1;grid-row:1;align-self:start}
