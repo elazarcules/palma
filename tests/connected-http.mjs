@@ -134,6 +134,17 @@ try{
  assert.equal((await call("/api/letterhead-scope-default",scopedDefault,a.cookie)).status,200);
  const scopedSelection={...namedSelection,kind:"branch",scope:branchId};
  assert.equal((await call("/api/letterhead-scoped-select",scopedSelection,a.cookie)).data.template,namedTemplate);
+ const branchContactId=randomUUID(),branchProfile={...stationeryScope,branch:branchId,language:"he",expected:0,operation:randomUUID(),contacts:[{id:branchContactId,field:"address",text:"Synthetic branch address"}]};
+ assert.equal((await call("/api/branch-profile-save",branchProfile,a.cookie)).data.revision,1);
+ assert.equal((await call("/api/branch-profile-save",branchProfile,a.cookie)).data.replayed,true);
+ assert.equal((await call("/api/branch-profile-save",branchProfile,b.cookie)).status,403);
+ assert.equal((await call("/api/branch-profile-read",{...stationeryScope,branch:branchId,language:"he",revision:1},a.cookie)).data.contacts[0].text,"Synthetic branch address");
+ assert.equal((await call("/api/branch-profile-read",{...stationeryScope,branch:branchId,language:"he",revision:null},b.cookie)).status,403);
+ const contextSelection={...namedSelection,branch:branchId,entity:null};
+ assert.equal((await call("/api/letterhead-context-select",contextSelection,a.cookie)).data.template,namedTemplate);
+ assert.equal((await call("/api/letterhead-context-select",{...contextSelection,entity:randomUUID(),choice:"none"},a.cookie)).status,403);
+ assert.equal((await call("/api/letterhead-context-select",contextSelection,b.cookie)).status,403);
+
  assert.equal((await call("/api/letterhead-scoped-select",scopedSelection,b.cookie)).status,403);
  assert.equal((await call("/api/letterhead-scoped-select",{...scopedSelection,kind:"entity",scope:randomUUID()},a.cookie)).status,403);
  assert.equal((await call("/api/letterhead-scope-default",{...scopedDefault,template:null,expected:1,operation:randomUUID()},a.cookie)).status,200);

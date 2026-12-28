@@ -14,11 +14,14 @@ try{
   const records={he:[],en:[],ar:[]},ops=new Map(),named=new Map(),defaults=[],profiles={he:null,en:null,ar:null};let language="he",defaultRevision=0,lose=true;window.owner=true;window.calls=[];const asset={id:"asset-fixture",label:"לוגו סינתטי",state:"normalized",digest:"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134",width:2,height:1};
   window.dispose=mountLetterheads(document.querySelector("#host"),{workspace:"w",current:()=>true,api:async(path,p)=>{
    if(p.workspace!=="w")throw Error("scope");
+   if(path==="/api/branch-profile-read")return window.branchProfiles?.[p.branch+":"+p.language]??{status:"missing",branch:p.branch,language:p.language,revision:0,contacts:[]};
+   if(path==="/api/branch-profile-save"){if(!window.owner)throw Error("owner");window.branchProfiles??={};const r={status:"saved",branch:p.branch,language:p.language,revision:p.expected+1,contacts:structuredClone(p.contacts)};window.branchProfiles[p.branch+":"+p.language]=r;return r;}
+   if(path==="/api/letterhead-context-select"){for(const [kind,scope] of [["entity",p.entity],["branch",p.branch]]){const row=(window.scopeDefaults??[]).find(x=>x.scope===scope&&x.kind===kind&&x.language===p.language&&x.family===p.family);if(row?.template)return {...named.get(row.template),selectionScope:kind};}return {status:"missing"};}
    if(path==="/api/office-branches")return window.branches??[];
    if(path==="/api/finance-entities")return [{id:"entity-fixture",label:"ישות סינתטית",permission:"edit"}];
    if(path==="/api/office-branch-save"){window.branches=[{id:p.branch,revision:p.expected+1,labels:p.labels}];return {status:"saved",revision:p.expected+1};}
    if(path==="/api/letterhead-scope-defaults")return (window.scopeDefaults??[]).filter(x=>x.kind===p.kind&&x.scope===p.scope);
-   if(path==="/api/letterhead-scope-default"){window.scopeDefaults=[{...p,revision:p.expected+1}];return {status:"saved"};}
+   if(path==="/api/letterhead-scope-default"){window.scopeDefaults=[...(window.scopeDefaults??[]).filter(x=>!(x.kind===p.kind&&x.scope===p.scope&&x.language===p.language&&x.family===p.family)),{...p,revision:p.expected+1}];return {status:"saved"};}
    if(path==="/api/letterhead-scoped-select"){const row=(window.scopeDefaults??[]).find(x=>x.scope===p.scope&&x.kind===p.kind&&x.language===p.language&&x.family===p.family);return named.get(row?.template)??{status:"missing"};}
    if(path==="/api/office-profile-read")return profiles[p.language]??{status:"missing",language:p.language,revision:0,contacts:[]};
    if(path==="/api/office-profile-save"){if(!window.owner)throw Error("owner");const r={status:"saved",language:p.language,revision:p.expected+1,contacts:structuredClone(p.contacts)};profiles[p.language]=r;return r;}
@@ -146,15 +149,33 @@ try{
  await root.getByRole("button",{name:"שמירת סניף",exact:true}).click();
  await root.getByText("נשמר.",{exact:true}).waitFor();
  await root.getByText("סניפים וישויות מנפיקות",{exact:true}).click();
+ await root.getByText("פרטי קשר של סניפים",{exact:true}).click();
+ await root.getByLabel("סניף לפרטי קשר",{exact:true}).selectOption({label:"סניף סינתטי"});
+ await root.getByRole("button",{name:"הוסף פרט קשר לסניף",exact:true}).click();
+ await root.getByLabel("פרט סניף 1 תוכן",{exact:true}).fill("כתובת סניף סינתטית");
+ await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
+ assert.equal(await root.getByLabel("שפת תבנית",{exact:true}).inputValue(),"he");
+ await root.getByRole("button",{name:"שמירת פרטי קשר של סניף",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ await root.getByText("סניפים וישויות מנפיקות",{exact:true}).click();
+ await root.getByText("פרטי קשר של סניפים",{exact:true}).click();
+ await root.getByLabel("סניף לפרטי קשר",{exact:true}).selectOption({label:"סניף סינתטי"});
+ await root.getByRole("button",{name:"שלב פרט סניף 1 בכותרת תחתונה",exact:true}).click();
+ await root.getByText("מקור: פרופיל סניף, גרסה 1",{exact:true}).waitFor();
+ await root.getByRole("button",{name:"שמירת תבנית",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ await root.getByText("סניפים וישויות מנפיקות",{exact:true}).click();
  await root.getByLabel("יחידה לברירת מחדל",{exact:true}).selectOption({label:"סניף: סניף סינתטי"});
  await root.getByLabel("תבנית ברירת מחדל ליחידה",{exact:true}).selectOption({label:"הסכם סינתטי"});
  await root.getByRole("button",{name:"שמירת ברירת מחדל ליחידה",exact:true}).click();
  await root.getByText("נשמר.",{exact:true}).waitFor();
  await root.getByText("בחירת תבנית למסמך",{exact:true}).click();
- await root.getByLabel("יחידה לבחירת תבנית",{exact:true}).selectOption({label:"סניף: סניף סינתטי"});
+ await root.getByLabel("סניף לבחירת תבנית",{exact:true}).selectOption({label:"סניף סינתטי"});
+ await root.getByLabel("ישות מנפיקה לבחירת תבנית",{exact:true}).selectOption({label:"ישות סינתטית"});
  await root.getByLabel("סוג המסמך",{exact:true}).selectOption("contract");
  await root.getByRole("button",{name:"בדיקת התבנית שנבחרה",exact:true}).click();
  await root.getByText(/הסכם סינתטי · גרסה/).waitFor();
+ await root.getByText("מקור הבחירה: סניף",{exact:true}).waitFor();
  await root.getByText("בחירת תבנית למסמך",{exact:true}).click();
  await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
  await paper.waitFor();

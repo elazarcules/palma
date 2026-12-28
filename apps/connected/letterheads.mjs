@@ -24,11 +24,11 @@ export function renderLetterhead(doc,layout,language,paintLogo=()=>{}){
 export function mountLetterheads(host,{workspace,api,current}){
  const doc=host.ownerDocument,el=(tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;return n;};
  const root=el("details"),body=el("div"),status=el("p");root.className="palma-disclosure letterhead-editor";status.setAttribute("role","status");root.append(el("summary","זהות משרדית ותבניות מסמכים"),status,body);host.replaceChildren(root);
- let disposed=false,epoch=0,controller=null,busy=false,pending=null,uncertain=false,catalog=null,lang=null,record=null,layout=null,assets=[],imageCache=new Map(),library=null,named=null,family="general",profile=null,profileDraft=null,baseline=null,createDraft=null,uploadDraft=null,branchDraft=null;
+ let disposed=false,epoch=0,controller=null,busy=false,pending=null,uncertain=false,catalog=null,lang=null,record=null,layout=null,assets=[],imageCache=new Map(),library=null,named=null,family="general",profile=null,profileDraft=null,baseline=null,createDraft=null,uploadDraft=null,branchDraft=null,branchContactsDraft=null;
  const valid=()=>!disposed&&current()&&root.open&&root.isConnected&&!doc.hidden;
  const tell=t=>status.textContent=t;
  const button=(t,fn)=>{const b=el("button",t);b.type="button";b.addEventListener("click",()=>{if(valid()&&!busy){fn();if(valid()&&!busy)syncDirty();}});return b;};
- function clear(){catalog=null;lang=null;record=null;layout=null;assets=[];library=null;named=null;family="general";profile=null;profileDraft=null;baseline=null;createDraft=null;uploadDraft=null;branchDraft=null;imageCache.clear();body.replaceChildren();}
+ function clear(){catalog=null;lang=null;record=null;layout=null;assets=[];library=null;named=null;family="general";profile=null;profileDraft=null;baseline=null;createDraft=null;uploadDraft=null;branchDraft=null;branchContactsDraft=null;imageCache.clear();body.replaceChildren();}
  function stop(){epoch++;controller?.abort();controller=null;if(pending)uncertain=true;pending=null;busy=false;clear();}
  function check(e){if(!valid()||e!==epoch)throw Error("stale");}
  async function read(path,p,e){const r=await api(path,{workspace,...p},controller.signal);check(e);return r;}
@@ -43,7 +43,7 @@ export function mountLetterheads(host,{workspace,api,current}){
   }catch{fail(e);}
  }
  function dirty(){
-  return {template:!!baseline&&!!layout&&JSON.stringify(layout)!==JSON.stringify(baseline),profile:!!profile&&!!profileDraft&&JSON.stringify(profileDraft)!==JSON.stringify(profile.contacts),create:!!createDraft&&(createDraft.title!==""||createDraft.family!==family||createDraft.language!==lang||createDraft.copy),upload:!!uploadDraft&&(uploadDraft.name!==""||!!uploadDraft.file),branch:!!branchDraft&&JSON.stringify(branchDraft.labels)!==JSON.stringify(branchDraft.baseline)};
+  return {template:!!baseline&&!!layout&&JSON.stringify(layout)!==JSON.stringify(baseline),profile:!!profile&&!!profileDraft&&JSON.stringify(profileDraft)!==JSON.stringify(profile.contacts),create:!!createDraft&&(createDraft.title!==""||createDraft.family!==family||createDraft.language!==lang||createDraft.copy),upload:!!uploadDraft&&(uploadDraft.name!==""||!!uploadDraft.file),branch:!!branchDraft&&JSON.stringify(branchDraft.labels)!==JSON.stringify(branchDraft.baseline),branchContacts:!!branchContactsDraft&&JSON.stringify(branchContactsDraft.contacts)!==JSON.stringify(branchContactsDraft.baseline)};
  }
  function syncDirty(){
   const d=dirty();
@@ -96,7 +96,7 @@ export function mountLetterheads(host,{workspace,api,current}){
   if(record.revision<latest)tools.append(button("גרסה עדכנית",()=>navigate(lang,null,named)));
   if(uncertain){tools.append(button("בדקתי את הגרסה השמורה",()=>{uncertain=false;draw();}));}
   const notice=el("p","יש עריכה שטרם נשמרה. ניתן לשמור אותה או לבטל אותה במפורש.");notice.dataset.draftNotice="true";notice.hidden=true;tools.append(notice);
-  const discard=button("ביטול עריכות שלא נשמרו",()=>{layout=structuredClone(baseline);profileDraft=structuredClone(profile.contacts);createDraft={title:"",family,language:lang,copy:false};uploadDraft={name:"",file:null};branchDraft={id:null,revision:0,labels:{he:"",en:"",ar:""},baseline:{he:"",en:"",ar:""}};draw();tell("העריכות שלא נשמרו בוטלו.");});discard.dataset.draftDiscard="true";discard.hidden=true;tools.append(discard);
+  const discard=button("ביטול עריכות שלא נשמרו",()=>{layout=structuredClone(baseline);profileDraft=structuredClone(profile.contacts);createDraft={title:"",family,language:lang,copy:false};uploadDraft={name:"",file:null};branchDraft={id:null,revision:0,labels:{he:"",en:"",ar:""},baseline:{he:"",en:"",ar:""}};branchContactsDraft=null;draw();tell("העריכות שלא נשמרו בוטלו.");});discard.dataset.draftDiscard="true";discard.hidden=true;tools.append(discard);
   const preview=el("section");preview.className="letterhead-preview";preview.setAttribute("aria-label","תצוגה מקדימה של נייר מכתבים");
   function refresh(){
    preview.replaceChildren(renderLetterhead(doc,layout,lang,(canvas,placement)=>void paintLogo(canvas,placement)));
@@ -179,10 +179,23 @@ export function mountLetterheads(host,{workspace,api,current}){
       control(row,label+" סוג","select",r.field,v=>{r.field=v;delete r.profile;r.text=v==="page-number"?"{page}":r.text==="{page}"?"":r.text;rowEditor();refresh();},{options:Object.entries(fields)});
       if(r.field!=="page-number"){
        control(row,label+" תוכן","text",r.text,v=>{r.text=v;delete r.profile;const source=row.querySelector("[data-profile-source]");if(source)source.textContent="ערך עצמאי";const select=row.querySelector("[data-profile-select]");if(select)select.value="";refresh();},{required:"",maxlength:240});
-       const source=el("p",r.profile?"מקור: פרופיל משרד, גרסה "+r.profile.revision:"ערך עצמאי");source.dataset.profileSource="true";row.append(source);
+       const source=el("p",r.profile?"מקור: "+(r.profile.branch?"פרופיל סניף":"פרופיל משרד")+", גרסה "+r.profile.revision:"ערך עצמאי");source.dataset.profileSource="true";row.append(source);
        const matches=profile.contacts.filter(x=>x.field===r.field);
-       const selector=control(row,label+" מקור בפרופיל","select",r.profile?.id&&matches.some(x=>x.id===r.profile.id)?r.profile.id:"",id=>{const contact=matches.find(x=>x.id===id);if(contact){r.text=contact.text;r.profile={id:contact.id,revision:profile.revision};}else delete r.profile;rowEditor();refresh();},{options:[["","ערך עצמאי"],...matches.map(x=>[x.id,x.text])]});selector.dataset.profileSelect="true";
-       if(r.profile&&r.profile.revision!==profile.revision){
+       const selector=control(row,label+" מקור בפרופיל","select",r.profile?.id&&!r.profile.branch&&matches.some(x=>x.id===r.profile.id)?r.profile.id:"",id=>{const contact=matches.find(x=>x.id===id);if(contact){r.text=contact.text;r.profile={id:contact.id,revision:profile.revision};}else delete r.profile;rowEditor();refresh();},{options:[["","ערך עצמאי"],...matches.map(x=>[x.id,x.text])]});selector.dataset.profileSelect="true";
+       if(r.profile?.branch){
+        row.append(el("p","פרט סניף מקובע. ניתן לבדוק את הגרסה העדכנית בלי לשנות את הגרסה השמורה."));
+        row.append(button("עדכן מפרופיל הסניף: "+label,async()=>{
+         const e=epoch,ref={...r.profile};try{
+          const p=await read("/api/branch-profile-read",{branch:ref.branch,language:lang,revision:null},e);
+          if(!row.isConnected||busy||!r.profile||JSON.stringify(r.profile)!==JSON.stringify(ref)||dirty().profile||dirty().create||dirty().upload||dirty().branch||dirty().branchContacts)return;
+          if(p.branch!==ref.branch||p.language!==lang||!Array.isArray(p.contacts)||!Number.isSafeInteger(p.revision))throw Error("branch profile");
+          const contact=p.contacts.find(x=>x.id===ref.id&&x.field===r.field);
+          if(!contact){tell("הפרט אינו קיים בפרופיל העדכני. הערך הקודם נשמר.");return;}
+          r.text=contact.text;r.profile={branch:ref.branch,id:ref.id,revision:p.revision};rowEditor();refresh();syncDirty();tell("הפרט עודכן בתצוגה. יש לשמור את התבנית.");
+         }catch{if(valid()&&epoch===e&&row.isConnected)tell("לא ניתן לאמת את פרטי הסניף.");}
+        }),button("נתק מהפרופיל: "+label,()=>{delete r.profile;rowEditor();refresh();}));
+       }
+       else if(r.profile&&r.profile.revision!==profile.revision){
         const contact=matches.find(x=>x.id===r.profile.id);
         if(contact)row.append(button("עדכן מהפרופיל: "+label,()=>{r.text=contact.text;r.profile={id:contact.id,revision:profile.revision};rowEditor();refresh();}));
         else row.append(el("p","הפרט אינו קיים בגרסה הנוכחית. הערך ההיסטורי נשמר."),button("נתק מהפרופיל: "+label,()=>{delete r.profile;rowEditor();refresh();}));
@@ -250,6 +263,53 @@ export function mountLetterheads(host,{workspace,api,current}){
      branchFields();const save=el("button","שמירת סניף");save.type="submit";form.append(save);
      form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!form.reportValidity())return;void commit("/api/office-branch-save",{workspace,branch:branchDraft.id??crypto.randomUUID(),expected:branchDraft.revision,operation:crypto.randomUUID(),labels:structuredClone(branchDraft.labels)});});
     }
+    const contactPanel=el("details"),contactArea=el("div");
+    contactPanel.append(el("summary","פרטי קשר של סניפים"),el("p","פרטים בשפת התבנית הנוכחית, המיועדים להצגה חיצונית. שינוי בפרופיל אינו משנה תבניות שמורות."));scopeBody.append(contactPanel);
+    let contactTicket=0;
+    const contactSelector=control(contactPanel,"סניף לפרטי קשר","select",branchContactsDraft?.branch??"",id=>{
+     if(dirty().branchContacts){contactSelector.value=branchContactsDraft.branch;tell("יש לשמור או לבטל את עריכת פרטי הסניף לפני מעבר.");return;}
+     branchContactsDraft=null;void loadContacts(id);
+    },{options:[["","בחר סניף"],...branches.map(b=>[b.id,b.labels[lang]])]});contactPanel.append(contactArea);
+    async function loadContacts(id){
+     const ct=++contactTicket;contactArea.replaceChildren();if(!id)return;
+     try{
+      const p=await read("/api/branch-profile-read",{branch:id,language:lang,revision:null},e);
+      if(ct!==contactTicket||!contactArea.isConnected)return;
+      if(p.branch!==id||p.language!==lang||!Number.isSafeInteger(p.revision)||!Array.isArray(p.contacts)||p.contacts.length>48)throw Error("branch profile");
+      if(!branchContactsDraft||branchContactsDraft.branch!==id)branchContactsDraft={branch:id,revision:p.revision,contacts:structuredClone(p.contacts),baseline:structuredClone(p.contacts)};
+      const draft=branchContactsDraft;
+      const form=el("form"),list=el("div");form.dataset.editDomain="branchContacts";form.className="finance-terms-form";
+      contactArea.append(el("p",languages[lang]+" · "+(draft.revision?"גרסה "+draft.revision:"טרם נשמר")),form);form.append(list);
+      const editableContacts=catalog.canManage&&!uncertain;
+      function contactRows(){
+       list.replaceChildren();
+       for(const [i,r] of draft.contacts.entries()){
+        const item=el("fieldset"),prefix="פרט סניף "+(i+1);item.append(el("legend",prefix));
+        if(editableContacts){
+         control(item,prefix+" סוג","select",r.field,v=>r.field=v,{options:Object.entries(fields).filter(([k])=>k!=="page-number")});
+         control(item,prefix+" תוכן","text",r.text,v=>r.text=v,{required:"",maxlength:240});
+         item.append(button("הסר "+prefix,()=>{draft.contacts.splice(i,1);contactRows();}));
+        }else item.append(el("p",fields[r.field]+": "+r.text));
+        const saved=draft.baseline.find(x=>x.id===r.id&&x.field===r.field&&x.text===r.text);
+        if(saved&&draft.revision&&editable){
+         for(const [zone,title] of [["header","כותרת עליונה"],["footer","כותרת תחתונה"]]){
+          item.append(button("שלב "+prefix+" ב"+title,()=>{
+           if(Object.values(dirty()).some(Boolean)){tell("יש לשמור או לבטל את העריכה לפני שילוב פרט סניף.");return;}
+           if(layout[zone].rows.length>=24){tell("הגעת למכסת השדות בכותרת.");return;}
+           layout[zone].rows.push({field:saved.field,text:saved.text,style:null,profile:{branch:id,id:saved.id,revision:draft.revision}});draw();tell("פרט הסניף שולב. יש לשמור את התבנית.");
+          }));
+         }
+        }
+        list.append(item);
+       }
+       if(editableContacts){const add=button("הוסף פרט קשר לסניף",()=>{draft.contacts.push({id:crypto.randomUUID(),field:"address",text:""});contactRows();});add.disabled=draft.contacts.length>=48;list.append(add);}
+      }
+      contactRows();
+      if(editableContacts){const save=el("button","שמירת פרטי קשר של סניף");save.type="submit";form.append(save);form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!form.reportValidity())return;void commit("/api/branch-profile-save",{workspace,branch:id,language:lang,expected:draft.revision,operation:crypto.randomUUID(),contacts:structuredClone(draft.contacts)});});}
+      syncDirty();
+     }catch{if(valid()&&contactArea.isConnected&&ct===contactTicket)contactArea.replaceChildren(el("p","לא ניתן לאמת את פרטי הסניף."));}
+    }
+    if(branchContactsDraft){contactPanel.open=true;void loadContacts(branchContactsDraft.branch);}
     const assign=el("div");scopeBody.append(el("h4","ברירות מחדל לפי יחידה"),assign);
     const available=[...branches.map(b=>({key:"branch:"+b.id,id:b.id,kind:"branch",label:b.labels[lang],edit:true})),...entities.map(b=>({key:"entity:"+b.id,id:b.id,kind:"entity",label:b.label,edit:b.permission==="edit"}))];
     if(entities.length===50)scopeBody.append(el("p","מוצגות עד 50 ישויות מורשות ראשונות."));
@@ -275,7 +335,7 @@ export function mountLetterheads(host,{workspace,api,current}){
   }
   scopePanel.addEventListener("toggle",()=>{if(scopePanel.open&&valid()&&!scopeReady)void scopes();else if(!scopePanel.open&&!scopeReady)scopeTicket++;});
   const chooser=el("details"),result=el("section");chooser.append(el("summary","בחירת תבנית למסמך"),el("p","בדיקת בחירה בלבד. עדיין לא מופק מסמך."));body.append(chooser);
-  let docLang=lang,docFamily="general",choice="auto",explicit=null,ticket=0,docScope=null;
+  let docLang=lang,docFamily="general",choice="auto",explicit=null,ticket=0,docBranch=null,docEntity=null;
   control(chooser,"שפת המסמך","select",docLang,v=>{docLang=v;options();},{options:Object.entries(languages)});
   control(chooser,"סוג המסמך","select",docFamily,v=>{docFamily=v;options();},{options:Object.entries(families)});
   const scopeChoices=el("div"),choices=el("div");chooser.append(scopeChoices,choices,result);
@@ -285,8 +345,9 @@ export function mountLetterheads(host,{workspace,api,current}){
    try{
     const [branches,entities]=await Promise.all([read("/api/office-branches",{},e),read("/api/finance-entities",{after:null},e)]);
     if(!chooser.isConnected||!chooser.open||t!==choiceLoad)return;
-    const entries=[...branches.map(b=>({key:"branch:"+b.id,kind:"branch",scope:b.id,label:"סניף: "+b.labels[lang]})),...entities.map(b=>({key:"entity:"+b.id,kind:"entity",scope:b.id,label:"ישות: "+b.label}))];
-    control(scopeChoices,"יחידה לבחירת תבנית","select",docScope?docScope.kind+":"+docScope.scope:"",v=>{const s=entries.find(x=>x.key===v);docScope=s?{kind:s.kind,scope:s.scope}:null;ticket++;result.replaceChildren();},{options:[["","כל המשרד"],...entries.map(x=>[x.key,x.label])]});
+    control(scopeChoices,"סניף לבחירת תבנית","select",docBranch??"",v=>{docBranch=v||null;ticket++;result.replaceChildren();},{options:[["","ללא סניף"],...branches.map(b=>[b.id,b.labels[lang]])]});
+    control(scopeChoices,"ישות מנפיקה לבחירת תבנית","select",docEntity??"",v=>{docEntity=v||null;ticket++;result.replaceChildren();},{options:[["","ללא ישות"],...entities.map(b=>[b.id,b.label])]});
+    scopeChoices.append(el("p","כאשר נבחרו שניהם, ברירת מחדל של הישות קודמת לברירת מחדל של הסניף. הבחירה אינה משנה את זהות המנפיק."));
    }catch{if(valid()&&chooser.isConnected&&chooser.open&&t===choiceLoad)scopeChoices.replaceChildren(el("p","לא ניתן לטעון יחידות; הבחירה הכללית זמינה."));}
   }
   function options(){
@@ -295,21 +356,21 @@ export function mountLetterheads(host,{workspace,api,current}){
   }
   options();chooser.append(button("בדיקת התבנית שנבחרה",async()=>{
    const e=epoch,t=++ticket;result.replaceChildren(el("p","טוען בחירה"));
-   try{const r=await read(docScope?"/api/letterhead-scoped-select":"/api/letterhead-select",{...(docScope??{}),language:docLang,family:docFamily,choice,template:explicit,revision:null},e);
+   try{const r=await read(docBranch||docEntity?"/api/letterhead-context-select":"/api/letterhead-select",{...(docBranch||docEntity?{branch:docBranch,entity:docEntity}:{}),language:docLang,family:docFamily,choice,template:explicit,revision:null},e);
     if(t!==ticket||!chooser.isConnected||!chooser.open)return;result.replaceChildren();
     if(r.status==="missing"){result.append(el("p","אין תבנית מתאימה בשפת המסמך. יש לבחור במפורש או ללא נייר מכתבים."));return;}
     if(r.status==="none"){result.append(el("p","נבחר מסמך ללא נייר מכתבים."));return;}
     if(r.status!=="saved"||r.language!==docLang||!Number.isSafeInteger(r.revision)||!r.layout)throw Error("selection");
-    result.append(el("p",r.layout.title+" · גרסה "+r.revision),renderLetterhead(doc,r.layout,r.language,(canvas,placement)=>void paintLogo(canvas,placement)));
+    result.append(el("p",r.layout.title+" · גרסה "+r.revision));if(r.selectionScope)result.append(el("p","מקור הבחירה: "+({entity:"ישות מנפיקה",branch:"סניף",workspace:"המשרד"})[r.selectionScope]));result.append(renderLetterhead(doc,r.layout,r.language,(canvas,placement)=>void paintLogo(canvas,placement)));
    }catch{if(valid()&&epoch===e&&ticket===t)result.replaceChildren(el("p","לא ניתן לאמת בחירה."));}
   }));
-  chooser.addEventListener("toggle",()=>{if(chooser.open)void loadScopeChoices();else{ticket++;choiceLoad++;docScope=null;scopeChoices.replaceChildren();result.replaceChildren();}});
+  chooser.addEventListener("toggle",()=>{if(chooser.open)void loadScopeChoices();else{ticket++;choiceLoad++;docBranch=null;docEntity=null;scopeChoices.replaceChildren();result.replaceChildren();}});
   body.append(el("h4","תצוגה מקדימה"),el("p","המחשת פריסה, לא דף מודפס או PDF מאומת. גופנים תלויים בזמינות במכשיר."),preview);refresh();syncDirty();
  }
  async function commit(path,p,context={language:lang,template:named}){
   if(!valid()||busy)return;
-  const d=dirty(),templateSave=path==="/api/letterhead-save"||path==="/api/letterhead-named-save"&&p.template===named,profileSave=path==="/api/office-profile-save",createSave=path==="/api/letterhead-named-save"&&p.expected===0&&p.template!==named,uploadSave=path==="/api/brand-stage",branchSave=path==="/api/office-branch-save";
-  if(d.template&&!templateSave||d.profile&&!profileSave||d.create&&!createSave||d.upload&&!uploadSave||d.branch&&!branchSave){tell("יש לשמור או לבטל את העריכה הפתוחה לפני הפעולה.");return;}
+  const d=dirty(),templateSave=path==="/api/letterhead-save"||path==="/api/letterhead-named-save"&&p.template===named,profileSave=path==="/api/office-profile-save",createSave=path==="/api/letterhead-named-save"&&p.expected===0&&p.template!==named,uploadSave=path==="/api/brand-stage",branchSave=path==="/api/office-branch-save",branchContactsSave=path==="/api/branch-profile-save";
+  if(d.template&&!templateSave||d.profile&&!profileSave||d.create&&!createSave||d.upload&&!uploadSave||d.branch&&!branchSave||d.branchContacts&&!branchContactsSave){tell("יש לשמור או לבטל את העריכה הפתוחה לפני הפעולה.");return;}
   pending={path,p,context};busy=true;const e=epoch;tell("שומר");
   for(const n of body.querySelectorAll("button,input,select"))n.disabled=true;
   try{const r=await api(path,p);check(e);if(!["saved","conflict"].includes(r?.status))throw Error("result");pending=null;uncertain=false;busy=false;
