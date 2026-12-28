@@ -151,7 +151,7 @@ function captureMatterActions(panel,m,data){
  function showNotice(){
   if(!context()||captureNotice?.scope!==scope||captureNotice?.id!==id)return;
   if(attentionRoute({kind:"capture.reported",workspace:scope},{workspace:scope,authorized:context(),inContext:true}).channel!=="inline")return;
-  notice.replaceChildren(el("h3","אפשר לשמור עותק מסודר"),el("p","דיווח צילום בהדגמה בלבד. אפשר להמשיך לעבוד או להפיק תקציר מתועד.","muted"),btn("ייצוא תקציר תיק",exportMatter,"primary"));
+  notice.replaceChildren(el("h3","ייצוא תקציר תיק"),el("p","דיווח צילום מדומה בלבד.","muted"),btn("ייצוא תקציר תיק",exportMatter,"primary"));
   if(captureAudit.enabled(scope))notice.append(btn("הגדרות הגנת צילומי מסך",()=>{
    if(!context())return;captureNotice=null;openPage("settings");
    const target=$("capture-protection-settings");if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:"nearest"});}
@@ -170,7 +170,7 @@ function captureMatterActions(panel,m,data){
 
 function settings(root){
  heading(root,"הגדרות חוויה","העדפות משתמש ומכשיר בלבד.");const back=btn("חזרה לעבודה",()=>openPage("today"),"quiet");back.id="settings-back";root.append(back);
- const profile=section(root,"שמירת העדפות");const scopeLabel=el("label","שמירת השינויים עבור"),scopeSelect=el("select");scopeSelect.setAttribute("aria-label","שמירת השינויים עבור");for(const [v,t] of [["device","המכשיר הזה"],["account","ברירת המחדל של המשתמש"]]){const o=el("option",t);o.value=v;scopeSelect.append(o);}scopeSelect.value=preferenceScope;scopeSelect.addEventListener("change",()=>{preferenceScope=scopeSelect.value;});scopeLabel.append(scopeSelect);profile.append(scopeLabel,el("p","שינוי ברמת המשתמש קובע ברירת מחדל ומסיר את דריסת קבוצת ההעדפות במכשיר זה. בדמו אין סנכרון בין מכשירים.","muted"));
+ const profile=section(root,"שמירת העדפות");const scopeLabel=el("label","שמירת השינויים עבור"),scopeSelect=el("select");scopeSelect.setAttribute("aria-label","שמירת השינויים עבור");for(const [v,t] of [["device","המכשיר הזה"],["account","ברירת המחדל של המשתמש"]]){const o=el("option",t);o.value=v;scopeSelect.append(o);}scopeSelect.value=preferenceScope;scopeSelect.addEventListener("change",()=>{preferenceScope=scopeSelect.value;});scopeLabel.append(scopeSelect);profile.append(scopeLabel,el("p","ברירת מחדל למשתמש מחליפה את ההעדפות המקומיות בקבוצה זו. אין סנכרון בין מכשירים בדמו.","muted"));
  profile.append(btn("חזרה להעדפות המשתמש במכשיר זה",()=>{if(!safe())return;for(const group of ["navigation","experience","appearance","theme","rail"])scopedPreferences.resetDevice(group);navigation=scopedPreferences.read("navigation");prefs=scopedPreferences.read("experience");appearance=scopedPreferences.read("appearance");themeChoice=scopedPreferences.read("theme");railMode=scopedPreferences.read("rail");configure(false);applyTheme(false);applyAppearance(false);render();},"quiet"));
  const display=section(root,"תצוגה וממשק");display.classList.add("palma-settings","display-settings");
  const panel=section(root,"קול ומגע");panel.classList.add("palma-settings");
@@ -183,7 +183,7 @@ function settings(root){
  const previewRow=el("div",undefined,"display-preview"),preview=btn("",()=>previewReveal?.show({animate:appearance.dynamicLogo}),"palma-brand-preview palma-optical-float");preview.setAttribute("aria-label","הדגמת הלוגו");const previewMark=el("span",undefined,"brand-preview-mark"),previewName=el("span",undefined,"palma-wordmark");previewMark.setAttribute("aria-hidden","true");previewName.setAttribute("aria-hidden","true");previewName.hidden=true;preview.append(previewMark,previewName);previewReveal=createBrandReveal(previewName,{reduced:reduceMotion});previewRow.append(el("p","לחיצה להצגת הלוגוטייפ","muted"),preview);display.append(previewRow);
  appearanceToggle("תנועה עדינה","motion");
  const navigationPanel=section(root,"התאמה אישית של ניווט");navigationPanel.classList.add("palma-settings","palma-navigation-settings");
- const editor=el("div");navigationPanel.append(el("p","סדר וסוג היעדים בסרגל הנייד, וסדר הקיצורים והכלים. ההעדפות נשמרות לפי משתמש ומכשיר. בדמו השמירה מקומית בלבד.","muted"),editor);
+ const editor=el("div");navigationPanel.append(el("p","העדפות הניווט נשמרות מקומית לפי משתמש ומכשיר.","muted"),editor);
  function drawNavigationEditor(focusKey=null){
   editor.replaceChildren(el("h3","סרגל תחתון"));
   navigation.mobile.forEach((id,index)=>{
@@ -212,13 +212,13 @@ function settings(root){
  captureSettings(protection);
  check("משוב הפטי","haptics");
  check("צלילי ממשק","sound");
- panel.append(el("p","משוב המגע מותאם לפעולה באופן אוטומטי. בדפדפן אין זיהוי אמין של מצב שקט או שליטה בעוצמת הרטט; באפליקציה מקורית יכובדו הגדרות המכשיר כאשר נתמכות. ניתן לכבות כל ערוץ בנפרד.","muted"));
+ panel.append(el("p","בדפדפן לא ניתן לזהות מצב שקט או לשלוט בעוצמת הרטט באופן אמין. באפליקציה מקורית יכובדו הגדרות המכשיר כאשר הן נתמכות.","muted"));
  const note=el("p",typeof navigator.vibrate==="function"?"רטט ניסיוני, לפי תמיכת המכשיר.":"אין תמיכה מזוהה ברטט בדפדפן זה.","muted");panel.append(note);
  const samples=el("div",undefined,"row-item");for(const ev of ["selection","snap","success","rewind","error"])samples.append(btn(ev,()=>{if(prefs.sound)tone.prime();sense.emit(ev,{userInitiated:true,confirmed:true});say("נשלחה בקשת משוב לדוגמה, אם נתמך");}));panel.append(samples);
  check("השהיית השלמת משימה בדמו (כבויה כברירת מחדל)","grace");
  selectPref("חלון ביטול",[3,5,10,20,30,60].map(n=>[String(n),n+" שניות"]),prefs.seconds,v=>prefs.seconds=Number(v));
  check("המתנה לאישור מפורש, ללא ספירה לאחור","manual");
- panel.append(el("p","השהיה זו מקומית בלבד. מעבר מסך, מרחב, נעילה או הסתרת הדף מבטלים פעולה ממתינה. Undo רגיל נשאר זמין בהיסטוריה.","muted"));
+ panel.append(el("p","ההשהיה מקומית. מעבר מסך או מרחב, נעילה או הסתרת הדף מבטלים פעולה ממתינה. ביטול פעולה נשאר זמין בהיסטוריה.","muted"));
 }
 function history(root){
  heading(root,"היסטוריית פעולות","פעולות דמה בלבד, לא יומן ביקורת של שרת.");

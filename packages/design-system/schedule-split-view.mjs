@@ -7,7 +7,7 @@ export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הס
  const root=el("section",undefined,"palma-schedule-split"),header=el("div",undefined,"palma-split-heading"),status=el("p",undefined,"palma-split-status");
  const valid=()=>!disposed&&root.isConnected&&allowed()&&!doc.hidden;
  let disposed=false,gestureStart=null,pointer=null;
- header.append(el("h3","התאמת שני אירועים סמוכים"),el("p","הדגמת יומן בלבד · הזמנים בסדר כרונולוגי משמאל לימין","muted"));
+ header.append(el("h3","התאמת שני אירועים סמוכים"),el("p","יומן דמה. ציר הזמן משמאל לימין.","muted"));
  const stage=el("div",undefined,"palma-split-stage");stage.dir="ltr";
  const ruler=el("div",undefined,"palma-split-ruler"),track=el("div",undefined,"palma-split-track"),first=el("div",undefined,"palma-split-event palma-split-first"),second=el("div",undefined,"palma-split-event palma-split-second");
  const durationA=el("strong"),durationB=el("strong"),titleA=el("span",labels[0],"palma-split-name"),titleB=el("span",labels[1],"palma-split-name");
@@ -40,7 +40,7 @@ export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הס
   detailA.textContent=labels[0]+": "+scheduleClock(s.start)+" - "+scheduleClock(s.boundary)+" · "+s.first+" דקות";
   detailB.textContent=labels[1]+": "+scheduleClock(s.boundary)+" - "+scheduleClock(s.end)+" · "+s.second+" דקות";
   input.setAttribute("aria-valuetext",scheduleClock(s.boundary)+", "+labels[0]+" "+s.first+" דקות, "+labels[1]+" "+s.second+" דקות");
-  delta.textContent=s.changed?Math.abs(s.delta)+" דקות הועברו ל"+(s.delta>0?labels[0]:labels[1]):"חלוקת זמן נוכחית";
+  delta.textContent=s.changed?Math.abs(s.delta)+" דקות הועברו ל"+(s.delta>0?labels[0]:labels[1]):"";
   apply.disabled=cancel.disabled=!s.changed;
   minus.disabled=s.boundary<=s.start+s.minimum;plus.disabled=s.boundary>=s.end-s.minimum;
  }

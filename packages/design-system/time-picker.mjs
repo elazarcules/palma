@@ -10,7 +10,7 @@ export function createTimePicker(doc,{context=DEMO_CONTEXT,initialDate="2027-01-
  const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const button=(text,fn)=>{const b=el("button",text);b.type="button";b.addEventListener("click",fn);return b;};
  const root=el("section",undefined,"palma-time-picker");root.setAttribute("aria-label","בורר זמן הקשרי");applyBehaviorProfile(root,"calendar");
- const intro=el("p","הדגמה בלבד: כל האירועים, החגים והזמינות כאן בדויים. לא נוצר אירוע ולא נרשם מועד משפטי.","muted");
+ const intro=el("p","אירועים, חגים וזמינות לדוגמה בלבד. לא נוצר אירוע או מועד משפטי.","muted");
  const controls=el("div",undefined,"time-fields");
  function field(parent,label,input){const l=el("label",label);l.append(input);parent.append(l);return input;}
  const select=el("select");for(const p of PURPOSES){const option=el("option",labels[p]);option.value=p;select.append(option);}field(controls,"סוג המועד",select);
@@ -64,7 +64,7 @@ export function createTimePicker(doc,{context=DEMO_CONTEXT,initialDate="2027-01-
   coverage.textContent=isBooking?(last.occupancyChecked?"נבדק היומן הסינתטי בלבד; לא בוצעה בדיקה מול Palma Calendar או יומן אמיתי.":"כיסוי הזמינות אינו מלא."):select.value==="binding_deadline"?"תאריך המקור נשמר בטיוטה ללא הזזה או עיגול. אין חישוב משפטי.":"לא נבדקת תפוסת יומן עבור סוג מועד זה.";
   status.replaceChildren();for(const issue of last.issues){const p=semanticLabel(doc,issue.severity==="block"?"danger":issue.severity==="advisory"?"warning":"neutral",messages[issue.code],{tag:"p"});p.classList.add("time-issue");p.dataset.severity=issue.severity;status.append(p);}
   if(!last.issues.length)status.append(el("p",isBooking?"לא נמצאו התנגשויות בנתוני הדמו.":"לא נמצאה אזהרה בנתוני הדמו."));
-  alternatives.replaceChildren();if(last.alternatives.length){alternatives.append(el("p","חלופות לפי נתוני הדמו:","muted"));for(const t of last.alternatives)alternatives.append(button(t,()=>{time.value=t;refresh();time.focus();}));}
+  alternatives.replaceChildren();if(last.alternatives.length){alternatives.append(el("p","חלופות בדמו:","muted"));for(const t of last.alternatives)alternatives.append(button(t,()=>{time.value=t;refresh();time.focus();}));}
  }
  for(const input of [select,date,time,duration,buffer,reserve])input.addEventListener("change",refresh);
  refresh();return root;
