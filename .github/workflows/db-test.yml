@@ -116,6 +116,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/workspace-brand-assets.sql
       - name: Run named stationery library assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/workspace-template-library.sql
+      - name: Run workspace office profile assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/workspace-office-profile.sql
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup

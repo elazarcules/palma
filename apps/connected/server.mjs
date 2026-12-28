@@ -188,6 +188,13 @@ async function dispatch(req,res,p,d){
    ||!d.terms||typeof d.terms!=="object"||Array.isArray(d.terms))fail(400);
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
+ if(["/api/office-profile-read","/api/office-profile-save"].includes(p)){
+  const save=p==="/api/office-profile-save",keys=["workspace","language",...(save?["expected","operation","contacts"]:["revision"])];
+  if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!["he","en","ar"].includes(d.language))fail(400);
+  if(!save){if(d.revision!==null&&(!Number.isSafeInteger(d.revision)||d.revision<1||d.revision>1000000))fail(400);return rpc(s,"palma_office_profile_read",{p_workspace:w,p_language:d.language,p_revision:d.revision});}
+  if(!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>999999||!Array.isArray(d.contacts)||d.contacts.length>48||Buffer.byteLength(JSON.stringify(d.contacts),"utf8")>16000)fail(400);
+  return rpc(s,"palma_office_profile_save",{p_workspace:w,p_language:d.language,p_expected:d.expected,p_operation:uuid(d.operation),p_contacts:d.contacts});
+ }
  if(["/api/letterhead-library","/api/letterhead-named-read","/api/letterhead-named-save","/api/letterhead-family-default","/api/letterhead-select"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   const bounded=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -544,7 +551,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=="POST"||typeof p!=="string"||!p.startsWith("/api/"))fail(404);
   if(req.headers.origin!==ORIGIN||req.headers["sec-fetch-site"]==="cross-site")fail(403);
   if(p==="/api/original-export"){await originalExport(req,res,await body(req));return;}
-  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/brand-stage"?710000:["/api/letterhead-save","/api/letterhead-named-save"].includes(p)?36000:8192));reply(res,200,result);
+  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/brand-stage"?710000:["/api/letterhead-save","/api/letterhead-named-save"].includes(p)?36000:p==="/api/office-profile-save"?18000:8192));reply(res,200,result);
  }catch(e){if(!res.headersSent)reply(res,e instanceof HttpError?e.status:500,{error:"request_failed"});else res.end();}
 });
 server.requestTimeout=20000;server.headersTimeout=10000;server.maxHeadersCount=64;

@@ -11,9 +11,11 @@ try{
  await page.goto("http://127.0.0.1:4173/letterhead-fixture");
  await page.evaluate(async()=>{
   const {mountLetterheads}=await import("/letterheads.mjs");
-  const records={he:[],en:[],ar:[]},ops=new Map(),named=new Map(),defaults=[];let language="he",defaultRevision=0,lose=true;window.owner=true;window.calls=[];const asset={id:"asset-fixture",label:"לוגו סינתטי",state:"normalized",digest:"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134",width:2,height:1};
+  const records={he:[],en:[],ar:[]},ops=new Map(),named=new Map(),defaults=[],profiles={he:null,en:null,ar:null};let language="he",defaultRevision=0,lose=true;window.owner=true;window.calls=[];const asset={id:"asset-fixture",label:"לוגו סינתטי",state:"normalized",digest:"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134",width:2,height:1};
   window.dispose=mountLetterheads(document.querySelector("#host"),{workspace:"w",current:()=>true,api:async(path,p)=>{
    if(p.workspace!=="w")throw Error("scope");
+   if(path==="/api/office-profile-read")return profiles[p.language]??{status:"missing",language:p.language,revision:0,contacts:[]};
+   if(path==="/api/office-profile-save"){if(!window.owner)throw Error("owner");const r={status:"saved",language:p.language,revision:p.expected+1,contacts:structuredClone(p.contacts)};profiles[p.language]=r;return r;}
    if(path==="/api/letterhead-library")return {canManage:window.owner,templates:[...named.values()].map(r=>({id:r.template,title:r.layout.title,language:r.language,family:r.family,revision:r.revision})),defaults};
    if(path==="/api/letterhead-named-read")return named.get(p.template)??{status:"missing"};
    if(path==="/api/letterhead-named-save"){if(!window.owner)throw Error("owner");const r={status:"saved",kind:"named",template:p.template,language:p.language,family:p.family,revision:p.expected+1,layout:structuredClone(p.layout)};named.set(p.template,r);return r;}
@@ -77,6 +79,26 @@ try{
  await root.getByRole("button",{name:"בדיקת התבנית שנבחרה",exact:true}).click();
  await root.getByText("הסכם סינתטי · גרסה 1",{exact:true}).waitFor();
  await root.getByText("בחירת תבנית למסמך",{exact:true}).click();
+ await root.getByText("פרטי המשרד המרכזיים",{exact:true}).click();
+ await root.getByRole("button",{name:"הוספת פרט משרד",exact:true}).click();
+ await root.getByLabel("פרט משרד 1 תוכן",{exact:true}).fill("שם משרד מרכזי");
+ await root.getByRole("button",{name:"שמירת פרופיל המשרד",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ const source=root.getByLabel("כותרת עליונה שדה 2 מקור בפרופיל",{exact:true});
+ await source.selectOption({label:"שם משרד מרכזי"});
+ await root.getByRole("button",{name:"שמירת תבנית",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ await root.getByText("פרטי המשרד המרכזיים",{exact:true}).click();
+ await root.getByLabel("פרט משרד 1 תוכן",{exact:true}).fill("שם משרד מעודכן");
+ await root.getByRole("button",{name:"שמירת פרופיל המשרד",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ assert.equal(await root.getByLabel("כותרת עליונה שדה 2 תוכן",{exact:true}).inputValue(),"שם משרד מרכזי");
+ await root.getByRole("button",{name:"עדכן מהפרופיל: כותרת עליונה שדה 2",exact:true}).click();
+ assert.equal(await root.getByLabel("כותרת עליונה שדה 2 תוכן",{exact:true}).inputValue(),"שם משרד מעודכן");
+ await root.getByLabel("כותרת עליונה שדה 2 תוכן",{exact:true}).fill("שם ייחודי לתבנית");
+ assert.equal(await root.getByLabel("כותרת עליונה שדה 2 מקור בפרופיל",{exact:true}).inputValue(),"");
+ await root.getByRole("button",{name:"שמירת תבנית",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
  await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
  await paper.waitFor();
  assert.equal(await paper.getAttribute("dir"),"ltr");

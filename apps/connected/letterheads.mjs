@@ -24,11 +24,11 @@ export function renderLetterhead(doc,layout,language,paintLogo=()=>{}){
 export function mountLetterheads(host,{workspace,api,current}){
  const doc=host.ownerDocument,el=(tag,t)=>{const n=doc.createElement(tag);if(t!==undefined)n.textContent=t;return n;};
  const root=el("details"),body=el("div"),status=el("p");root.className="palma-disclosure letterhead-editor";status.setAttribute("role","status");root.append(el("summary","זהות משרדית ותבניות מסמכים"),status,body);host.replaceChildren(root);
- let disposed=false,epoch=0,controller=null,busy=false,pending=null,uncertain=false,catalog=null,lang=null,record=null,layout=null,assets=[],imageCache=new Map(),library=null,named=null,family="general";
+ let disposed=false,epoch=0,controller=null,busy=false,pending=null,uncertain=false,catalog=null,lang=null,record=null,layout=null,assets=[],imageCache=new Map(),library=null,named=null,family="general",profile=null;
  const valid=()=>!disposed&&current()&&root.open&&root.isConnected&&!doc.hidden;
  const tell=t=>status.textContent=t;
  const button=(t,fn)=>{const b=el("button",t);b.type="button";b.addEventListener("click",()=>{if(valid()&&!busy)fn();});return b;};
- function clear(){catalog=null;lang=null;record=null;layout=null;assets=[];library=null;named=null;family="general";imageCache.clear();body.replaceChildren();}
+ function clear(){catalog=null;lang=null;record=null;layout=null;assets=[];library=null;named=null;family="general";profile=null;imageCache.clear();body.replaceChildren();}
  function stop(){epoch++;controller?.abort();controller=null;if(pending)uncertain=true;pending=null;busy=false;clear();}
  function check(e){if(!valid()||e!==epoch)throw Error("stale");}
  async function read(path,p,e){const r=await api(path,{workspace,...p},controller.signal);check(e);return r;}
@@ -38,6 +38,7 @@ export function mountLetterheads(host,{workspace,api,current}){
   try{[catalog,assets,library]=await Promise.all([read("/api/letterhead-catalog",{},e),read("/api/brand-catalog",{},e),read("/api/letterhead-library",{},e)]);if(!Array.isArray(library?.templates)||library.templates.length>60||!Array.isArray(library.defaults)||library.canManage!==catalog.canManage)throw Error("library");if(!Array.isArray(assets)||assets.length>40)throw Error("assets");if(typeof catalog?.canManage!=="boolean"||!Object.hasOwn(languages,catalog.defaultLanguage)||!Array.isArray(catalog.templates))throw Error("catalog");
    lang=language??catalog.defaultLanguage;named=template;record=template?await read("/api/letterhead-named-read",{template,revision},e):await read("/api/letterhead-resolve",{language:lang,revision},e);if(template){if(record.status!=="saved"||record.template!==template||!Object.hasOwn(families,record.family))throw Error("named template");lang=record.language;family=record.family;}
    if(record.language!==lang||!["saved","missing"].includes(record.status)||!Number.isSafeInteger(record.revision))throw Error("record");
+   profile=await read("/api/office-profile-read",{language:lang,revision:null},e);if(profile.language!==lang||!Array.isArray(profile.contacts)||profile.contacts.length>48||!Number.isSafeInteger(profile.revision))throw Error("profile");
    layout=record.status==="saved"?structuredClone(record.layout):emptyLetterhead(lang);busy=false;draw();tell(uncertain?"תוצאת שמירה קודמת אינה ודאית. בדוק את הגרסה השמורה.":"תצוגה מקומית בלבד. לא מופק מסמך.");
   }catch{fail(e);}
  }
@@ -85,6 +86,24 @@ export function mountLetterheads(host,{workspace,api,current}){
    if(weak)preview.append(el("p","אזהרה: חלק מהטקסט על רקע נייר לבן בניגודיות נמוכה. מומלץ לבחור צבע כהה יותר."));
   }
   const editable=catalog.canManage&&!uncertain&&record.revision===latest;
+  const identity=el("details");identity.append(el("summary","פרטי המשרד המרכזיים"),el("p",languages[lang]+" · "+(profile.revision?"גרסה "+profile.revision:"טרם נשמר פרופיל")),el("p","פרטים המיועדים להצגה חיצונית בלבד. פרופיל זה אינו משנה את זהות הישות המשפטית או החשבונאית."));tools.append(identity);
+  if(catalog.canManage&&!uncertain){
+   const form=el("form"),list=el("div"),contacts=structuredClone(profile.contacts);
+   form.className="finance-terms-form";form.append(el("p","שמירת הפרופיל אינה מעדכנת תבניות שמורות. שמור שינויים בתבנית לפני עריכת הפרופיל, כדי שלא יאבדו ברענון."),list);identity.append(form);
+   const types=Object.entries(fields).filter(([k])=>k!=="page-number");
+   function contactRows(){
+    list.replaceChildren();
+    for(const [i,r] of contacts.entries()){
+     const item=el("fieldset"),prefix="פרט משרד "+(i+1);item.append(el("legend",prefix));
+     control(item,prefix+" סוג","select",r.field,v=>{r.field=v;},{options:types});
+     control(item,prefix+" תוכן","text",r.text,v=>r.text=v,{required:"",maxlength:240});
+     item.append(button("הסר "+prefix,()=>{contacts.splice(i,1);contactRows();}));list.append(item);
+    }
+    const add=button("הוספת פרט משרד",()=>{contacts.push({id:crypto.randomUUID(),field:"office-name",text:""});contactRows();});add.disabled=contacts.length>=48;list.append(add);
+   }
+   contactRows();const save=el("button","שמירת פרופיל המשרד");save.type="submit";form.append(save);
+   form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!form.reportValidity())return;void commit("/api/office-profile-save",{workspace,language:lang,expected:profile.revision,operation:crypto.randomUUID(),contacts:structuredClone(contacts)});});
+  }else for(const r of profile.contacts)identity.append(el("p",fields[r.field]+": "+r.text));
   if(catalog.canManage&&!uncertain){
    const create=el("details");create.append(el("summary","תבנית חדשה או שכפול"));tools.append(create);
    const form=el("form"),title=el("input");title.required=true;title.maxLength=100;title.autocomplete="off";const titleLabel=el("label","שם תבנית חדשה");titleLabel.append(title);form.append(titleLabel);create.append(form);
@@ -92,8 +111,8 @@ export function mountLetterheads(host,{workspace,api,current}){
    control(form,"משפחת תבנית חדשה","select",newFamily,v=>newFamily=v,{options:Object.entries(families)});
    control(form,"שפת תבנית חדשה","select",newLang,v=>newLang=v,{options:Object.entries(languages)});
    control(form,"שכפול העיצוב והתוכן הנוכחיים","checkbox",copy,v=>copy=v);
-   form.append(el("p","בשכפול לשפה אחרת יש להתאים את הטקסט ואת כיוון השדות ידנית."));const add=el("button","יצירת תבנית חדשה");add.type="submit";form.append(add);
-   form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!title.value.trim())return;const l=copy?structuredClone(layout):emptyLetterhead(newLang);l.title=title.value.trim();void commit("/api/letterhead-named-save",{workspace,template:crypto.randomUUID(),language:newLang,family:newFamily,expected:0,operation:crypto.randomUUID(),layout:l});});
+   form.append(el("p","בשכפול לשפה אחרת הקישורים לפרופיל מוסרים והטקסט נשאר כערך עצמאי. יש להתאים את התוכן ואת כיוון השדות ידנית."));const add=el("button","יצירת תבנית חדשה");add.type="submit";form.append(add);
+   form.addEventListener("submit",ev=>{ev.preventDefault();if(!valid()||busy||uncertain||!title.value.trim())return;const l=copy?structuredClone(layout):emptyLetterhead(newLang);l.title=title.value.trim();if(newLang!==lang)for(const z of ["header","footer"])for(const r of l[z].rows)delete r.profile;void commit("/api/letterhead-named-save",{workspace,template:crypto.randomUUID(),language:newLang,family:newFamily,expected:0,operation:crypto.randomUUID(),layout:l});});
   }
   if(editable){
    const form=el("form");form.className="finance-terms-form";body.append(form);
@@ -119,8 +138,18 @@ export function mountLetterheads(host,{workspace,api,current}){
      rows.replaceChildren();
      for(const [i,r] of region.rows.entries()){
       const row=el("fieldset"),label=title+" שדה "+(i+1);row.append(el("legend",label));
-      control(row,label+" סוג","select",r.field,v=>{r.field=v;r.text=v==="page-number"?"{page}":r.text==="{page}"?"":r.text;rowEditor();refresh();},{options:Object.entries(fields)});
-      if(r.field!=="page-number")control(row,label+" תוכן","text",r.text,v=>{r.text=v;refresh();},{required:"",maxlength:240});
+      control(row,label+" סוג","select",r.field,v=>{r.field=v;delete r.profile;r.text=v==="page-number"?"{page}":r.text==="{page}"?"":r.text;rowEditor();refresh();},{options:Object.entries(fields)});
+      if(r.field!=="page-number"){
+       control(row,label+" תוכן","text",r.text,v=>{r.text=v;delete r.profile;const source=row.querySelector("[data-profile-source]");if(source)source.textContent="ערך עצמאי";const select=row.querySelector("[data-profile-select]");if(select)select.value="";refresh();},{required:"",maxlength:240});
+       const source=el("p",r.profile?"מקור: פרופיל משרד, גרסה "+r.profile.revision:"ערך עצמאי");source.dataset.profileSource="true";row.append(source);
+       const matches=profile.contacts.filter(x=>x.field===r.field);
+       const selector=control(row,label+" מקור בפרופיל","select",r.profile?.id&&matches.some(x=>x.id===r.profile.id)?r.profile.id:"",id=>{const contact=matches.find(x=>x.id===id);if(contact){r.text=contact.text;r.profile={id:contact.id,revision:profile.revision};}else delete r.profile;rowEditor();refresh();},{options:[["","ערך עצמאי"],...matches.map(x=>[x.id,x.text])]});selector.dataset.profileSelect="true";
+       if(r.profile&&r.profile.revision!==profile.revision){
+        const contact=matches.find(x=>x.id===r.profile.id);
+        if(contact)row.append(button("עדכן מהפרופיל: "+label,()=>{r.text=contact.text;r.profile={id:contact.id,revision:profile.revision};rowEditor();refresh();}));
+        else row.append(el("p","הפרט אינו קיים בגרסה הנוכחית. הערך ההיסטורי נשמר."),button("נתק מהפרופיל: "+label,()=>{delete r.profile;rowEditor();refresh();}));
+       }
+      }
       const up=button("העלה "+label,()=>{[region.rows[i-1],region.rows[i]]=[region.rows[i],region.rows[i-1]];rowEditor();refresh();});up.disabled=i===0;
       const down=button("הורד "+label,()=>{[region.rows[i+1],region.rows[i]]=[region.rows[i],region.rows[i+1]];rowEditor();refresh();});down.disabled=i===region.rows.length-1;
       row.append(up,down,button("הסר "+label,()=>{region.rows.splice(i,1);rowEditor();refresh();}));
