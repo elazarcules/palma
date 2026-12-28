@@ -41,6 +41,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/team-invitations.sql
       - name: Run document SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/documents.sql
+      - name: Run durable signing draft assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/sign-drafts.sql
       - name: Run step-up SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/stepup.sql
       - name: Run credential lifecycle SQL assertions (fail closed)
@@ -123,3 +125,53 @@ jobs:
       - name: Stop local stack
         if: always()
         run: supabase stop --no-backup
+
+  # Transitional: keep the five existing required checks while validating this aggregate.
+  gate-passkey:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/identity.yml
+
+  gate-policy:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/trust-policy.yml
+
+  gate-intent:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/omnisurface.yml
+
+  gate-extraction:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/document-worker.yml
+
+  gate-browser:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/demo-browser.yml
+
+  gate-sign:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/sign-reference.yml
+
+  palma-merge-gate:
+    name: palma-merge-gate
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: [rls, gate-passkey, gate-policy, gate-intent, gate-extraction, gate-browser, gate-sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Require every mandatory suite to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          results=json.loads(os.environ["RESULTS"])
+          expected={"rls","gate-passkey","gate-policy","gate-intent","gate-extraction","gate-browser","gate-sign"}
+          if set(results)!=expected:
+              raise SystemExit("Missing or unexpected gate dependency")
+          bad={name: item.get("result") for name,item in results.items() if item.get("result")!="success"}
+          if bad:
+              raise SystemExit(f"Merge gate denied: {bad}")
+          print("All seven mandatory suites passed")
+          PY
