@@ -55,20 +55,11 @@ begin
     n:=(ref->>'revision')::integer;
     if n not between 1 and 1000000 then raise exception 'Invalid profile revision' using errcode='22023';end if;
     if ref ? 'branch' then
-     if jsonb_typeof(ref->'branch') is distinct from 'string' or ref->>'branch' !~ '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12} v cross join lateral jsonb_array_elements(v.contacts) x where v.workspace_id=w and v.language=l and v.revision=n and x.value->>'id'=ref->>'id';
-    end if;
-    if not found or (c->>'field',c->>'text') is distinct from (r->>'field',r->>'text') then raise exception 'Profile reference mismatch' using errcode='22023';end if;
-   end if;
-   rows:=rows||jsonb_build_array(r-'profile');
-  end loop;
-  clean:=jsonb_set(clean,array[z,'rows'],rows);
- end loop;
- perform palma_private.letterhead_validate(clean);
-end$$;
- then raise exception 'Invalid branch reference' using errcode='22023';end if;
+     if jsonb_typeof(ref->'branch') is distinct from 'string' or ref->>'branch' !~ '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$' then raise exception 'Invalid branch reference' using errcode='22023';end if;
      select x.value into c from palma_private.branch_profile_versions v cross join lateral jsonb_array_elements(v.contacts) x where v.workspace_id=w and v.branch_id=(ref->>'branch')::uuid and v.language=l and v.revision=n and x.value->>'id'=ref->>'id';
     else
      select x.value into c from palma_private.office_profile_versions v cross join lateral jsonb_array_elements(v.contacts) x where v.workspace_id=w and v.language=l and v.revision=n and x.value->>'id'=ref->>'id';
+    end if;
     if not found or (c->>'field',c->>'text') is distinct from (r->>'field',r->>'text') then raise exception 'Profile reference mismatch' using errcode='22023';end if;
    end if;
    rows:=rows||jsonb_build_array(r-'profile');
