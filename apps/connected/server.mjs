@@ -216,6 +216,21 @@ async function dispatch(req,res,p,d){
   if(!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>999999||!Array.isArray(d.contacts)||d.contacts.length>48||Buffer.byteLength(JSON.stringify(d.contacts),"utf8")>16000)fail(400);
   return rpc(s,"palma_office_profile_save",{p_workspace:w,p_language:d.language,p_expected:d.expected,p_operation:uuid(d.operation),p_contacts:d.contacts});
  }
+ if(["/api/branch-profile-read","/api/branch-profile-save","/api/letterhead-context-select"].includes(p)){
+  const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+  const bounded=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+  if(!["he","en","ar"].includes(d.language))fail(400);
+  if(p==="/api/letterhead-context-select"){
+   if(!exact(["workspace","branch","entity","language","family","choice","template","revision"])||!["general","contract","litigation","accounting","report","letter","custom"].includes(d.family)||!["auto","named","legacy","none"].includes(d.choice)||(d.choice==="named")!==(d.template!==null)||(d.revision!==null&&!bounded(d.revision,1,1000000))||(["auto","none"].includes(d.choice)&&d.revision!==null))fail(400);
+   return rpc(s,"palma_letterhead_context_select",{p_workspace:w,p_branch:d.branch===null?null:uuid(d.branch),p_entity:d.entity===null?null:uuid(d.entity),p_language:d.language,p_family:d.family,p_choice:d.choice,p_template:d.template===null?null:uuid(d.template),p_revision:d.revision});
+  }
+  const save=p==="/api/branch-profile-save";
+  if(!exact(["workspace","branch","language",...(save?["expected","operation","contacts"]:["revision"])]))fail(400);
+  const scope={p_workspace:w,p_branch:uuid(d.branch),p_language:d.language};
+  if(!save){if(d.revision!==null&&!bounded(d.revision,1,1000000))fail(400);return rpc(s,"palma_branch_profile_read",{...scope,p_revision:d.revision});}
+  if(!bounded(d.expected,0,999999)||!Array.isArray(d.contacts)||d.contacts.length>48||Buffer.byteLength(JSON.stringify(d.contacts),"utf8")>16000)fail(400);
+  return rpc(s,"palma_branch_profile_save",{...scope,p_expected:d.expected,p_operation:uuid(d.operation),p_contacts:d.contacts});
+ }
  if(["/api/office-branches","/api/office-branch-save","/api/letterhead-scope-defaults","/api/letterhead-scope-default","/api/letterhead-scoped-select"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   const bounded=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
@@ -596,7 +611,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=="POST"||typeof p!=="string"||!p.startsWith("/api/"))fail(404);
   if(req.headers.origin!==ORIGIN||req.headers["sec-fetch-site"]==="cross-site")fail(403);
   if(p==="/api/original-export"){await originalExport(req,res,await body(req));return;}
-  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/brand-stage"?710000:["/api/letterhead-save","/api/letterhead-named-save"].includes(p)?36000:p==="/api/office-profile-save"?18000:p==="/api/sign-draft-save"?112000:8192));reply(res,200,result);
+  const result=p==="/api/upload-version"||p==="/api/upload-inbox"?await upload(req,res,p==="/api/upload-inbox"):await dispatch(req,res,p,await body(req,p==="/api/brand-stage"?710000:["/api/letterhead-save","/api/letterhead-named-save"].includes(p)?36000:["/api/office-profile-save","/api/branch-profile-save"].includes(p)?18000:p==="/api/sign-draft-save"?112000:8192));reply(res,200,result);
  }catch(e){if(!res.headersSent)reply(res,e instanceof HttpError?e.status:500,{error:"request_failed"});else res.end();}
 });
 server.requestTimeout=20000;server.headersTimeout=10000;server.maxHeadersCount=64;
