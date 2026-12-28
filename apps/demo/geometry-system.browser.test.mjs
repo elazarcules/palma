@@ -26,6 +26,8 @@ try{
   await go("today");await assertSemanticPillColors(p);assert.equal(await p.locator("#main").getAttribute("data-attention-mode"),"browse");
   const board=p.locator(".palma-fluid-today"),focus=board.locator(".palma-fluid-focus"),dial=board.locator(".palma-time-dial");
   assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);
+  const focusStyle=await focus.evaluate(e=>{const s=getComputedStyle(e);return {image:s.backgroundImage,shadow:s.boxShadow};});
+  assert.deepEqual(focusStyle,{image:"none",shadow:"none"});
   assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());
   assert.equal(await p.locator(".palma-fluid-links .row-item").count(),2);
   // Craft gate: real context and task counts are placed in their respective work regions.
@@ -71,6 +73,7 @@ try{
   await p.keyboard.press("Escape");assert.equal(await dialog.evaluate(e=>e.open),false);assert.ok(await original.evaluate(e=>e.parentElement.classList.contains("palma-fluid-agenda-slot")));assert.ok(await expand.evaluate(e=>e===document.activeElement));
   await toggle.click();await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).click();
   assert.equal(await p.locator('main[data-page="matter"]').count(),1);assert.equal(await p.locator("#main").getAttribute("data-attention-mode"),"inspect");assert.equal(await detail.count(),0);
+  assert.equal(await p.locator(".matter-context").evaluate(e=>getComputedStyle(e).boxShadow),"none");
   await go("inbox");assert.equal(await p.locator(".palma-fluid-today").count(),0);
   assert.ok(await p.locator(".palma-work-list").isVisible());assert.equal(await p.locator(".palma-work-list").getAttribute("data-section-kind"),"list");assert.ok(await p.locator(".palma-work-list").evaluate(e=>document.getElementById(e.getAttribute("aria-labelledby"))?.textContent==="תיבת קליטה"));
   await go("tools");await p.locator('[data-tool="docs"] button').click();
