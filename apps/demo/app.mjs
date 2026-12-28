@@ -169,7 +169,7 @@ function captureMatterActions(panel,m,data){
 }
 
 function settings(root){
- heading(root,"הגדרות חוויה","העדפות משתמש והתאמות לפי מכשיר; ללא מידע משפטי.");const back=btn("חזרה לעבודה",()=>openPage("today"),"quiet");back.id="settings-back";root.append(back);
+ heading(root,"הגדרות חוויה","העדפות משתמש ומכשיר בלבד.");const back=btn("חזרה לעבודה",()=>openPage("today"),"quiet");back.id="settings-back";root.append(back);
  const profile=section(root,"שמירת העדפות");const scopeLabel=el("label","שמירת השינויים עבור"),scopeSelect=el("select");scopeSelect.setAttribute("aria-label","שמירת השינויים עבור");for(const [v,t] of [["device","המכשיר הזה"],["account","ברירת המחדל של המשתמש"]]){const o=el("option",t);o.value=v;scopeSelect.append(o);}scopeSelect.value=preferenceScope;scopeSelect.addEventListener("change",()=>{preferenceScope=scopeSelect.value;});scopeLabel.append(scopeSelect);profile.append(scopeLabel,el("p","שינוי ברמת המשתמש קובע ברירת מחדל ומסיר את דריסת קבוצת ההעדפות במכשיר זה. בדמו אין סנכרון בין מכשירים.","muted"));
  profile.append(btn("חזרה להעדפות המשתמש במכשיר זה",()=>{if(!safe())return;for(const group of ["navigation","experience","appearance","theme","rail"])scopedPreferences.resetDevice(group);navigation=scopedPreferences.read("navigation");prefs=scopedPreferences.read("experience");appearance=scopedPreferences.read("appearance");themeChoice=scopedPreferences.read("theme");railMode=scopedPreferences.read("rail");configure(false);applyTheme(false);applyAppearance(false);render();},"quiet"));
  const display=section(root,"תצוגה וממשק");display.classList.add("palma-settings","display-settings");
@@ -221,7 +221,7 @@ function settings(root){
  panel.append(el("p","השהיה זו מקומית בלבד. מעבר מסך, מרחב, נעילה או הסתרת הדף מבטלים פעולה ממתינה. Undo רגיל נשאר זמין בהיסטוריה.","muted"));
 }
 function history(root){
- heading(root,"היסטוריית פעולות","פעולות דמה במרחב הנוכחי; לא יומן ביקורת של שרת.");
+ heading(root,"היסטוריית פעולות","פעולות דמה בלבד, לא יומן ביקורת של שרת.");
  const state=rewind.state(key),p=section(root,"ביטול וביצוע מחדש");
  const u=btn("ביטול פעולה אחרונה",()=>recover("undo")),d=btn("ביצוע מחדש",()=>recover("redo"));u.disabled=!state.undo;d.disabled=!state.redo;p.append(u,d);
  const log=section(root,"פעילות");for(const t of model.read(key).events.slice(0,30))log.append(el("p",t));
@@ -450,7 +450,7 @@ function renderContent(){
  const data=model.read(key);
  if(page==="sheilta"){const scope=key,m=matterId;if(m!==null&&!data.matters.some(x=>x.id===m)){openPage("matters");return;}const allowed=()=>safe()&&key===scope&&page==="sheilta"&&matterId===m;disposeSheilta=mountSheilta(root,{store:sheilta,scope,matter:m,data,allowed,exit:m?()=>openPage("matter",m):null,chat:host=>{const draft=sheiltaHandoff?.scope===scope&&sheiltaHandoff.matter===m?sheiltaHandoff.text:"";sheiltaHandoff=null;return mountChat(host,{mountComposer:mountFinanceComposer,store:communication,scope,matter:m,data,allowed,semanticLabel,draft,openCommands:openGlobalCommands,onArrival:node=>{if(allowed())motionEnter(node,"context");},openThread:next=>{if(allowed())openPage("sheilta",next);}});}});return;}
  if(page==="finance"){const scope=key,context=data.matters.find(m=>m.id===matterId),client=data.people.find(p=>p.id===comparisonId&&p.kind==="client");heading(root,"כספים",context?.title??client?.name);if(context||client)root.append(btn("כל הכספים",()=>openPage("finance"),"quiet"),btn(context?"חזרה לתיק":"חזרה לאנשים",()=>context?openPage("matter",context.id):openPage("people"),"quiet"));const view=mountFinancePreview(root,{initial:context||client?"income":"overview",contextMatter:context?.id??null,contextClient:client?.id??null,workspace:financeWorkspace,scope,data:()=>model.read(scope),allowed:()=>safe()&&key===scope&&page==="finance"});disposeFinance=()=>view.dispose();return;}
- if(page==="worktime"){heading(root,"רישום שעות עבודה","מדידת פעילות, יום עבודה ושעות לחיוב.");const scope=key;disposeWorktime=mountWorktime(root,{model:worktime,scope,matters:data.matters,allowed:()=>safe()&&key===scope,preferred:worktimePreferred,exit:returnFromWorktime});worktimePreferred=null;return;}
+ if(page==="worktime"){heading(root,"רישום שעות עבודה");const scope=key;disposeWorktime=mountWorktime(root,{model:worktime,scope,matters:data.matters,allowed:()=>safe()&&key===scope,preferred:worktimePreferred,exit:returnFromWorktime});worktimePreferred=null;return;}
  if(page==="history"){history(root);return;}
  if(page==="today"){
   heading(root,currentRhythm.title);root.querySelector("h1").id="rhythm-heading";renderRhythmHeading();
@@ -539,13 +539,13 @@ function renderContent(){
   return;
  }
  if(page==="inbox"){
-  heading(root,"נכנס","פריטים המחכים לסיווג ולשיוך.");
+  heading(root,"נכנס");
   const scope=key,allowed=()=>safe()&&key===scope&&page==="inbox"&&root.isConnected;
   const p=section(root,"תיבת קליטה",null,data.inbox.filter(i=>!i.read).length+" פריטים ממתינים","list");if(!data.inbox.length)emptyWorkList(p,"אין פריטים בתיבת הקליטה.");
   const review=mountActionReview(root,{family:"intake",allowed,idPrefix:"intake-review"});disposeActionReview=()=>review.destroy();
   for(const i of data.inbox){
    const matter=data.matters.find(m=>m.id===i.matter);
-   const trigger=btn("קליטה ושיוך",()=>{if(!allowed()||!matter)return;review.open(trigger,{heading:"סקירת קליטת מסמך",notice:"מסמך דמה קיים בלבד. אין העלאה, שליחה או OCR.",fields:[["מסמך",i.title],["מקור",i.source],["תיק יעד",matter.title+" · "+matter.number]],confirmLabel:"אישור קליטה",commit:()=>{
+   const trigger=btn("קליטה ושיוך",()=>{if(!allowed()||!matter)return;review.open(trigger,{heading:"סקירת קליטת מסמך",notice:"קליטת מסמך דמה בלבד. אין העלאה, שליחה או OCR.",fields:[["מסמך",i.title],["מקור",i.source],["תיק יעד",matter.title+" · "+matter.number]],confirmLabel:"אישור קליטה",commit:()=>{
     if(!allowed())return null;const fresh=model.read(scope),item=fresh.inbox.find(x=>x.id===i.id);
     if(!item||item.read||item.matter!==matter.id||!fresh.matters.some(m=>m.id===matter.id)||!model.capture(scope,item.id))return null;
     return ()=>{openPage("matter",matter.id);say("מסמך דמה נקלט");};
@@ -559,7 +559,7 @@ function renderContent(){
   const scope=key,presetMatter=matterId,presetClient=comparisonId;
   const allowed=()=>safe()&&key===scope&&page==="create"&&matterId===presetMatter&&comparisonId===presetClient&&root.isConnected&&!document.hidden;
   const clients=data.people.filter(p=>p.kind==="client"),existingMatter=data.matters.some(m=>m.id===presetMatter),existingClient=clients.some(p=>p.id===presetClient);
-  heading(root,"יצירה ושיוך","אפשר ליצור תיק או לקוח בנפרד, ליצור את שניהם או לקשר רשומות קיימות. נתוני דמה בלבד.");
+  heading(root,"יצירה ושיוך","בחרו תיק ולקוח חדשים או קיימים. נתוני דמה בלבד.");
   const p=section(root,"פרטי היצירה והשיוך"),review=mountActionReview(root,{family:"creation",allowed,idPrefix:"creation-review"});disposeActionReview=()=>review.destroy();
   function field(label,options,value){
    const l=el("label",label),select=el("select");select.setAttribute("aria-label",label);
@@ -572,7 +572,7 @@ function renderContent(){
    if(!allowed())return;
    const draft={matter:m.value,client:client.value},preview=model.previewPractice(scope,draft);if(!preview)return;
    const label=draft.matter==="new"&&draft.client==="none"?"אישור יצירת תיק":draft.matter==="none"?"אישור יצירת לקוח":"אישור יצירה ושיוך";
-   review.open(trigger,{heading:"סקירת יצירה ושיוך",notice:"נתוני דמה בלבד, ללא פרטים אישיים. לא יתבצע שינוי עד לאישור.",fields:[["תיק",preview.matter],["לקוח",preview.client],["מרחב",WORKSPACE_NAMES[scope]]],confirmLabel:label,commit:()=>{
+   review.open(trigger,{heading:"סקירת יצירה ושיוך",notice:"נתוני דמה בלבד, ללא פרטים אישיים. השינוי יתבצע לאחר אישור.",fields:[["תיק",preview.matter],["לקוח",preview.client],["מרחב",WORKSPACE_NAMES[scope]]],confirmLabel:label,commit:()=>{
     if(!allowed())return null;const result=model.commitPractice(scope,draft);if(!result)return null;
     return ()=>{if(result.matterId)openPage("matter",result.matterId);else openPage("people");say("הפעולה הושלמה בסביבת ההתנסות");};
    }});
@@ -581,14 +581,14 @@ function renderContent(){
   m.addEventListener("change",sync);client.addEventListener("change",sync);sync();return;
  }
  if(page==="matter"){const m=data.matters.find(x=>x.id===matterId);if(!m){heading(root,"תיק אינו זמין");return;}renderMatterWorkspace(root,data,m);return;}
- if(page==="docs"){heading(root,"מסמכים","בחירה לפי סדר: גרסת מקור ואז גרסה חדשה.");docsList(root,data.documents);if(data.comparisons.length){let p=section(root,"השוואות אחרונות",null,data.comparisons.length+" השוואות","list");for(const c of data.comparisons){const action=btn("פתיחה",()=>openPage("comparison",null,c.id,{origin:action.closest(".row-item"),returnKey:c.id}));row(p,c.oldTitle+" ← "+c.newTitle,c.changes.length+" שינויים",action);p.lastElementChild.dataset.continuityKey=c.id;}}return;}
- if(page==="comparison"){const c=data.comparisons.find(x=>x.id===comparisonId);heading(root,"השוואת מסמכים","השוואת סעיפים מקומית על טקסט דמה; אינה מנוע השוואת המקור שבשרת.");if(!c)return;root.append(btn("חזרה למסמכים",()=>openPage("docs"),"quiet"));const p=section(root,c.changes.length+" שינויים",null,null,"reading");
+ if(page==="docs"){heading(root,"מסמכים","להשוואה, בחרו תחילה את גרסת המקור ואחריה את הגרסה החדשה.");docsList(root,data.documents);if(data.comparisons.length){let p=section(root,"השוואות אחרונות",null,data.comparisons.length+" השוואות","list");for(const c of data.comparisons){const action=btn("פתיחה",()=>openPage("comparison",null,c.id,{origin:action.closest(".row-item"),returnKey:c.id}));row(p,c.oldTitle+" ← "+c.newTitle,c.changes.length+" שינויים",action);p.lastElementChild.dataset.continuityKey=c.id;}}return;}
+ if(page==="comparison"){const c=data.comparisons.find(x=>x.id===comparisonId);heading(root,"השוואת מסמכים","השוואת סעיפי דמה בלבד, ללא מנוע ההשוואה שבשרת.");if(!c)return;root.append(btn("חזרה למסמכים",()=>openPage("docs"),"quiet"));const p=section(root,c.changes.length+" שינויים",null,null,"reading");
  for(const change of c.changes){const item=el("article",undefined,"palma-comparison-change");item.append(el("h3",change.id+" · "+change.title),el("p",change.numeric?"שינוי מספרי · דרושה סקירה":"שינוי תוכן · דרושה סקירה","muted"));let g=el("div",undefined,"compare");for(const [label,text,cls] of [["לפני",change.before,"old"],["אחרי",change.after,"new"]]){let side=el("div",undefined,"change-side");side.append(el("small",label),el("p",text??"—",cls));g.append(side);}item.append(g);p.append(item);}if(!c.changes.length)p.append(el("p","לא נמצאו הבדלים בסעיפי הדמה."));return;}
- if(page==="tasks"){heading(root,"משימות","סקירה לפני השלמה.");taskList(root,data.tasks);return;}
- if(page==="people"){heading(root,"אנשים","לקוחות וקולגות בסביבה הנוכחית.");root.append(btn("הודעות ושיחות",()=>openAttention("messages"),"quiet"));peopleList(root,data);return;}
- if(page==="time"){heading(root,"זמן ומועדים","ארבע שכבות זמן נפרדות. לא מחושבים מועדים משפטיים מחייבים בדמו.");let p=section(root,"סוגי זמן",null,null,"list");for(const [a,b,role] of [["יומן וזמינות","פגישות, זמינות ופגרות","appointment"],["מועדים משפטיים","מועדים לפי דין והחלטות","deadline"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם","factual"],["מועדי רשויות","מסים, מכס והגשות","authority"]])row(p,a,b,null,null,null,{titleRole:role});const scheduleScope=key;if(!scheduleSplits.has(scheduleScope))scheduleSplits.set(scheduleScope,createScheduleSplit({start:600,end:660,boundary:630,editable:true}));disposeScheduleSplit=mountScheduleSplit(section(root,"תכנון יומן"),{model:scheduleSplits.get(scheduleScope),allowed:()=>safe()&&key===scheduleScope&&page==="time"});section(root,"בחירת תאריך ושעה").append(createTimePicker(document));const timeAction=btn("פתיחת Palma Time",()=>openPage("worktime",null,null,{origin:timeAction,returnKey:"calendar-time"}),"primary");timeAction.dataset.continuityKey="calendar-time";section(root,"רישום שעות עבודה").append(timeAction);return;}
+ if(page==="tasks"){heading(root,"משימות");taskList(root,data.tasks);return;}
+ if(page==="people"){heading(root,"אנשים");root.append(btn("הודעות ושיחות",()=>openAttention("messages"),"quiet"));peopleList(root,data);return;}
+ if(page==="time"){heading(root,"זמן ומועדים","הדמו אינו מחשב מועדים משפטיים מחייבים.");let p=section(root,"סוגי זמן",null,null,"list");for(const [a,b,role] of [["יומן וזמינות","פגישות, זמינות ופגרות","appointment"],["מועדים משפטיים","מועדים לפי דין והחלטות","deadline"],["כרונולוגיית התיק","אירועים עובדתיים ומקורותיהם","factual"],["מועדי רשויות","מסים, מכס והגשות","authority"]])row(p,a,b,null,null,null,{titleRole:role});const scheduleScope=key;if(!scheduleSplits.has(scheduleScope))scheduleSplits.set(scheduleScope,createScheduleSplit({start:600,end:660,boundary:630,editable:true}));disposeScheduleSplit=mountScheduleSplit(section(root,"תכנון יומן"),{model:scheduleSplits.get(scheduleScope),allowed:()=>safe()&&key===scheduleScope&&page==="time"});section(root,"בחירת תאריך ושעה").append(createTimePicker(document));const timeAction=btn("פתיחת Palma Time",()=>openPage("worktime",null,null,{origin:timeAction,returnKey:"calendar-time"}),"primary");timeAction.dataset.continuityKey="calendar-time";section(root,"רישום שעות עבודה").append(timeAction);return;}
  if(page==="help"){heading(root,"עזרה","נסה לקלוט טיוטה, לפתוח תיק, להשוות שתי גרסאות ולהשלים משימה. הנתונים נשמרים ברענון פנימי ומתאפסים בטעינה מחדש של הדפדפן.");root.append(btn("חזרה להיום",()=>openPage("today"),"primary"));return;}
- heading(root,"כלים","סביבות עבודה ופעולות מהירות");const scope=key;mountTools(root,{allowed:()=>safe()&&key===scope&&page==="tools",first:communication.firstTools(scope),order:navigation.tools,open:openPage,welcome:new URL("./welcome.html",import.meta.url).href,reset:()=>{continuity.cancel();returnTrail.clear();cancelPending();rewind.clear(key);model.reset(key);financeWorkspace.reset(key);worktime.reset(key);attention.reset(key);captureAudit.reset(key);sheilta.reset(key);communication.reset(key);openPage("today");}});
+ heading(root,"כלים");const scope=key;mountTools(root,{allowed:()=>safe()&&key===scope&&page==="tools",first:communication.firstTools(scope),order:navigation.tools,open:openPage,welcome:new URL("./welcome.html",import.meta.url).href,reset:()=>{continuity.cancel();returnTrail.clear();cancelPending();rewind.clear(key);model.reset(key);financeWorkspace.reset(key);worktime.reset(key);attention.reset(key);captureAudit.reset(key);sheilta.reset(key);communication.reset(key);openPage("today");}});
 }
 function renderNav(id,filter,{animate=true}={}){
  const n=$(id),ids=filter??navs.map(([p])=>p),existing=[...n.querySelectorAll("button[data-page]")],byId=new Map(existing.map(b=>[b.dataset.page,b]));
