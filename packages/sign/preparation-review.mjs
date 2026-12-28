@@ -22,11 +22,13 @@ export function reviewPreparation({storedText,draftDigest,geometrySource,trusted
  ||geometrySource.geometryInput?.documentSha256!==d.documentSha256||geometrySource.sourceIntegrity?.digests?.["sha-256"]!==d.documentSha256)return reject("geometry_scope");
  // Full manifest equality: the worker and the current ready source must agree.
  // The manifest is server-derived, not a proof supplied by an untrusted caller.
- const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
- const manifest=trusted.sourceIntegrity;
- const digests=manifest?.digests;
- if(!digests||!sha(digests["sha-256"])||!["sha-512","sha3-512"].every(k=>typeof digests[k]==="string"&&/^[a-f0-9]{128}$/.test(digests[k]))
- ||digests["sha-256"]!==d.documentSha256||JSON.stringify(canonical(manifest))!==JSON.stringify(canonical(geometrySource.sourceIntegrity)))return reject("source_manifest");
+ const normalize=m=>{
+  if(!keys(m,["policy","source_bytes","digests"])||m.policy!=="palma.integrity.v1"||!Number.isSafeInteger(m.source_bytes)||m.source_bytes<1||m.source_bytes>25*1024*1024
+  ||!keys(m.digests,["sha-256","sha-512","sha3-512"])||!sha(m.digests["sha-256"])||!["sha-512","sha3-512"].every(k=>typeof m.digests[k]==="string"&&/^[a-f0-9]{128}$/.test(m.digests[k])))return null;
+  return {policy:m.policy,source_bytes:m.source_bytes,digests:{"sha-256":m.digests["sha-256"],"sha-512":m.digests["sha-512"],"sha3-512":m.digests["sha3-512"]}};
+ };
+ const manifest=normalize(trusted.sourceIntegrity),workerManifest=normalize(geometrySource.sourceIntegrity);
+ if(!manifest||!workerManifest||manifest.digests["sha-256"]!==d.documentSha256||JSON.stringify(manifest)!==JSON.stringify(workerManifest))return reject("source_manifest");
  let g;
  try{g=geometryManifest(geometrySource.geometryInput);}catch{return reject("geometry_invalid");}
  if(g.snapshot.pages.length!==trusted.pageCount)return reject("page_count");
@@ -42,6 +44,6 @@ export function reviewPreparation({storedText,draftDigest,geometrySource,trusted
  try{placements=proposed.snapshot.fields.map(f=>({fieldId:f.id,recipientId:f.recipientId,...mapField(g,f)}));}catch{return reject("geometry_invalid");}
  const review={schema:"palma.sign.preparation-review.v1",draftId:d.draft,draftRevision:d.revision,draftDigest,documentId:d.document,
  sourceVersion:d.sourceVersion,documentSha256:d.documentSha256,geometrySha256:g.geometrySha256,
- sourceIntegrity:canonical(manifest),candidate:proposed.snapshot,candidateSha256:proposed.snapshotSha256,requiredProfiles:required,placements,signable:false};
+ sourceIntegrity:manifest,candidate:proposed.snapshot,candidateSha256:proposed.snapshotSha256,requiredProfiles:required,placements,signable:false};
  return freeze({status:"reviewed_reference",review,reviewSha256:hash(JSON.stringify(review)),signable:false});
 }
