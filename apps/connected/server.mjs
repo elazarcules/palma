@@ -40,7 +40,7 @@ function cookie(req){return (req.headers.cookie??"").split(";").map(x=>x.trim())
 function setCookie(res,id){res.setHeader("Set-Cookie","palma_local="+id+"; HttpOnly; SameSite=Strict; Path=/; Max-Age="+(id?1800:0));}
 function prune(){const now=Date.now();for(const [id,s] of sessions)if(s.expires<=now)sessions.delete(id);while(attempts.length&&attempts[0]<now-60000)attempts.shift();}
 async function body(req,maxBytes=8192){if(!(req.headers["content-type"]??"").startsWith("application/json"))fail(415);let chunks=[],n=0;for await(const chunk of req){n+=chunk.length;if(n>maxBytes)fail(413);chunks.push(chunk);}try{const v=JSON.parse(Buffer.concat(chunks).toString("utf8"));if(!v||typeof v!=="object"||Array.isArray(v))fail(400);return v;}catch{fail(400);}}
-async function upstream(path,{token,method="GET",payload}={}){
+async function upstream(path,{token,method="GET",payload,maxResponse=2*1024*1024}={}){
  let r;
  try{r=await fetch(BASE+path,{method,headers:{apikey:KEY,Authorization:"Bearer "+(token??KEY),"Content-Type":"application/json"},body:payload===undefined?undefined:JSON.stringify(payload),redirect:"error",signal:AbortSignal.timeout(12000)});}catch{fail(502);}
  if(!r.ok){if(r.status===401||r.status===403)fail(r.status);if(r.status===400||r.status===409||r.status===422)fail(400);if(r.status===429)fail(429);fail(502);}
@@ -48,7 +48,7 @@ async function upstream(path,{token,method="GET",payload}={}){
  // Bounded read rather than buffering arbitrary upstream output.
  const reader=r.body?.getReader();if(!reader)return null;
  let chunks=[],n=0;
- for(;;){const {value,done}=await reader.read();if(done)break;n+=value.byteLength;if(n>2*1024*1024){await reader.cancel();fail(502);}chunks.push(Buffer.from(value));}
+ for(;;){const {value,done}=await reader.read();if(done)break;n+=value.byteLength;if(n>maxResponse){await reader.cancel();fail(502);}chunks.push(Buffer.from(value));}
  try{return JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{fail(502);}
 }
 const rpc=(s,name,payload)=>upstream("/rest/v1/rpc/"+name,{token:s.token,method:"POST",payload});
@@ -58,7 +58,7 @@ const query=(s,table,params)=>upstream("/rest/v1/"+table+"?"+new URLSearchParams
 // Local-only bounded buffering, one concurrent upload per gateway.
 const MAX_UPLOAD=25*1024*1024;
 const uploadMimes=new Set(["application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","image/jpeg","image/png"]);
-let uploadBusy=false;
+let uploadBusy=false,signPreviewBusy=false;
 async function reservation(s,w,v){
  const rows=await query(s,"document_versions",{select:"id,workspace_id,document_id,uploader_id,object_path,mime_type,expected_bytes,state,upload_expires_at",id:"eq."+v,workspace_id:"eq."+w,limit:"1"});
  if(!Array.isArray(rows)||rows.length!==1)fail(403);
@@ -192,6 +192,22 @@ async function dispatch(req,res,p,d){
   return rpc(s,"palma_finance_term_save",{p_workspace:w,p_entity:e,p_object:d.object===null?null:uuid(d.object),p_operation:uuid(d.operation),p_expected:d.expected,p_kind:d.kind,p_title:text(d.title,120),p_from:d.from,p_until:d.until,p_terms:d.terms});
  }
  // Signing drafts only: no endpoints for preparation, sending or executing a signature.
+ if(p==="/api/sign-preview-read"){
+  if(Object.keys(d).length!==4||!["workspace","matter","version","page"].every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.page)||d.page<1||d.page>20)fail(400);
+  const matter=uuid(d.matter),version=uuid(d.version);
+  if(signPreviewBusy)fail(429);signPreviewBusy=true;
+  try{
+   const result=await upstream("/rest/v1/rpc/palma_sign_preview_read",{token:s.token,method:"POST",payload:{p_workspace:w,p_matter:matter,p_version:version,p_page:d.page},maxResponse:12*1024*1024});
+   if(sessions.get(sid)!==s||s.expires<=Date.now())fail(401);
+   if(result?.workspace!==w||result.matter!==matter||result.version!==version||result.page!==d.page||result.signable!==false)fail(502);
+   if(result.status==="unavailable")return result;
+   const meta=result.metadata,r=meta?.raster;
+   if(result.status!=="ready"||meta?.schema!=="palma.pdf.preview.v1"||meta.signable!==false||meta.renderedPage!==d.page||r?.mime!=="image/png"||!Number.isSafeInteger(r.width)||r.width<1||r.width>1600||!Number.isSafeInteger(r.height)||r.height<1||r.height>1600||typeof result.png!=="string"||result.png.length>11184812)fail(502);
+   const raw=Buffer.from(result.png,"base64");
+   if(raw.length<33||raw.length>8388608||raw.length!==r.bytes||raw.toString("base64")!==result.png||raw.subarray(0,16).toString("hex")!=="89504e470d0a1a0a0000000d49484452"||raw.readUInt32BE(16)!==r.width||raw.readUInt32BE(20)!==r.height||createHash("sha256").update(raw).digest("hex")!==r.sha256)fail(502);
+   return result;
+  }finally{signPreviewBusy=false;}
+ }
  if(["/api/sign-draft-save","/api/sign-draft-read","/api/sign-draft-list","/api/sign-draft-receipts"].includes(p)){
   const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
   const bounded=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
