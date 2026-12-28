@@ -13,6 +13,14 @@ try{
   await bar.getByRole("link",{name:"לאתר פאלמה"}).click();await p.waitForURL("**/marketing/");
   assert.equal(await p.locator("h1").innerText(),locales.he.heroTitle);
   assert.equal(await p.locator(".timeline li").count(),3);
+  const visualChecks=async()=>{
+   const bad=await p.locator("a[data-action-kind]").evaluateAll(nodes=>nodes.filter(n=>getComputedStyle(n).textDecorationLine.includes("underline")).map(n=>n.textContent));
+   assert.deepEqual(bad,[],"structured navigation/action underline regression");
+   const cta=p.locator(".hero .cta");assert.ok((await cta.boundingBox()).height>=48);
+   const card=p.locator(".journey-list a").first();const style=await card.evaluate(n=>{const s=getComputedStyle(n);return {border:s.borderTopWidth,radius:s.borderTopLeftRadius,display:s.display};});assert.equal(style.border,"1px");assert.ok(parseFloat(style.radius)>=16);assert.equal(style.display,width>800?"grid":"flex");
+   assert.equal(await p.locator(".hero-visual .specimen").count(),1);
+  };
+  await visualChecks();
   assert.equal(await p.locator("[data-hero]").count(),0);
   assert.ok(await p.locator(".web-brand .palma-wordmark").evaluate(e=>getComputedStyle(e).maskImage.includes("wordmark-he.svg")));
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"RTL overflow");
@@ -20,6 +28,7 @@ try{
   await p.getByRole("link",{name:"English",exact:true}).click();
   assert.equal(await p.locator("html").getAttribute("dir"),"ltr");
   assert.equal(await p.locator("h1").innerText(),locales.en.heroTitle);
+  await visualChecks();
   assert.ok(await p.locator(".web-brand .palma-wordmark").evaluate(e=>getComputedStyle(e).maskImage.includes("wordmark-en.svg")));
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"LTR overflow");
   await p.getByRole("link",{name:"Knowledge",exact:true}).first().click();

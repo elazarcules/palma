@@ -20,3 +20,6 @@
 
 /* Stable, non-interactive lower edge of the mobile dock. */
 :root{--palma-dock-end-band:8px;--palma-dock-end-gradient:linear-gradient(90deg,var(--elevated),color-mix(in srgb,var(--accent) 32%,var(--elevated)) 50%,var(--elevated));}
+
+/* Marketing surface roles, separate from work UI controls and semantic status. */
+:root{--palma-web-radius:24px;--palma-web-control-radius:14px;--palma-web-card-gap:clamp(12px,2vw,24px);--palma-web-line:color-mix(in srgb,var(--field) 38%,var(--paper));--palma-web-wash:color-mix(in srgb,var(--accent) 12%,var(--canvas));--palma-web-raised:color-mix(in srgb,var(--paper) 88%,var(--accent) 12%);--palma-web-shadow:0 16px 48px #0b332418}
