@@ -160,18 +160,12 @@ jobs:
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify gate denial with controlled synthetic results
+        run: python3 scripts/test-merge-gate.py
       - name: Require every mandatory suite to succeed
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          results=json.loads(os.environ["RESULTS"])
-          expected={"rls","gate-passkey","gate-policy","gate-intent","gate-extraction","gate-browser","gate-sign"}
-          if set(results)!=expected:
-              raise SystemExit("Missing or unexpected gate dependency")
-          bad={name: item.get("result") for name,item in results.items() if item.get("result")!="success"}
-          if bad:
-              raise SystemExit(f"Merge gate denied: {bad}")
-          print("All seven mandatory suites passed")
-          PY
+        run: python3 scripts/merge-gate.py
