@@ -191,7 +191,7 @@ try{
  await root.getByText("זהות משרדית ותבניות מסמכים",{exact:true}).click();
  await page.evaluate(()=>window.owner=false);
  await root.getByText("זהות משרדית ותבניות מסמכים",{exact:true}).click();
- await root.getByText("צפייה בלבד. ניהול תבניות לבעלי המרחב.",{exact:true}).waitFor();
+ await root.getByText("צפייה בלבד. רק בעלי המרחב יכולים לנהל תבניות.",{exact:true}).waitFor();
  assert.equal(await root.getByRole("button",{name:"שמירת תבנית",exact:true}).count(),0);
  assert.equal(await paper.getAttribute("lang"),"en");
  assert.equal(await paper.locator("header").textContent(),"Synthetic law office");
