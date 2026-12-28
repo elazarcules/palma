@@ -6,8 +6,8 @@ try{
  for(const [width,theme,dir] of [[390,"dark","rtl"],[1440,"light","ltr"]]){
   const p=await browser.newPage({viewport:{width,height:900},colorScheme:theme,reducedMotion:"reduce"}),errors=[];
   p.on("pageerror",e=>errors.push(e.message));
-  await p.goto("http://127.0.0.1:4173/");
-  await p.setContent('<html dir="'+dir+'" data-theme="'+theme+'"><head><link rel="stylesheet" href="/packages/design-system/tokens.css"><link rel="stylesheet" href="/packages/design-system/components.css"></head><body><main id="fixture"></main></body></html>',{waitUntil:"load"});
+  await p.route("**/shared-component-fixture",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html dir="'+dir+'" data-theme="'+theme+'"><head><meta charset="utf-8"><link rel="stylesheet" href="/packages/design-system/tokens.css"><link rel="stylesheet" href="/packages/design-system/components.css"></head><body><main id="fixture"></main></body></html>'}));
+  await p.goto("http://127.0.0.1:4173/shared-component-fixture");
   await p.evaluate(async()=>{
    const {decorateAction}=await import("/packages/design-system/symbols.mjs");
    const {conversationInput}=await import("/packages/design-system/conversation.mjs");
