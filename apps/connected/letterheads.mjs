@@ -182,7 +182,19 @@ export function mountLetterheads(host,{workspace,api,current}){
        const source=el("p",r.profile?"מקור: "+(r.profile.branch?"פרופיל סניף":"פרופיל משרד")+", גרסה "+r.profile.revision:"ערך עצמאי");source.dataset.profileSource="true";row.append(source);
        const matches=profile.contacts.filter(x=>x.field===r.field);
        const selector=control(row,label+" מקור בפרופיל","select",r.profile?.id&&!r.profile.branch&&matches.some(x=>x.id===r.profile.id)?r.profile.id:"",id=>{const contact=matches.find(x=>x.id===id);if(contact){r.text=contact.text;r.profile={id:contact.id,revision:profile.revision};}else delete r.profile;rowEditor();refresh();},{options:[["","ערך עצמאי"],...matches.map(x=>[x.id,x.text])]});selector.dataset.profileSelect="true";
-       if(r.profile?.branch){row.append(el("p","פרט סניף מקובע. לעדכון, ייבא את הפרט המעודכן מפרופיל הסניף או ערוך את הטקסט כערך עצמאי."),button("נתק מהפרופיל: "+label,()=>{delete r.profile;rowEditor();refresh();}));}
+       if(r.profile?.branch){
+        row.append(el("p","פרט סניף מקובע. ניתן לבדוק את הגרסה העדכנית בלי לשנות את הגרסה השמורה."));
+        row.append(button("עדכן מפרופיל הסניף: "+label,async()=>{
+         const e=epoch,ref={...r.profile};try{
+          const p=await read("/api/branch-profile-read",{branch:ref.branch,language:lang,revision:null},e);
+          if(!row.isConnected||busy||!r.profile||JSON.stringify(r.profile)!==JSON.stringify(ref)||dirty().profile||dirty().create||dirty().upload||dirty().branch||dirty().branchContacts)return;
+          if(p.branch!==ref.branch||p.language!==lang||!Array.isArray(p.contacts)||!Number.isSafeInteger(p.revision))throw Error("branch profile");
+          const contact=p.contacts.find(x=>x.id===ref.id&&x.field===r.field);
+          if(!contact){tell("הפרט אינו קיים בפרופיל העדכני. הערך הקודם נשמר.");return;}
+          r.text=contact.text;r.profile={branch:ref.branch,id:ref.id,revision:p.revision};rowEditor();refresh();syncDirty();tell("הפרט עודכן בתצוגה. יש לשמור את התבנית.");
+         }catch{if(valid()&&epoch===e&&row.isConnected)tell("לא ניתן לאמת את פרטי הסניף.");}
+        }),button("נתק מהפרופיל: "+label,()=>{delete r.profile;rowEditor();refresh();}));
+       }
        else if(r.profile&&r.profile.revision!==profile.revision){
         const contact=matches.find(x=>x.id===r.profile.id);
         if(contact)row.append(button("עדכן מהפרופיל: "+label,()=>{r.text=contact.text;r.profile={id:contact.id,revision:profile.revision};rowEditor();refresh();}));
