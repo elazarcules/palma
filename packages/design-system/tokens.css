@@ -23,3 +23,6 @@
 
 /* Marketing surface roles, separate from work UI controls and semantic status. */
 :root{--palma-web-radius:24px;--palma-web-control-radius:14px;--palma-web-card-gap:clamp(12px,2vw,24px);--palma-web-line:color-mix(in srgb,var(--field) 38%,var(--paper));--palma-web-wash:color-mix(in srgb,var(--accent) 12%,var(--canvas));--palma-web-raised:color-mix(in srgb,var(--paper) 88%,var(--accent) 12%);--palma-web-shadow:0 16px 48px #0b332418}
+
+/* Work typography: existing computed heading scales, shared semantic text roles. */
+:root{--palma-type-screen:clamp(1.25rem,2.1vw,1.75rem);--palma-type-today:clamp(1.5rem,2.4vw,2.125rem);--palma-type-section:1.125rem;--palma-type-body:1rem;--palma-type-label:.875rem;--palma-type-meta:.8125rem;--palma-weight-heading:650;--palma-weight-label:600}

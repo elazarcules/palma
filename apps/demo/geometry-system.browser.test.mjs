@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {assertSemanticPillColors} from "../../packages/design-system/semantic-cascade.browser.mjs";
+import {assertSemanticPillColors,assertPaletteContrast} from "../../packages/design-system/semantic-cascade.browser.mjs";
 import {mkdir,writeFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
@@ -23,7 +23,7 @@ try{
    });assert.deepEqual(failures,[]);
   };
   const go=async name=>{await p.locator(nav+' [data-page="'+name+'"]').click();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" overflow at "+width);await audit();};
-  await go("today");await assertSemanticPillColors(p);assert.equal(await p.locator("#main").getAttribute("data-attention-mode"),"browse");
+  await go("today");await assertSemanticPillColors(p);await assertPaletteContrast(p);assert.equal(await p.locator("#main").getAttribute("data-attention-mode"),"browse");
   const board=p.locator(".palma-fluid-today"),focus=board.locator(".palma-fluid-focus"),dial=board.locator(".palma-time-dial");
   assert.equal(await board.count(),1);assert.equal(await focus.count(),1);assert.equal(await dial.count(),1);
   const focusStyle=await focus.evaluate(e=>{const s=getComputedStyle(e);return {image:s.backgroundImage,shadow:s.boxShadow};});

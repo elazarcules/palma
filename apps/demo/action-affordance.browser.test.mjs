@@ -6,7 +6,7 @@ import {createModel} from "./model.mjs";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
 const browser=await chromium.launch();
 try{
- for(const [width,scheme] of [[390,"dark"],[1440,"light"]]){
+ for(const [width,scheme] of [[390,"dark"],[768,"light"],[1024,"dark"],[1280,"light"],[1440,"light"]]){
   const p=await browser.newPage({viewport:{width,height:900},colorScheme:scheme,reducedMotion:"reduce"}),errors=[],visited=[];
   p.on("pageerror",e=>errors.push(e.message));
   const origin="http://127.0.0.1:4173/";
@@ -14,6 +14,12 @@ try{
   const audit=async route=>{
    assert.equal(await p.locator("#main").getAttribute("data-page"),route);
    const heading=p.locator("#content .palma-page-heading").first();
+   const typography=await p.locator("#content .palma-page-heading h1").evaluateAll((nodes,route)=>nodes.map(n=>{
+    const probe=document.createElement("span");probe.style.fontSize=route==="today"?"var(--palma-type-today)":"var(--palma-type-screen)";n.append(probe);
+    const expected=getComputedStyle(probe).fontSize;probe.remove();const actual=getComputedStyle(n);
+    return {expected,actual:actual.fontSize,weight:actual.fontWeight};
+   }),route);
+   assert.ok(typography.every(x=>x.expected===x.actual&&x.weight==="650"),JSON.stringify(typography));
    if(["inbox","tasks","people","tools","worktime"].includes(route)){
     assert.equal(await heading.locator("h1").count(),1);
     assert.equal(await heading.locator(":scope > p").count(),0,route+" redundant subtitle");
