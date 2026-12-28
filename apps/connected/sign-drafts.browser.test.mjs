@@ -13,10 +13,23 @@ try{
  if(d.workspace!==scope.workspace||d.matter!==scope.matter)throw Error("scope");
  if(path==="/api/matter-people-page")return {workspace:scope.workspace,matter:scope.matter,items:[{user_id:u(4),email:"owner@example.invalid"}],next:null};
  if(path==="/api/sign-draft-list")return {items:saved?[{id:u(5),source_version_id:scope.version,revision:1,signable:false}]:[],next:null};
+ if(path==="/api/sign-preview-read"){
+  if(d.page!==1)return {...scope,page:d.page,status:"unavailable",signable:false};
+  const png="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2UAAAAASUVORK5CYII=";
+  const bytes=Uint8Array.from(atob(png),c=>c.charCodeAt(0)),sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+  return {...scope,page:1,status:"ready",signable:false,png,metadata:{schema:"palma.pdf.preview.v1",signable:false,renderedPage:1,pageCount:2,pages:[{},{}],coordinateSpace:"display-crop-top-left-normalized",raster:{mime:"image/png",width:1,height:1,bytes:bytes.length,sha256}}};
+ }
  if(path==="/api/sign-draft-save"){window.requests.push(structuredClone(d));const r={status:"saved",draft:u(5),revision:1,draftDigest:"a".repeat(64),signable:false,replayed:!lose};saved=r;if(lose){lose=false;throw Error("lost");}return r;}
  throw Error(path);
  }});});
  await p.getByRole("button",{name:"טיוטות חתימה",exact:true}).click();await p.getByRole("button",{name:"טיוטה חדשה",exact:true}).click();
+ await p.getByRole("button",{name:"טעינת תמונת העמוד",exact:true}).click();
+ await p.getByText("תמונת העמוד אומתה. המיקום עדיין אינו מאושר להטבעת חתימה.",{exact:true}).waitFor();
+ const image=p.locator(".sign-connected-paper image");assert.equal(await image.count(),1);assert.match(await image.getAttribute("href"),/^blob:/);
+ await p.getByRole("button",{name:"הגדלה",exact:true}).click();assert.equal(await p.locator(".sign-connected-viewport").getAttribute("data-zoom"),"150");
+ await p.getByRole("button",{name:"עמוד הבא",exact:true}).click();assert.equal(await image.count(),0);
+ await p.getByRole("button",{name:"טעינת תמונת העמוד",exact:true}).click();await p.getByText("תמונת העמוד עדיין לא זמינה. אפשר להמשיך בעריכה משוערת.",{exact:true}).waitFor();assert.equal(await image.count(),0);
+ await p.getByRole("button",{name:"עמוד קודם",exact:true}).click();
  await p.getByRole("button",{name:"הוספת שדה",exact:true}).click();await p.getByRole("button",{name:"ימינה",exact:true}).click();
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.getByRole("button",{name:"שמירת טיוטה",exact:true}).click();
