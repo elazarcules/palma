@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import {pathToFileURL} from "node:url";
+import {ROUTE_COVERAGE} from "../../packages/design-system/coverage.mjs";
+import {createModel} from "./model.mjs";
+const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
+const browser=await chromium.launch();
+try{
+ for(const [width,scheme] of [[390,"dark"],[1440,"light"]]){
+  const p=await browser.newPage({viewport:{width,height:900},colorScheme:scheme,reducedMotion:"reduce"}),errors=[],visited=[];
+  p.on("pageerror",e=>errors.push(e.message));
+  const origin="http://127.0.0.1:4173/";
+  await p.goto(origin);await p.locator('html[data-boot="ready"]').waitFor();
+  const audit=async route=>{
+   assert.equal(await p.locator("#main").getAttribute("data-page"),route);
+   const violations=await p.locator("#content").evaluate(host=>{
+    const result=[];
+    for(const n of host.querySelectorAll(".pill:not(:is(button,a,[role=button],[role=link],[role=checkbox],[role=option],[role=tab]))")){
+     const s=getComputedStyle(n);if(parseFloat(s.borderTopWidth)>0||s.cursor==="pointer")result.push("tag "+n.textContent);
+    }
+    for(const n of host.querySelectorAll("button.quiet")){
+     if(n.disabled||!n.getClientRects().length||!n.textContent.trim()||n.closest(".palma-time-dial")||n.matches(".nav-button,.palma-fluid-agenda-grab,.palma-icon-button,[aria-pressed],[data-action-kind]"))continue;
+     const s=getComputedStyle(n),border=parseFloat(s.borderTopWidth)>0&&s.borderTopColor!=="rgba(0, 0, 0, 0)"&&s.borderTopStyle!=="none";
+     if(!s.textDecorationLine.includes("underline")&&!border)result.push("action "+n.textContent);
+    }
+    return result;
+   });assert.deepEqual(violations,[],route+" "+width);
+   if(width<700){const band=await p.locator(".palma-dock-base").evaluate(n=>getComputedStyle(n,"::after").height);assert.equal(band,"8px");}
+   else assert.equal(await p.locator("#adaptive-dock").isVisible(),false);
+   visited.push(route);
+  };
+  // Use the existing supported synthetic route restoration contract, not internal application hooks.
+  for(const route of Object.keys(ROUTE_COVERAGE).filter(x=>x!=="comparison")){
+   const matter=route==="matter"?createModel().read("personal").matters[0].id:null;
+   await p.evaluate(({route,matter})=>sessionStorage.setItem("palma-preview-route-v1",JSON.stringify({key:"personal",page:route,matter})),{route,matter});
+   await p.reload();await p.locator('html[data-boot="ready"]').waitFor();await audit(route);
+  }
+  await p.evaluate(()=>sessionStorage.setItem("palma-preview-route-v1",JSON.stringify({key:"personal",page:"docs",matter:null})));
+  await p.reload();await p.locator('html[data-boot="ready"]').waitFor();
+  await p.locator(".palma-document-list input").nth(0).check();await p.locator(".palma-document-list input").nth(1).check();
+  await p.locator("#compare-selected").click();await p.getByRole("button",{name:"אישור וביצוע"}).click();
+  await p.locator('#main[data-page="comparison"]').waitFor();await audit("comparison");
+  assert.deepEqual(visited.sort(),Object.keys(ROUTE_COVERAGE).sort());assert.deepEqual(errors,[]);
+  console.log("Interaction grammar route coverage",width,scheme,visited.length,visited.join(","));
+  await p.close();
+ }
+}finally{await browser.close();}

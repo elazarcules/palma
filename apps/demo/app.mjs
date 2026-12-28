@@ -751,6 +751,7 @@ function mountDock(){
 dockMedia.addEventListener("change",mountDock);
 window.visualViewport?.addEventListener("resize",sizeDock);
 window.visualViewport?.addEventListener("scroll",sizeDock);
+document.addEventListener("focusin",sizeDock);document.addEventListener("focusout",sizeDock);
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(sizeDock).observe($("dock-surface"));
 window.addEventListener("resize",()=>{cancelDockDrag();sizeDock();});
 $("rail-view").addEventListener("click",()=>{if(dockMedia.matches||!safe()||busy)return;hideBrand();railMode=railModes[(railModes.indexOf(railMode)+1)%railModes.length];scopedPreferences.save("rail",railMode,"device");applyRailMode();feedback();say("תצוגת ניווט "+railLabels[railMode]);});

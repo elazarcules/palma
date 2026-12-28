@@ -57,11 +57,14 @@ export function dockPreviewHeight(progress,naturalHeight){
 
 // Single coalesced viewport writer. Reserve only the stable base, never the
 // temporary overlay/shelf/recovery height. Ignore pinch-zoom displacement.
-export function dockViewport({layoutHeight,visualHeight,offsetTop=0,scale=1,baseHeight}){
+export function dockViewport({layoutHeight,visualHeight,offsetTop=0,scale=1,baseHeight,keyboardActive=false}){
  const positive=(n,f)=>Number.isFinite(n)&&n>0?n:f,layout=positive(layoutHeight,1),base=positive(baseHeight,116);
  const zoom=Number.isFinite(scale)&&Math.abs(scale-1)>.02;
  const height=Math.round(Math.min(layout,zoom?layout:positive(visualHeight,layout)));
- const bottom=zoom?0:Math.max(0,Math.round(layout-height-(Number.isFinite(offsetTop)?offsetTop:0)));
+ // Browser toolbar movement is not a keyboard. Only offset a focused text editor
+ // when a substantial visual viewport contraction actually occurred.
+ const occlusion=Math.max(0,Math.round(layout-height-(Number.isFinite(offsetTop)?offsetTop:0)));
+ const bottom=!zoom&&keyboardActive&&layout-height>=120?occlusion:0;
  return Object.freeze({height,bottom,reserve:Math.ceil(base)+12});
 }
 export function createDockGeometry({win,root,base,active}){
@@ -70,7 +73,9 @@ export function createDockGeometry({win,root,base,active}){
  function flush(){frame=null;if(!active()||!base.isConnected)return;const v=win.visualViewport;
   // Freeze the unzoomed reserve during native pinch/pan, then reconcile at scale 1.
   if(v&&Number.isFinite(v.scale)&&Math.abs(v.scale-1)>.02)return;
-  const next=dockViewport({layoutHeight:win.innerHeight,visualHeight:v?.height,offsetTop:v?.offsetTop,scale:v?.scale,baseHeight:base.getBoundingClientRect().height});
+  const focused=root.ownerDocument.activeElement;
+  const keyboardActive=Boolean(focused?.matches?.('textarea:not([readonly]):not([disabled]),input:not([readonly]):not([disabled]):is([type=text],[type=search],[type=email],[type=tel],[type=url],[type=password],[type=number],:not([type])),[contenteditable]:not([contenteditable=false])'));
+  const next=dockViewport({keyboardActive,layoutHeight:win.innerHeight,visualHeight:v?.height,offsetTop:v?.offsetTop,scale:v?.scale,baseHeight:base.getBoundingClientRect().height});
   if(last&&Object.keys(next).every(k=>next[k]===last[k]))return;last=next;
   write(root.ownerDocument.documentElement,"--dock-available",next.height);write(root.ownerDocument.documentElement,"--dock-keyboard",next.bottom);write(root,"--dock-base",next.reserve-12);write(root.ownerDocument.documentElement,"--dock-reserve",next.reserve);
  }
