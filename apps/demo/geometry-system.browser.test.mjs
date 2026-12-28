@@ -31,7 +31,7 @@ try{
   assert.ok(await focus.getByRole("heading",{level:2}).isVisible());assert.ok(await focus.getByRole("button",{name:"סקירה והשלמה",exact:true}).isEnabled());
   assert.equal(await p.locator(".palma-fluid-links .row-item").count(),2);
   // Craft gate: real context and task counts are placed in their respective work regions.
-  assert.equal(await focus.locator(".palma-fluid-kicker svg").count(),0);
+  assert.equal(await focus.locator(".palma-fluid-kicker").count(),0);
   assert.ok((await p.locator(".palma-fluid-agenda-head .palma-section-label p").innerText()).includes("פתוח"));
   assert.equal(await p.locator("#content>.palma-page-heading p").count(),0);
   assert.ok(await focus.locator("#fluid-focus-toggle").evaluate(e=>e.getBoundingClientRect().height>=48));
@@ -62,6 +62,8 @@ try{
    return [...e.querySelectorAll("h3,p,button")].map(n=>({text:n.textContent,ratio:contrast(getComputedStyle(n).color,n.matches("button")?getComputedStyle(n).backgroundColor:bg)}));
   });
   assert.ok(detailContrast.every(x=>x.ratio>=4.5),"task context contrast "+JSON.stringify(detailContrast));
+  const boundary=await detail.locator(".palma-fluid-context-inner").evaluate(e=>{const s=getComputedStyle(e),parent=getComputedStyle(e.closest(".palma-fluid-focus"));return {background:s.backgroundColor,parent:parent.backgroundColor,top:s.borderBlockStartWidth,bottom:s.borderBlockEndWidth,space:s.paddingBlockStart,margin:s.marginBlockStart,radius:s.borderTopLeftRadius};});
+  assert.equal(boundary.background,boundary.parent);assert.equal(boundary.top,"1px");assert.equal(boundary.bottom,"0px");assert.equal(boundary.space,"8px");assert.equal(boundary.margin,"0px");assert.equal(boundary.radius,"0px");
   await detail.getByRole("button",{name:"פתיחת התיק",exact:true}).focus();
   await p.keyboard.press("Escape");assert.equal(await toggle.getAttribute("aria-expanded"),"false");
   assert.ok(await toggle.evaluate(e=>e===document.activeElement));assert.ok(await detail.evaluate(e=>e.inert));

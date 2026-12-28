@@ -1,0 +1,3 @@
+# Anti-Slop 04B: list hierarchy
+
+Reuse inlineList and the original guarded direct-open action. In matter rows, the native open button contains the title, metadata, status and directional cue. Separate outlined detail control stays keyboard-operable. Preserve 8px row padding, 48px target, 64px row minimum, disclosure boundary and return focus. People/tasks retain their distinct review and related-matter controls, not misleading whole-row navigation. Before: static title plus two separate buttons. After: title-area native open action plus independent detail button. Existing browser flows cover keyboard, expansion and return focus. No API, data, auth or business logic changes. CI and independent visual review pending.

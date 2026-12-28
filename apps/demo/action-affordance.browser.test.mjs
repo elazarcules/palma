@@ -44,6 +44,10 @@ try{
     const rows=p.locator(".palma-matter-card > .row-item");
     assert.ok(await rows.count()>0);
     assert.ok(await rows.evaluateAll(nodes=>nodes.every(n=>{const s=getComputedStyle(n);return parseFloat(s.paddingBlockStart)<=8&&parseFloat(s.paddingBlockEnd)<=8&&n.getBoundingClientRect().height>=64;})));
+    const opens=rows.locator(".palma-row-action");
+    assert.equal(await opens.count(),await rows.count());
+    assert.ok(await opens.evaluateAll(nodes=>nodes.every(n=>{const s=getComputedStyle(n);return n.matches("button")&&n.getAttribute("aria-label").startsWith("פתיחה:")&&s.borderTopWidth==="1px"&&s.borderTopStyle==="solid"&&n.getBoundingClientRect().height>=48&&n.querySelector(".palma-row-title")&&n.querySelector(".palma-row-open-cue svg")&&!n.querySelector("button,a[href]");})));
+    assert.equal(await rows.locator(".palma-inline-card-actions button[aria-expanded]").count(),await rows.count());
    }
    assert.equal(await p.locator("#omni-sheilta svg path").getAttribute("d"),SYMBOL_PATHS.sheilta);
    const violations=await p.locator("#content").evaluate(host=>{

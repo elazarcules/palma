@@ -241,7 +241,10 @@ try{
  await firstToggle.press("Enter");assert.equal(await firstToggle.getAttribute("aria-expanded"),"true");
  await firstToggle.press("Escape");assert.equal(await firstToggle.getAttribute("aria-expanded"),"false");
  assert.equal(await firstToggle.evaluate(e=>document.activeElement===e),true);
- await firstToggle.press("Enter");await firstCard.getByRole("button",{name:"פתיחה",exact:true}).click();
+ const direct=firstCard.getByRole("button",{name:/^פתיחה:/});
+ assert.equal(await direct.count(),1);assert.ok((await direct.locator(".palma-row-title").innerText()).length>0);
+ assert.equal(await firstCard.locator("button button").count(),0);
+ await firstToggle.press("Enter");await direct.focus();await direct.press("Enter");
  assert.equal(await page.locator(".palma-matter-card").count(),0);
  await desktop.getByRole("button",{name:"תיקים",exact:true}).click();
  assert.equal(await page.locator('.palma-matter-card[data-expanded=true]').count(),0);
@@ -588,7 +591,7 @@ try{
  const cp=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
  cp.on("pageerror",e=>errors.push(e.message));await cp.goto("http://127.0.0.1:4173/");
  await cp.locator('#desktop-nav button[data-page=matters]').click();
- await cp.getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ await cp.getByRole("button",{name:/^פתיחה:/}).first().click();
  await cp.getByRole("button",{name:"הדמיית דיווח צילום מסך"}).click();
  const cn=cp.getByRole("region",{name:"פעולות לאחר דיווח צילום"});
  await cn.waitFor();assert.equal(await cp.locator("dialog[open]").count(),0);
@@ -601,7 +604,7 @@ try{
  await confirm.click();
  await cp.getByRole("button",{name:"הפעלת הגנת צילומי מסך (דמו)",exact:true}).waitFor();
  await cp.locator('#desktop-nav button[data-page=matters]').click();
- await cp.getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ await cp.getByRole("button",{name:/^פתיחה:/}).first().click();
  await cp.getByRole("button",{name:"הדמיית דיווח צילום מסך"}).click();
  await cn.waitFor();assert.equal(await cn.getByRole("button",{name:"הגדרות הגנת צילומי מסך"}).count(),0);
  await cn.getByRole("button",{name:"סגירת הודעה"}).click();assert.equal(await cn.isVisible(),false);
@@ -706,7 +709,7 @@ try{
  contextPage.on("pageerror",e=>errors.push(e.message));await contextPage.goto("http://127.0.0.1:4173/");
  await contextPage.locator("html[data-boot=ready]").waitFor();
  await contextPage.locator("#desktop-nav").getByRole("button",{name:"תיקים",exact:true}).click();
- await contextPage.locator("#content").getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ await contextPage.locator("#content").getByRole("button",{name:/^פתיחה:/}).first().click();
  const panel=contextPage.locator("#matter-context"),toggleContext=contextPage.locator("#matter-context-toggle");
  assert.equal(await panel.isVisible(),false);assert.equal(await panel.innerText(),"");
  await toggleContext.click();await panel.waitFor({state:"visible"});
@@ -727,7 +730,7 @@ try{
  await contextPage.locator("#workspace").click();await contextPage.locator("#workspace-dialog [data-workspace=firm]").click();
  assert.equal(await panel.count(),0);
  await contextPage.locator("#desktop-nav").getByRole("button",{name:"תיקים",exact:true}).click();
- await contextPage.locator("#content").getByRole("button",{name:"פתיחה",exact:true}).first().click();
+ await contextPage.locator("#content").getByRole("button",{name:/^פתיחה:/}).first().click();
  await toggleContext.click();assert.ok((await panel.innerText()).includes("F-201"));assert.ok(!(await panel.innerText()).includes("P-101"));
  await contextPage.locator("#workspace").click();await contextPage.locator("#settings-toggle").click();await contextPage.locator("#lock").click();
  assert.equal(await panel.count(),0);assert.equal(await toggleContext.count(),0);
