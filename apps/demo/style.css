@@ -885,7 +885,7 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 #rhythm-heading .rhythm-display{inline-size:28px;block-size:28px;stroke:currentColor}
 button[data-action-kind],.palma-tile-action{display:inline-flex;align-items:center;justify-content:center;gap:var(--palma-space-2);min-block-size:var(--palma-target);min-inline-size:var(--palma-target);border-radius:var(--palma-radius);font-weight:550}
 button[data-action-kind=secondary],a.palma-tile-action{border:1px solid var(--field);color:var(--ink);background:var(--paper)}
-button[data-action-kind=tertiary]{border:1px solid var(--hairline);color:var(--ink);background:transparent}
+button[data-action-kind=tertiary]{border:1px solid var(--field);color:var(--ink);background:transparent}
 button[data-action-kind] svg{inline-size:20px;block-size:20px}
 button[data-action-kind]:focus-visible,a.palma-tile-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 button[data-action-kind]:disabled{opacity:.5}
