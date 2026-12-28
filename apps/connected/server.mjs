@@ -35,6 +35,14 @@ const fail=status=>{throw new HttpError(status);};
 function uuid(v){if(typeof v!=="string"||!UUID.test(v))fail(400);return v.toLowerCase();}
 function text(v,n){if(typeof v!=="string"||!v.trim()||v.length>n)fail(400);return v.trim();}
 function headers(res){res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","no-referrer");res.setHeader("X-Frame-Options","DENY");res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");}
+// PDF preview metadata is a restricted JSON contract (ASCII keys, integer geometry).
+function canonicalPreview(value){
+ if(value===null||typeof value==="boolean"||typeof value==="string")return JSON.stringify(value);
+ if(typeof value==="number"&&Number.isSafeInteger(value))return String(value);
+ if(Array.isArray(value))return "["+value.map(canonicalPreview).join(",")+"]";
+ if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonicalPreview(value[k])).join(",")+"}";
+ fail(502);
+}
 function reply(res,status,data){res.writeHead(status,{"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify(data));}
 function cookie(req){return (req.headers.cookie??"").split(";").map(x=>x.trim()).find(x=>/^palma_local=[0-9a-f]{64}$/.test(x))?.slice(12);}
 function setCookie(res,id){res.setHeader("Set-Cookie","palma_local="+id+"; HttpOnly; SameSite=Strict; Path=/; Max-Age="+(id?1800:0));}
@@ -203,6 +211,8 @@ async function dispatch(req,res,p,d){
    if(result.status==="unavailable")return result;
    const meta=result.metadata,r=meta?.raster;
    if(result.status!=="ready"||meta?.schema!=="palma.pdf.preview.v1"||meta.signable!==false||meta.renderedPage!==d.page||r?.mime!=="image/png"||!Number.isSafeInteger(r.width)||r.width<1||r.width>1600||!Number.isSafeInteger(r.height)||r.height<1||r.height>1600||typeof result.png!=="string"||result.png.length>11184812)fail(502);
+   const {previewSha256,...metadataBody}=meta;
+   if(typeof previewSha256!=="string"||createHash("sha256").update(canonicalPreview(metadataBody),"utf8").digest("hex")!==previewSha256)fail(502);
    const raw=Buffer.from(result.png,"base64");
    if(raw.length<33||raw.length>8388608||raw.length!==r.bytes||raw.toString("base64")!==result.png||raw.subarray(0,16).toString("hex")!=="89504e470d0a1a0a0000000d49484452"||raw.readUInt32BE(16)!==r.width||raw.readUInt32BE(20)!==r.height||createHash("sha256").update(raw).digest("hex")!==r.sha256)fail(502);
    return result;
