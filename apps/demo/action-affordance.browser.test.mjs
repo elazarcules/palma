@@ -12,6 +12,16 @@ try{
   await p.goto(origin);await p.locator('html[data-boot="ready"]').waitFor();
   const audit=async route=>{
    assert.equal(await p.locator("#main").getAttribute("data-page"),route);
+   const heading=p.locator("#content .palma-page-heading").first();
+   if(["inbox","tasks","people","tools","worktime"].includes(route)){
+    assert.equal(await heading.locator("h1").count(),1);
+    assert.equal(await heading.locator(":scope > p").count(),0,route+" redundant subtitle");
+   }
+   if(route==="docs")assert.match(await heading.innerText(),/גרסת המקור.*הגרסה החדשה/);
+   if(route==="time")assert.match(await heading.innerText(),/אינו מחשב מועדים משפטיים מחייבים/);
+   if(route==="create")assert.match(await heading.innerText(),/נתוני דמה בלבד/);
+   if(route==="comparison")assert.match(await heading.innerText(),/סעיפי דמה בלבד.*ללא מנוע ההשוואה שבשרת/);
+
    const violations=await p.locator("#content").evaluate(host=>{
     const result=[];
     for(const n of host.querySelectorAll(".pill:not(:is(button,a,[role=button],[role=link],[role=checkbox],[role=option],[role=tab]))")){
