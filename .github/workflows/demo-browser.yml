@@ -45,6 +45,7 @@ jobs:
           node apps/demo/experience-44.browser.test.mjs
           node apps/demo/geometry-system.browser.test.mjs
           node apps/demo/action-affordance.browser.test.mjs
+          node packages/design-system/shared-components.browser.test.mjs
           node --test packages/design-system/schedule-split.test.mjs
           node apps/demo/schedule-split.browser.test.mjs
           node apps/motion-lab/gesture-labels.browser.test.mjs

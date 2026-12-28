@@ -446,7 +446,7 @@ html:has(#focus-review[open]){overflow:hidden}
 .palma-tool-card.row-item{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:var(--palma-space-3);min-inline-size:0;border:1px solid var(--line);border-radius:var(--palma-card-radius);background:var(--surface);padding:var(--palma-space-4);margin:0}
 .palma-tool-card.row-item:last-child{border-bottom:1px solid var(--line)}
 .palma-tool-card[data-tool=sheilta]{grid-column:1/-1;background:var(--soft);border-color:var(--field);flex-direction:row;align-items:center}
-.palma-tool-card h3{margin:8px 0 4px;font-size:16px}.palma-tool-card p{margin:0;line-height:1.45}.palma-tool-body{min-inline-size:0;overflow-wrap:anywhere}.palma-tool-card button,.palma-tool-card a{min-block-size:48px}.palma-tool-card a{display:flex;align-items:center;justify-content:center}
+.palma-tool-card h3{margin:8px 0 4px;font-size:16px}.palma-tool-card p{margin:0;line-height:1.45}.palma-tool-body{min-inline-size:0;overflow-wrap:anywhere}.palma-tool-card button,.palma-tool-card a{min-block-size:48px}
 .palma-living-icon{width:38px;height:38px;display:block;padding:7px;border-radius:12px;background:var(--soft);stroke:var(--accent);stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none;overflow:visible}.palma-tool-card[data-tool=sheilta] .palma-living-icon{width:48px;height:48px;background:var(--surface)}
 .living-detail{transform-origin:center;transform-box:fill-box}
 @keyframes palma-icon-reveal{from{opacity:.45;transform:translateY(2px) scale(.92)}to{opacity:1;transform:none}}
@@ -770,8 +770,6 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 @media(forced-colors:active){html,#content :is(.palma-chat-log,.matter-context,.sheilta textarea),#attention-dialog{scrollbar-color:auto}.palma-sheilta-chat .palma-chat-composer{border-color:CanvasText}}
 
 /* Surface workflows: continuous lists, explicit state and shared context rhythm. */
-.palma-section-label{min-inline-size:0;display:grid;gap:var(--palma-space-1)}
-.palma-section-label p{margin:0;line-height:1.4;font-variant-numeric:tabular-nums}
 #content .palma-work-list{padding-block:0;overflow:hidden}
 #content .palma-work-list .row-item{min-inline-size:0;padding-block:var(--palma-space-2);border-block-end:1px solid var(--hairline)}
 #content .palma-work-list .row-item:last-child{border-block-end:0}
@@ -879,16 +877,9 @@ html{scrollbar-width:thin;scrollbar-color:var(--field) transparent}
 
 
 /* SSE-08a/b — stable shell, semantic headers/actions and conversation primitives. */
-.palma-heading-symbol,.rhythm-display,.palma-action-symbol{inline-size:24px;block-size:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.palma-heading-label{min-inline-size:0;overflow-wrap:anywhere}
-.palma-heading-symbol,.rhythm-display{color:var(--accent)}
+.rhythm-display{inline-size:24px;block-size:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rhythm-display{color:var(--accent)}
 #rhythm-heading .rhythm-display{inline-size:28px;block-size:28px;stroke:currentColor}
-button[data-action-kind],.palma-tile-action{display:inline-flex;align-items:center;justify-content:center;gap:var(--palma-space-2);min-block-size:var(--palma-target);min-inline-size:var(--palma-target);border-radius:var(--palma-radius);font-weight:550}
-button[data-action-kind=secondary],a.palma-tile-action{border:1px solid var(--field);color:var(--ink);background:var(--paper)}
-button[data-action-kind=tertiary]{border:1px solid var(--field);color:var(--ink);background:transparent}
-button[data-action-kind] svg{inline-size:20px;block-size:20px}
-button[data-action-kind]:focus-visible,a.palma-tile-action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-button[data-action-kind]:disabled{opacity:.5}
 @media(max-width:700px){
  :root[data-dock=adaptive] #adaptive-dock{max-height:none;gap:0;--dock-overlay-limit:max(0px,calc(var(--dock-available,100dvh) - var(--dock-base,116px) - 20px))}
  :root[data-dock=adaptive] #dock-surface{position:relative;overflow:visible;flex:none}
@@ -907,17 +898,12 @@ button[data-action-kind]:disabled{opacity:.5}
 #attention-dialog[data-view=thread] .palma-dm-log{max-block-size:none;min-block-size:0;overscroll-behavior:contain}
 .palma-dm-bubble{border:none;max-inline-size:88%;padding:var(--palma-space-2) var(--palma-space-3)}
 .palma-message-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--palma-space-2)}
-.palma-conversation-input{display:flex;align-items:end;gap:var(--palma-space-1);min-inline-size:0}
-.palma-conversation-input textarea{flex:1;min-inline-size:0;min-block-size:48px;max-block-size:128px;resize:none}
-.palma-conversation-input button{flex:none;inline-size:48px;block-size:48px;padding:0}
 .palma-dm-composer{border-block-start:1px solid var(--hairline);padding-block-start:var(--palma-space-2)}
 .palma-attachment-panel[hidden],.palma-chat-hints[hidden]{display:none!important}
 @media(max-width:700px){#attention-dialog[open][data-channel=messages]{block-size:var(--dock-available,100dvh);max-block-size:var(--dock-available,100dvh);inset-block-start:auto;inset-block-end:var(--dock-keyboard,0px);margin:0;width:100%;max-width:100%;border-radius:0}#attention-dialog[open][data-channel=alerts]{block-size:70dvh}}
-@media(forced-colors:active){button[data-action-kind],a.palma-tile-action{background:ButtonFace;color:ButtonText;border-color:ButtonText}}
 
 /* A fixed shell does not inherit page entry transforms. Keep attachment
    and reply controls in the composer and permit natural scrolling at tiny heights. */
-[dir=rtl] .palma-tile-action [data-symbol=chevron]{transform:scaleX(-1)}
 #attention-dialog[data-view=thread] .palma-dm-composer{min-block-size:0;max-block-size:100%;overflow:auto}
 #attention-dialog[data-view=thread] .palma-dm-composer [role=status]:empty{display:none}
 .palma-dm-bubble .palma-message-meta button{padding:0;inline-size:48px}
