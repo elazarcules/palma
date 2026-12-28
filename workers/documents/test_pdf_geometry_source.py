@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from extract import Rejected
+from extract import Rejected, tool
 from integrity import manifest
 from test_pdf_preview import pdf
 from pdf_geometry_source import read_verified_geometry, extract_geometry
@@ -16,6 +16,9 @@ class GeometrySourceTests(unittest.TestCase):
             path = Path(d) / "fixture.pdf"
             data = pdf([("-20 -30 500 700", "-10.123456 -20.000001 210.123456 420.000001", 90)])
             path.write_bytes(data)
+            # Check the fixture independently, before testing the guarded worker.
+            # No warning exit code is accepted.
+            tool(["qpdf", "--check", str(path)], Path(d))
             with patch("pdf_geometry_source.scan") as scan:
                 result = read_verified_geometry(path, manifest(data), "fixture-v1")
             scan.assert_called_once()
