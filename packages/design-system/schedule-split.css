@@ -1,0 +1,26 @@
+/* Shared schedule boundary instrument: stable outer window; native range drives the split. */
+.palma-schedule-split{display:grid;gap:var(--palma-space-4);min-inline-size:0}
+.palma-split-heading h3,.palma-split-heading p,.palma-split-status,.palma-split-delta{margin:0}
+.palma-split-heading p,.palma-split-details,.palma-split-delta,.palma-split-status{font-size:13px;color:var(--muted)}
+.palma-split-stage{position:relative;min-inline-size:0;--split-thumb:48px;--split-position:50%;--split-limit:16.6667%}
+.palma-split-ruler{display:flex;justify-content:space-between;gap:2px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;margin-block-end:28px}
+.palma-split-track{display:grid;grid-template-columns:minmax(0,var(--split-position)) minmax(0,1fr);border:1px solid var(--hairline);border-radius:var(--palma-card-radius);overflow:hidden;block-size:124px}
+.palma-split-event{display:flex;flex-direction:column;justify-content:center;gap:4px;min-inline-size:0;overflow:hidden;padding:8px;align-items:center;text-align:center}
+.palma-split-first{background:color-mix(in srgb,var(--palma-role-info) 13%,var(--paper));color:var(--palma-role-info)}
+.palma-split-second{background:color-mix(in srgb,var(--accent) 14%,var(--paper));color:var(--accent)}
+.palma-split-name{font-size:12px;font-weight:600;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-inline-size:100%}
+.palma-split-event strong{font-size:clamp(15px,3vw,29px);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
+.palma-split-marker{position:absolute;left:var(--split-position);top:22px;transform:translateX(-50%);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--paper);padding:0 6px;border-radius:6px;pointer-events:none}
+.palma-split-marker::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:126px;background:var(--field);pointer-events:none}
+.palma-split-stage input.palma-split-range{appearance:none;-webkit-appearance:none;position:absolute;left:calc(var(--split-limit) - var(--split-thumb)/2);width:calc(100% - var(--split-limit)*2 + var(--split-thumb));height:48px;min-height:48px;max-width:none;top:82px;padding:0;margin:0;border:0;border-radius:0;background:transparent;touch-action:pan-y;cursor:ew-resize;z-index:2;direction:ltr}
+.palma-split-range::-webkit-slider-runnable-track{background:transparent;height:48px}
+.palma-split-range::-moz-range-track{background:transparent;height:48px}
+.palma-split-range::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:48px;height:48px;border:0;background:linear-gradient(var(--field),var(--field)) center/2px 18px no-repeat,linear-gradient(var(--elevated),var(--elevated)) center/19px 42px no-repeat;filter:drop-shadow(0 2px 2px #0004);cursor:ew-resize}
+.palma-split-range::-moz-range-thumb{width:48px;height:48px;border:0;background:linear-gradient(var(--field),var(--field)) center/2px 18px no-repeat,linear-gradient(var(--elevated),var(--elevated)) center/19px 42px no-repeat;filter:drop-shadow(0 2px 2px #0004);cursor:ew-resize}
+.palma-split-range:focus-visible{outline:2px solid var(--focus);outline-offset:4px}
+.palma-split-details{display:grid;gap:4px;min-inline-size:0}.palma-split-details p{margin:0;overflow-wrap:anywhere}
+.palma-split-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--palma-space-2)}
+.palma-split-adjustments,.palma-split-confirmation{display:flex;flex-wrap:wrap;gap:var(--palma-space-2)}.palma-split-confirmation{margin-inline-start:auto}
+.palma-split-delta{flex:1 1 130px}.palma-split-actions button{min-block-size:var(--palma-target)}.palma-split-status{min-block-size:1.6em}
+@media(max-width:420px){.palma-split-event{padding:4px}.palma-split-event strong{font-size:16px}.palma-split-actions{align-items:start}.palma-split-delta{flex-basis:100%}.palma-split-confirmation{margin-inline-start:0}}
+@media(forced-colors:active){.palma-split-event{border:1px solid CanvasText;color:CanvasText}.palma-split-range{forced-color-adjust:auto;appearance:auto!important}.palma-split-marker{color:CanvasText;background:Canvas}}
