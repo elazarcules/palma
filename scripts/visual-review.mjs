@@ -11,7 +11,7 @@ const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE)
 
 const SCREENS=[["today","היום"],["inbox","תיבת קליטה"],["matters","תיקים"],["matter","תיק"],["docs","מסמכים"],["tasks","משימות"],["people","אנשים"],["time","זמן ומועדים"],["worktime","שעות עבודה"],["finance","כספים"],["tools","כלים"],["sheilta","שאילתא"],["create","יצירה"],["settings","הגדרות"]];
 const VIEWS=[["mobile","נייד",390,844,"light"],["mobile-dark","נייד כהה",390,844,"dark"],["desktop","מחשב",1440,900,"light"]];
-const PAGES=[["welcome.html","welcome","כניסה"],["marketing/","marketing","אתר שיווקי"]];
+const PAGES=[["welcome.html","welcome","כניסה"],["marketing/","marketing","אתר שיווקי"],["sign-lab.html","sign-lab","עורך שדות חתימה"]];
 // First synthetic personal matter in apps/demo/model.mjs.
 const MATTER="21000000-0000-0000-0000-000000000001";
 // Text antialiasing can differ by a few pixels between two runs of the same build.
