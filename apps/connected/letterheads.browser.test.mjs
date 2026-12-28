@@ -14,6 +14,12 @@ try{
   const records={he:[],en:[],ar:[]},ops=new Map(),named=new Map(),defaults=[],profiles={he:null,en:null,ar:null};let language="he",defaultRevision=0,lose=true;window.owner=true;window.calls=[];const asset={id:"asset-fixture",label:"לוגו סינתטי",state:"normalized",digest:"f1f9bca8094c7b0513d34574bd765501b5ff7a116e08c2c4159bf2b3738e3134",width:2,height:1};
   window.dispose=mountLetterheads(document.querySelector("#host"),{workspace:"w",current:()=>true,api:async(path,p)=>{
    if(p.workspace!=="w")throw Error("scope");
+   if(path==="/api/office-branches")return window.branches??[];
+   if(path==="/api/finance-entities")return [{id:"entity-fixture",label:"ישות סינתטית",permission:"edit"}];
+   if(path==="/api/office-branch-save"){window.branches=[{id:p.branch,revision:p.expected+1,labels:p.labels}];return {status:"saved",revision:p.expected+1};}
+   if(path==="/api/letterhead-scope-defaults")return (window.scopeDefaults??[]).filter(x=>x.kind===p.kind&&x.scope===p.scope);
+   if(path==="/api/letterhead-scope-default"){window.scopeDefaults=[{...p,revision:p.expected+1}];return {status:"saved"};}
+   if(path==="/api/letterhead-scoped-select"){const row=(window.scopeDefaults??[]).find(x=>x.scope===p.scope&&x.kind===p.kind&&x.language===p.language&&x.family===p.family);return named.get(row?.template)??{status:"missing"};}
    if(path==="/api/office-profile-read")return profiles[p.language]??{status:"missing",language:p.language,revision:0,contacts:[]};
    if(path==="/api/office-profile-save"){if(!window.owner)throw Error("owner");const r={status:"saved",language:p.language,revision:p.expected+1,contacts:structuredClone(p.contacts)};profiles[p.language]=r;return r;}
    if(path==="/api/letterhead-library")return {canManage:window.owner,templates:[...named.values()].map(r=>({id:r.template,title:r.layout.title,language:r.language,family:r.family,revision:r.revision,archived:!!r.archived,lifecycleRevision:r.lifecycleRevision??0})),defaults};
@@ -68,6 +74,10 @@ try{
 
  await root.getByText("תבנית חדשה או שכפול",{exact:true}).click();
  await root.getByLabel("שם תבנית חדשה",{exact:true}).fill("הסכם סינתטי");
+ await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
+ assert.equal(await root.getByLabel("שם תבנית חדשה",{exact:true}).inputValue(),"הסכם סינתטי");
+ assert.equal(await root.getByLabel("שפת תבנית",{exact:true}).inputValue(),"he");
+
  await root.getByLabel("משפחת תבנית חדשה",{exact:true}).selectOption("contract");
  await root.getByLabel("שכפול העיצוב והתוכן הנוכחיים",{exact:true}).check();
  await root.getByRole("button",{name:"יצירת תבנית חדשה",exact:true}).click();
@@ -122,6 +132,30 @@ try{
  await root.getByRole("button",{name:"שחזור תבנית מהארכיון",exact:true}).click();
  await root.getByRole("button",{name:"אישור שחזור",exact:true}).click();
  await root.getByRole("button",{name:"שמירת תבנית",exact:true}).waitFor();
+ await root.getByText("לוגואים משרדיים",{exact:true}).click();
+ await root.getByLabel("שם הלוגו",{exact:true}).fill("לוגו לפני העלאה");
+ await root.getByLabel("קובץ לוגו",{exact:true}).setInputFiles({name:"synthetic.png",mimeType:"image/png",buffer:Buffer.from("synthetic")});
+ await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
+ assert.equal(await root.getByLabel("שם הלוגו",{exact:true}).inputValue(),"לוגו לפני העלאה");
+ assert.equal(await root.getByLabel("קובץ לוגו",{exact:true}).evaluate(x=>x.files.length),1);
+ await root.getByRole("button",{name:"ביטול עריכות שלא נשמרו",exact:true}).click();
+ await root.getByText("סניפים וישויות מנפיקות",{exact:true}).click();
+ await root.getByLabel("שם הסניף עברית",{exact:true}).fill("סניף סינתטי");
+ await root.getByLabel("שם הסניף English",{exact:true}).fill("Synthetic branch");
+ await root.getByLabel("שם הסניף العربية",{exact:true}).fill("فرع تجريبي");
+ await root.getByRole("button",{name:"שמירת סניף",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ await root.getByText("סניפים וישויות מנפיקות",{exact:true}).click();
+ await root.getByLabel("יחידה לברירת מחדל",{exact:true}).selectOption({label:"סניף: סניף סינתטי"});
+ await root.getByLabel("תבנית ברירת מחדל ליחידה",{exact:true}).selectOption({label:"הסכם סינתטי"});
+ await root.getByRole("button",{name:"שמירת ברירת מחדל ליחידה",exact:true}).click();
+ await root.getByText("נשמר.",{exact:true}).waitFor();
+ await root.getByText("בחירת תבנית למסמך",{exact:true}).click();
+ await root.getByLabel("יחידה לבחירת תבנית",{exact:true}).selectOption({label:"סניף: סניף סינתטי"});
+ await root.getByLabel("סוג המסמך",{exact:true}).selectOption("contract");
+ await root.getByRole("button",{name:"בדיקת התבנית שנבחרה",exact:true}).click();
+ await root.getByText(/הסכם סינתטי · גרסה/).waitFor();
+ await root.getByText("בחירת תבנית למסמך",{exact:true}).click();
  await root.getByLabel("שפת תבנית",{exact:true}).selectOption("en");
  await paper.waitFor();
  assert.equal(await paper.getAttribute("dir"),"ltr");

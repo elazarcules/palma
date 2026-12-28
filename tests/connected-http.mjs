@@ -125,6 +125,19 @@ try{
  assert.equal((await call("/api/letterhead-select",{...namedSelection,choice:"named",template:namedTemplate,revision:1},a.cookie)).data.status,"missing");
  assert.equal((await call("/api/letterhead-named-read",{...stationeryScope,template:namedTemplate,revision:1},a.cookie)).data.status,"saved");
  assert.equal((await call("/api/letterhead-lifecycle",{...archiveRequest,expected:1,operation:randomUUID(),archived:false},a.cookie)).data.archived,false);
+ const branchId=randomUUID(),branchRequest={...stationeryScope,branch:branchId,expected:0,operation:randomUUID(),labels:{he:"Synthetic HE",en:"Synthetic EN",ar:"Synthetic AR"}};
+ assert.equal((await call("/api/office-branch-save",branchRequest,a.cookie)).data.revision,1);
+ assert.equal((await call("/api/office-branch-save",branchRequest,a.cookie)).data.replayed,true);
+ assert.equal((await call("/api/office-branch-save",branchRequest,b.cookie)).status,403);
+ assert.equal((await call("/api/office-branches",stationeryScope,a.cookie)).data[0].id,branchId);
+ const scopedDefault={...familyDefault,kind:"branch",scope:branchId,expected:0,operation:randomUUID()};
+ assert.equal((await call("/api/letterhead-scope-default",scopedDefault,a.cookie)).status,200);
+ const scopedSelection={...namedSelection,kind:"branch",scope:branchId};
+ assert.equal((await call("/api/letterhead-scoped-select",scopedSelection,a.cookie)).data.template,namedTemplate);
+ assert.equal((await call("/api/letterhead-scoped-select",scopedSelection,b.cookie)).status,403);
+ assert.equal((await call("/api/letterhead-scoped-select",{...scopedSelection,kind:"entity",scope:randomUUID()},a.cookie)).status,403);
+ assert.equal((await call("/api/letterhead-scope-default",{...scopedDefault,template:null,expected:1,operation:randomUUID()},a.cookie)).status,200);
+
 
  const stationeryCatalog=await call("/api/letterhead-catalog",stationeryScope,a.cookie);assert.equal(stationeryCatalog.status,200);assert.equal(stationeryCatalog.data.canManage,true);
  const stationerySave={...stationeryScope,language:"he",expected:0,operation:randomUUID(),layout:stationeryLayout};

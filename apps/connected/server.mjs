@@ -213,6 +213,26 @@ async function dispatch(req,res,p,d){
   if(!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>999999||!Array.isArray(d.contacts)||d.contacts.length>48||Buffer.byteLength(JSON.stringify(d.contacts),"utf8")>16000)fail(400);
   return rpc(s,"palma_office_profile_save",{p_workspace:w,p_language:d.language,p_expected:d.expected,p_operation:uuid(d.operation),p_contacts:d.contacts});
  }
+ if(["/api/office-branches","/api/office-branch-save","/api/letterhead-scope-defaults","/api/letterhead-scope-default","/api/letterhead-scoped-select"].includes(p)){
+  const exact=keys=>Object.keys(d).length===keys.length&&keys.every(k=>Object.hasOwn(d,k));
+  const bounded=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
+  if(p==="/api/office-branches"){if(!exact(["workspace"]))fail(400);return rpc(s,"palma_office_branches",{p_workspace:w});}
+  if(p==="/api/office-branch-save"){
+   if(!exact(["workspace","branch","expected","operation","labels"])||!bounded(d.expected,0,999999)||!d.labels||typeof d.labels!=="object"||Array.isArray(d.labels))fail(400);
+   return rpc(s,"palma_office_branch_save",{p_workspace:w,p_branch:uuid(d.branch),p_expected:d.expected,p_operation:uuid(d.operation),p_labels:d.labels});
+  }
+  if(!["branch","entity"].includes(d.kind))fail(400);
+  const scope={p_workspace:w,p_kind:d.kind,p_scope:uuid(d.scope)};
+  if(p==="/api/letterhead-scope-defaults"){if(!exact(["workspace","kind","scope"]))fail(400);return rpc(s,"palma_letterhead_scope_defaults",scope);}
+  if(!["he","en","ar"].includes(d.language)||!["general","contract","litigation","accounting","report","letter","custom"].includes(d.family))fail(400);
+  const context={...scope,p_language:d.language,p_family:d.family};
+  if(p==="/api/letterhead-scope-default"){
+   if(!exact(["workspace","kind","scope","language","family","template","expected","operation"])||!bounded(d.expected,0,999999))fail(400);
+   return rpc(s,"palma_letterhead_scope_default",{...context,p_template:d.template===null?null:uuid(d.template),p_expected:d.expected,p_operation:uuid(d.operation)});
+  }
+  if(!exact(["workspace","kind","scope","language","family","choice","template","revision"])||!["auto","named","legacy","none"].includes(d.choice)||(d.choice==="named")!==(d.template!==null)||(d.revision!==null&&!bounded(d.revision,1,1000000))||(["auto","none"].includes(d.choice)&&d.revision!==null))fail(400);
+  return rpc(s,"palma_letterhead_scoped_select",{...context,p_choice:d.choice,p_template:d.template===null?null:uuid(d.template),p_revision:d.revision});
+ }
  if(p==="/api/letterhead-lifecycle"){
   if(Object.keys(d).length!==5||!["workspace","template","expected","operation","archived"].every(k=>Object.hasOwn(d,k))||!Number.isSafeInteger(d.expected)||d.expected<0||d.expected>999999||typeof d.archived!=="boolean")fail(400);
   return rpc(s,"palma_letterhead_lifecycle",{p_workspace:w,p_template:uuid(d.template),p_expected:d.expected,p_operation:uuid(d.operation),p_archived:d.archived});
