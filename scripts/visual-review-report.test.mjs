@@ -29,3 +29,9 @@ test("writes a report into the artifact directory",async()=>{
  try{await writeFile(join(dir,"results.json"),JSON.stringify([row]));await writeFile(join(dir,"today-mobile-after.png"),"fixture");await writeReview(dir);assert.match(await readFile(join(dir,"report.html"),"utf8"),/today-mobile-after.png/);}
  finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test("acceptance report keeps actual unchanged pairs and baseline errors",()=>{
+ const html=renderReview([{...row,status:"same",baselineIssue:"<unsafe>"}],["today-mobile-before.png","today-mobile-after.png"]);
+ assert.match(html,/src="today-mobile-before.png"/);assert.match(html,/src="today-mobile-after.png"/);
+ assert.match(html,/&lt;unsafe&gt;/);assert.doesNotMatch(html,/<unsafe>/);
+});

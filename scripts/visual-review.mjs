@@ -5,13 +5,16 @@ import http from "node:http";
 import {readFile,writeFile,mkdir,rm} from "node:fs/promises";
 import {resolve,join,extname,sep} from "node:path";
 import {pathToFileURL} from "node:url";
-const [baseDir,headDir,outDir]=process.argv.slice(2).map(p=>resolve(p));
+import {ROUTE_COVERAGE} from "../packages/design-system/coverage.mjs";
+const [baseDir,headDir,outDir]=process.argv.slice(2,5).map(p=>resolve(p));
+const acceptance=process.argv[5]==="--acceptance";
 if(!outDir)throw Error("Usage: visual-review.mjs <base-dist> <head-dist> <output-dir>");
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
 
-const SCREENS=[["today","היום"],["inbox","תיבת קליטה"],["matters","תיקים"],["matter","תיק"],["docs","מסמכים"],["tasks","משימות"],["people","אנשים"],["time","זמן ומועדים"],["worktime","שעות עבודה"],["finance","כספים"],["tools","כלים"],["sheilta","שאילתא"],["create","יצירה"],["settings","הגדרות"]];
-const VIEWS=[["mobile","נייד",390,844,"light"],["mobile-dark","נייד כהה",390,844,"dark"],["desktop","מחשב",1440,900,"light"]];
-const PAGES=[["welcome.html","welcome","כניסה"],["marketing/","marketing","אתר שיווקי"],["sign-lab.html","sign-lab","עורך שדות חתימה"]];
+const SCREENS=[["today","היום"],["inbox","תיבת קליטה"],["matters","תיקים"],["matter","תיק"],["docs","מסמכים"],["comparison","השוואת מסמכים"],["tasks","משימות"],["people","אנשים"],["time","זמן ומועדים"],["worktime","שעות עבודה"],["finance","כספים"],["tools","כלים"],["sheilta","שאילתא"],["history","היסטוריה"],["help","עזרה"],["create","יצירה"],["settings","הגדרות"]];
+if(JSON.stringify(SCREENS.map(([id])=>id).sort())!==JSON.stringify(Object.keys(ROUTE_COVERAGE).sort()))throw Error("Visual review must cover every work route");
+const VIEWS=acceptance?[390,768,1024,1280,1440].flatMap(width=>["light","dark"].map(theme=>["w"+width+"-"+theme,width+"px "+theme,width,width===390?844:900,theme])):[["mobile","נייד",390,844,"light"],["mobile-dark","נייד כהה",390,844,"dark"],["desktop","מחשב",1440,900,"light"]];
+const PAGES=[["welcome.html","welcome","כניסה"],["marketing/","marketing","אתר שיווקי"],["marketing/en/","marketing-en","English website"],["sign-lab.html","sign-lab","עורך שדות חתימה"]];
 // First synthetic personal matter in apps/demo/model.mjs.
 const MATTER="21000000-0000-0000-0000-000000000001";
 // Text antialiasing can differ by a few pixels between two runs of the same build.
@@ -39,14 +42,22 @@ async function capture(browser,origin,target,[,,width,height,colorScheme]){
   if(target.file){
    const response=await page.goto(origin+target.file);if(!response.ok())return {missing:true,errors};
   }else{
-   await page.addInitScript(({id,matter})=>{sessionStorage.setItem("palma-preview-route-v1",JSON.stringify({key:"personal",page:id,matter:id==="matter"?matter:null}));},{id:target.id,matter:MATTER});
+   await page.addInitScript(({id,matter})=>{sessionStorage.setItem("palma-preview-route-v1",JSON.stringify({key:"personal",page:id==="comparison"?"docs":id,matter:id==="matter"?matter:null}));},{id:target.id,matter:MATTER});
    await page.goto(origin);await page.locator('html[data-boot="ready"]').waitFor({timeout:10000});
+   if(target.id==="comparison"){
+    await page.locator(".palma-document-list input").nth(0).check();
+    await page.locator(".palma-document-list input").nth(1).check();
+    await page.locator("#compare-selected").click();
+    await page.getByRole("button",{name:"אישור וביצוע"}).click();
+   }
+   await page.locator('#main[data-page="'+target.id+'"]').waitFor({timeout:10000});
   }
   await page.evaluate(()=>document.fonts.ready);
   // Grow the viewport to the page height, so that the fixed dock does not cover content.
   const full=await page.evaluate(()=>document.documentElement.scrollHeight);
-  if(full>height)await page.setViewportSize({width,height:Math.min(full,6000)});
+  if(!acceptance&&full>height)await page.setViewportSize({width,height:Math.min(full,6000)});
   await page.waitForTimeout(400);
+  if(acceptance&&await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))errors.push("Horizontal document overflow");
   return {png:await page.screenshot({animations:"disabled",caret:"hide"}),errors};
  }catch(e){return {failed:e.message.split("\n")[0],errors};}
  finally{await context.close();}
@@ -71,13 +82,15 @@ try{
  const compare=await(await browser.newContext()).newPage();
  const targets=[...SCREENS.map(([id,label])=>({id,label})),...PAGES.map(([file,id,label])=>({file,id,label}))];
  for(const view of VIEWS)for(const target of targets){
+  if(acceptance&&target.file&&![390,1440].includes(view[2]))continue;
   const [a,b]=await Promise.all([capture(browser,before.url,target,view),capture(browser,after.url,target,view)]);
   const name=target.id+"-"+view[0],row={name,screen:target.label,view:view[1],errors:b.errors};
   if(b.failed||b.missing)row.status=a.png?"broken":"unavailable";
   else if(!a.png)row.status="new";
   else{row.ratio=await changedPixels(compare,a.png,b.png);row.status=row.ratio>0?"changed":"same";}
   if(b.failed)row.detail=b.failed;
-  if(row.status!=="same"){
+  if(acceptance&&(a.failed||a.missing||a.errors.length))row.baselineIssue=a.failed??(a.missing?"Baseline page unavailable":a.errors.join("; "));
+  if(acceptance||row.status!=="same"){
    if(a.png)await writeFile(join(outDir,name+"-before.png"),a.png);
    if(b.png)await writeFile(join(outDir,name+"-after.png"),b.png);
   }
@@ -89,7 +102,7 @@ await writeFile(join(outDir,"results.json"),JSON.stringify(results,null,1)+"\n")
 // report.md is posted on the pull request. %IMAGES% becomes the published image location.
 const clean=t=>String(t).replace(/[<>|`@\r\n]/g," ").slice(0,160);
 const visible=results.filter(r=>!["same","unavailable"].includes(r.status)),same=results.filter(r=>r.status==="same").length;
-const broken=results.filter(r=>r.status==="broken"||r.errors.length);
+const broken=results.filter(r=>r.status==="broken"||r.status==="unavailable"||r.errors.length);
 const NOTE={changed:r=>r.ratio<.0001?"שינוי קטן מאוד":(r.ratio*100).toFixed(r.ratio<.01?2:0)+"% מהפיקסלים השתנו",new:()=>"מסך חדש",broken:()=>"לא נטען אחרי השינוי"};
 const report=["<!-- palma-visual-review -->",'<div dir="rtl">',"","## לפני ואחרי",""];
 report.push(visible.length?visible.length+" תצוגות השתנו, "+same+" נשארו זהות.":"אין שינוי נראה לעין ב-"+same+" התצוגות שנבדקו.","");
@@ -101,3 +114,8 @@ for(const [index,[id,label,width]] of VIEWS.entries()){
 }
 report.push("<details><summary><b>איך מגיבים</b></summary>","","מעתיקים, ממלאים ושולחים כתגובה. שורה לכל ממצא.","","```text","החלטה: מאשר / צריך תיקון / נדחה","","מסך | מה ראיתי | מה ציפיתי | חוסם או לא","```","","</details>","","הצילומים מציגים מצב פתיחה של כל מסך, עם נתוני דמה וללא תנועה. הם לא בודקים אנימציות, חלונות נפתחים או את הגרסה המחוברת.","","</div>");
 await writeFile(join(outDir,"report.md"),report.join("\n")+"\n");
+if(acceptance){
+ const expected=SCREENS.length*VIEWS.length+PAGES.length*4;
+ if(results.length!==expected||broken.length||results.some(r=>r.baselineIssue))process.exitCode=1;
+ console.log("Acceptance capture",JSON.stringify({expected,captured:results.length,same,changed:results.filter(r=>r.status==="changed").length,broken:broken.length,baselineIssues:results.filter(r=>r.baselineIssue).length}));
+}
