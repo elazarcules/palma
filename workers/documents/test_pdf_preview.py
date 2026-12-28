@@ -16,8 +16,12 @@ def pdf(pages):
     kids = " ".join(f"{3+i} 0 R" for i in range(len(pages)))
     objects = [b"<< /Type /Catalog /Pages 2 0 R >>",
                f"<< /Type /Pages /Count {len(pages)} /Kids [{kids}] >>".encode()]
+    # Explicit valid, empty graphics content shared by all pages. The fixture
+    # must pass strict QPDF --check, not merely tolerant rasterization.
+    content_id = len(pages) + 3
     for box, crop, angle in pages:
-        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [{box}] /CropBox [{crop}] /Rotate {angle} /Resources << >> >>".encode())
+        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [{box}] /CropBox [{crop}] /Rotate {angle} /Resources << >> /Contents {content_id} 0 R >>".encode())
+    objects.append(b"<< /Length 4 >>\nstream\nq\nQ\nendstream")
     raw = bytearray(b"%PDF-1.4\n")
     offsets = [0]
     for i, obj in enumerate(objects, 1):
