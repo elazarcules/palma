@@ -26,6 +26,22 @@ try{
   assert.ok(maxDrift<=1&&maxHeightDrift<=1&&samples.every(s=>s.reserve===base.reserve),JSON.stringify({width,base,maxDrift,maxHeightDrift}));
   await p.locator('#mobile-nav [data-page="today"]').click();assert.equal(await p.locator("#rhythm-heading > svg").count(),1);assert.equal(await p.locator("#rhythm-heading > :first-child").evaluate(n=>n.tagName.toLowerCase()),"svg");
   assert.equal(await p.locator("#rhythm-heading .palma-heading-label").count(),1);
+  // Affordances are visible in both themes, not dependent on hover.
+  for(const theme of ["light","dark"]){
+   await p.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+   const control=p.locator("#fluid-focus-toggle");
+   if(await control.count())assert.match(await control.evaluate(n=>getComputedStyle(n).textDecorationLine),/underline/);
+   await p.locator('#mobile-nav [data-page="matters"]').click();
+   const badge=p.locator("#content .palma-semantic.pill").first();
+   await badge.waitFor();
+   assert.equal(await badge.evaluate(n=>n.tagName),"SPAN");
+   assert.equal(await badge.evaluate(n=>getComputedStyle(n).borderTopWidth),"0px");
+   assert.equal(await badge.evaluate(n=>getComputedStyle(n).cursor),"default");
+   const band=await p.locator("#dock-surface").evaluate(n=>{const s=getComputedStyle(n,"::after");return {height:s.height,background:s.backgroundImage,pointer:s.pointerEvents};});
+   assert.equal(band.height,"8px");assert.match(band.background,/gradient/);assert.equal(band.pointer,"none");
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await p.locator('#mobile-nav [data-page="today"]').click();
+  }
   await p.locator("#attention-messages").click();const dlg=p.locator("#attention-dialog"),before=await dlg.boundingBox();await dlg.getByRole("button",{name:"פתיחת שיחה"}).first().click();const after=await dlg.boundingBox();assert.ok(Math.abs(before.height-after.height)<=1);
   if(process.env.PALMA_FLUID_EVIDENCE){await mkdir(process.env.PALMA_FLUID_EVIDENCE,{recursive:true});await p.screenshot({path:process.env.PALMA_FLUID_EVIDENCE+"/sse08-chat-"+width+".png",animations:"disabled"});}
   await p.keyboard.press("Escape");assert.deepEqual(errors,[]);evidence.push({width,base,frames:samples.length,maxDrift,maxHeightDrift});await p.close();

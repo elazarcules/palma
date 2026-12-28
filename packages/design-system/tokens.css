@@ -17,3 +17,6 @@
 :root[data-theme=dark]{--palma-preview-bg:#21372E;--palma-preview-ink:#D5E9DF;--palma-preview-line:#486B5B}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){--palma-preview-bg:#21372E;--palma-preview-ink:#D5E9DF;--palma-preview-line:#486B5B}}
 @media(max-width:700px){:root{--palma-announcement-min-height:48px}}
+
+/* Stable, non-interactive lower edge of the mobile dock. */
+:root{--palma-dock-end-band:8px;--palma-dock-end-gradient:linear-gradient(90deg,var(--elevated),color-mix(in srgb,var(--accent) 32%,var(--elevated)) 50%,var(--elevated));}

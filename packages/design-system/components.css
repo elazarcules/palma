@@ -191,3 +191,11 @@ button[aria-busy=true]{cursor:progress}
 .palma-announcement a:focus-visible{outline-color:currentColor;outline-offset:2px}
 @media(max-width:700px){.palma-announcement{justify-content:space-between;padding:0 12px;gap:8px}.palma-announcement a{min-block-size:48px;flex-shrink:0}}
 @media(forced-colors:active){.palma-announcement{background:Canvas;color:CanvasText;border-color:CanvasText}.palma-announcement a{color:LinkText}}
+
+/* Action affordance: explicit text actions are recognizable without hover or color. */
+button.quiet.palma-text-action{font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;min-block-size:var(--palma-target);}
+button.quiet.palma-text-action:disabled{text-decoration:none;}
+:is(.workspace-layout,.connected) a[href]:not(.brand):not(.skip):not(.palma-tile-action){text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;}
+/* Status/category labels communicate, never imply a button. Preserve semantic ink and icon. */
+.palma-semantic.pill:not(:is(button,a,[role=button],[role=link])){border:0;border-radius:0;background:transparent;padding:2px 4px;min-block-size:0;cursor:default;box-shadow:none;}
+@media(forced-colors:active){button.quiet.palma-text-action{color:ButtonText}.palma-semantic.pill:not(:is(button,a,[role=button],[role=link])){color:CanvasText;background:Canvas;}}

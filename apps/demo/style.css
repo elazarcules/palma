@@ -1091,3 +1091,15 @@ button[data-action-kind]:disabled{opacity:.5}
 .letterhead-logo{max-inline-size:100%;margin-block:4px}
 .letterhead-logo canvas,.letterhead-asset-preview{max-inline-size:100%;block-size:auto;vertical-align:middle}
 .letterhead-asset-preview{display:block;inline-size:min(180px,100%);background:#fff;border:1px solid #888}
+
+/* Stable lower edge: the band is part of the measured base, never an overlay or a handle. */
+@media(max-width:700px){
+ :root[data-dock=adaptive] #dock-surface{padding-block-end:calc(4px + var(--palma-dock-end-band) + env(safe-area-inset-bottom));}
+ :root[data-dock=adaptive] #dock-surface::after{content:"";position:absolute;inset-inline:0;inset-block-end:0;block-size:var(--palma-dock-end-band);background:var(--palma-dock-end-gradient);pointer-events:none;}
+ :root[data-dock=adaptive] #dock-grip,:root[data-dock=adaptive] #mobile-nav .nav-button,:root[data-dock=adaptive] #omni-toggle{transform:none;}
+}
+/* Explicit context actions should look actionable in both touch and pointer layouts. */
+#content .matter-toolbar button.quiet.palma-text-action,#content .palma-inline-card-actions button.quiet.palma-text-action{border:1px solid var(--field);background:transparent;text-decoration:none;}
+#content .palma-fluid-focus-actions button.quiet.palma-text-action{text-decoration:underline;text-underline-offset:3px;}
+#content .palma-tool-card:not([data-tool=sheilta])>.palma-tile-action{border-color:var(--field);}
+@media(forced-colors:active){:root[data-dock=adaptive] #dock-surface::after{background:CanvasText;}#content .matter-toolbar button.quiet.palma-text-action,#content .palma-inline-card-actions button.quiet.palma-text-action{border-color:ButtonText;}}
