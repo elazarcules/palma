@@ -399,6 +399,39 @@ try{
  const signScope={workspace:w,matter:matter.data,version:v};
  const signLayout={recipients:[{id:signRecipient,principalId:a.data.actor,stage:1,profile:"electronic_intent"}],fields:[{id:signField,recipientId:signRecipient,page:1,x:10000,y:10000,width:200000,height:100000,type:"signature",required:true}]};
  const signRequest={...signScope,draft:null,operation:randomUUID(),expected:0,layout:signLayout};
+ // Preview publication fixture: a synthetic one-pixel PNG, not an actual scan.
+ const previewScope={...signScope,page:1};
+ assert.equal((await call("/api/sign-preview-read",previewScope,a.cookie)).data.status,"unavailable");
+ assert.equal((await call("/api/sign-preview-read",previewScope)).status,401);
+ assert.equal((await call("/api/sign-preview-read",previewScope,a.cookie,"http://evil.invalid")).status,403);
+ const previewSource=await trusted("palma_sign_preview_source",{p_version:v});assert.deepEqual(previewSource.integrity,manifest);
+ const samplePng=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR2UAAAAASUVORK5CYII=","base64");
+ const metadata={schema:"palma.pdf.preview.v1",sourceIntegrity:manifest,pageCount:1,pages:[{page:1,rotation:0,mediaBoxApprox:[0,0,100,100],cropBoxApprox:[0,0,100,100],displayRatioUnits:[100,100]}],renderedPage:1,raster:{mime:"image/png",width:1,height:1,bytes:samplePng.length,sha256:createHash("sha256").update(samplePng).digest("hex")},coordinateSpace:"display-crop-top-left-normalized",geometryUnits:"poppler-rounded-hundredths-not-user-space-attestation",signable:false};
+ const canonicalPreviewFixture=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canonicalPreviewFixture).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonicalPreviewFixture(x[k])).join(",")+"}";
+ metadata.previewSha256=createHash("sha256").update(canonicalPreviewFixture(metadata),"utf8").digest("hex");
+ const publication={p_version:v,p_page:1,p_metadata:metadata,p_png_base64:samplePng.toString("base64")};
+ assert.equal(await trusted("palma_sign_preview_publish",publication),true);
+ assert.equal(await trusted("palma_sign_preview_publish",publication),false);
+ for(const changed of [{...publication,p_metadata:{...metadata,signable:true}},{...publication,p_metadata:{...metadata,previewSha256:"c".repeat(64)}},{...publication,p_metadata:{...metadata,raster:{...metadata.raster,sha256:"0".repeat(64)}}}]){
+  const r=await fetch("http://127.0.0.1:54321/rest/v1/rpc/palma_sign_preview_publish",{method:"POST",headers:{apikey:admin,Authorization:"Bearer "+admin,"Content-Type":"application/json"},body:JSON.stringify(changed)});assert.equal(r.ok,false);
+ }
+ const rasterRead=await call("/api/sign-preview-read",previewScope,a.cookie);
+ assert.equal(rasterRead.status,200);assert.equal(rasterRead.data.status,"ready");assert.equal(rasterRead.data.signable,false);assert.equal(rasterRead.data.png,publication.p_png_base64);assert.deepEqual(rasterRead.data.metadata,metadata);
+ assert.equal((await call("/api/sign-preview-read",previewScope,b.cookie)).status,403);
+ assert.equal((await call("/api/sign-preview-read",{...previewScope,matter:randomUUID()},a.cookie)).status,403);
+ assert.equal((await call("/api/sign-preview-read",{...previewScope,workspace:firm.data},a.cookie)).status,403);
+ assert.equal((await call("/api/sign-preview-read",{...previewScope,page:21},a.cookie)).status,400);
+ assert.equal((await call("/api/sign-preview-read",{...previewScope,sourceIntegrity:manifest},a.cookie)).status,400);
+ const cacheTest=await fetch(origin+"/api/sign-preview-read",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin,Cookie:a.cookie},body:JSON.stringify(previewScope)});
+ assert.equal(cacheTest.headers.get("cache-control"),"no-store");await cacheTest.body.cancel();
+ // Revocation after cached publication must deny a new read, without deleting the raster.
+ const sourceDocument=(await call("/api/workspace-versions",{workspace:w},a.cookie)).data.versions.find(x=>x.id===v).document_id;
+ const denyWhere="workspace_id='"+w+"' and resource_id='"+sourceDocument+"' and user_id='"+a.data.actor+"'";
+ execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:54322/postgres","-v","ON_ERROR_STOP=1","-c","insert into palma_private.resource_denials(workspace_id,resource_id,user_id) values ('"+w+"','"+sourceDocument+"','"+a.data.actor+"');"],{stdio:"ignore"});
+ try{assert.equal((await call("/api/sign-preview-read",previewScope,a.cookie)).status,403);}
+ finally{execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:54322/postgres","-v","ON_ERROR_STOP=1","-c","delete from palma_private.resource_denials where "+denyWhere],{stdio:"ignore"});}
+ assert.equal((await call("/api/sign-preview-read",previewScope,a.cookie)).status,200);
+
  const signEmpty=await call("/api/sign-draft-list",{...signScope,after:null},a.cookie);
  assert.equal(signEmpty.status,200);assert.deepEqual(signEmpty.data,{items:[],next:null});
  assert.equal((await call("/api/sign-draft-save",signRequest)).status,401);
