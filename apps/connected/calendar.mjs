@@ -19,7 +19,7 @@ export function mountCalendar(host,{workspace,api,current}){
  function wallField(input,key,label){
   const row=el("p"),choiceLabel=el("label",label),choice=el("select"),message=el("p");
   message.id="calendar-wall-"+key+"-message";message.setAttribute("aria-live","polite");message.className="muted";message.hidden=true;
-  input.setAttribute("aria-describedby",message.id);choiceLabel.append(choice);row.append(choiceLabel);row.hidden=true;choice.disabled=true;
+  input.setAttribute("aria-describedby",message.id);choice.setAttribute("aria-label",label);choice.setAttribute("aria-describedby",message.id);choiceLabel.append(choice);row.append(choiceLabel);row.hidden=true;choice.disabled=true;
   input.closest("p").after(row,message);
   let previous=null,candidates=[];
   function sync(){
