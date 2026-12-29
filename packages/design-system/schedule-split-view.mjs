@@ -1,13 +1,13 @@
 import {scheduleClock} from "./schedule-split.mjs";
 // Native range control provides touch, mouse, keyboard and assistive technology input.
 // Default remains synthetic; connected callers must supply an explicit asynchronous apply adapter.
-export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הסכם","פגישת לקוח"],allowed=()=>true,onApply=null}){
+export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הסכם","פגישת לקוח"],allowed=()=>true,onApply=null,clock=scheduleClock,detailClock=clock,axisNote=null}){
  const doc=host.ownerDocument,win=doc.defaultView;
  const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const root=el("section",undefined,"palma-schedule-split"),header=el("div",undefined,"palma-split-heading"),status=el("p",undefined,"palma-split-status");
  const valid=()=>!disposed&&root.isConnected&&allowed()&&!doc.hidden;
  let disposed=false,gestureStart=null,pointer=null,busy=false;
- header.append(el("h3","התאמת שני אירועים סמוכים"),el("p",onApply?"יומן בדיקה, ציר זמן UTC משמאל לימין.":"יומן דמה. ציר הזמן משמאל לימין.","muted"));
+ header.append(el("h3","התאמת שני אירועים סמוכים"),el("p",axisNote??(onApply?"יומן בדיקה, ציר זמן UTC משמאל לימין.":"יומן דמה. ציר הזמן משמאל לימין."),"muted"));
  const stage=el("div",undefined,"palma-split-stage");stage.dir="ltr";
  const ruler=el("div",undefined,"palma-split-ruler"),track=el("div",undefined,"palma-split-track"),first=el("div",undefined,"palma-split-event palma-split-first"),second=el("div",undefined,"palma-split-event palma-split-second");
  const durationA=el("strong"),durationB=el("strong"),titleA=el("span",labels[0],"palma-split-name"),titleB=el("span",labels[1],"palma-split-name");
@@ -19,7 +19,7 @@ export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הס
  input.min=String(initial.start+initial.minimum);input.max=String(initial.end-initial.minimum);input.step=String(initial.step);
  // Native thumb center travels between the same min/max bounds as the event divider.
  stage.style.setProperty("--split-limit",String(initial.minimum/total*100)+"%");
- for(let i=0;i<=4;i++){const tick=el("span",scheduleClock(Math.round(initial.start+total*i/4)));ruler.append(tick);}
+ for(let i=0;i<=4;i++){const tick=el("span",clock(Math.round(initial.start+total*i/4)));ruler.append(tick);}
  stage.append(ruler,track,marker,input);
  const details=el("div",undefined,"palma-split-details"),detailA=el("p"),detailB=el("p");details.append(detailA,detailB);
  const actions=el("div",undefined,"palma-split-actions"),delta=el("p",undefined,"palma-split-delta");
@@ -41,11 +41,11 @@ export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הס
  function paint(){
   const s=model.snapshot();const pct=(s.boundary-s.start)/total*100;
   stage.style.setProperty("--split-position",pct+"%");input.value=String(s.boundary);
-  marker.textContent=scheduleClock(s.boundary);
+  marker.textContent=clock(s.boundary);
   durationA.textContent=s.first+" דק׳";durationB.textContent=s.second+" דק׳";
-  detailA.textContent=labels[0]+": "+scheduleClock(s.start)+" - "+scheduleClock(s.boundary)+" · "+s.first+" דקות";
-  detailB.textContent=labels[1]+": "+scheduleClock(s.boundary)+" - "+scheduleClock(s.end)+" · "+s.second+" דקות";
-  input.setAttribute("aria-valuetext",scheduleClock(s.boundary)+", "+labels[0]+" "+s.first+" דקות, "+labels[1]+" "+s.second+" דקות");
+  detailA.textContent=labels[0]+": "+detailClock(s.start)+" - "+detailClock(s.boundary)+" · "+s.first+" דקות";
+  detailB.textContent=labels[1]+": "+detailClock(s.boundary)+" - "+detailClock(s.end)+" · "+s.second+" דקות";
+  input.setAttribute("aria-valuetext",detailClock(s.boundary)+", "+labels[0]+" "+s.first+" דקות, "+labels[1]+" "+s.second+" דקות");
   delta.textContent=s.changed?Math.abs(s.delta)+" דקות הועברו ל"+(s.delta>0?labels[0]:labels[1]):"";
   input.disabled=busy;apply.disabled=cancel.disabled=busy||!s.changed;
   minus.disabled=busy||s.boundary<=s.start+s.minimum;plus.disabled=busy||s.boundary>=s.end-s.minimum;

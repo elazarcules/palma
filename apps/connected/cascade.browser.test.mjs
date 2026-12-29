@@ -8,7 +8,7 @@ const browser=await chromium.launch({headless:true});
 const w="10000000-0000-0000-0000-000000000001",other="10000000-0000-0000-0000-000000000002",actor="10000000-0000-0000-0000-000000000003",m="20000000-0000-0000-0000-000000000001",doc="30000000-0000-0000-0000-000000000001",v="40000000-0000-0000-0000-000000000001";
 let release;const gate=new Promise(r=>release=r);let requests=0,workspaceReads=0,readerReads=0;
 const peer="10000000-0000-0000-0000-000000000004",grantId="10000000-0000-0000-0000-000000000005";
-let shared=false,availabilityCalls=0;
+let shared=false,availabilityCalls=0;const dayQueries=[];
 try{
  const page=await browser.newPage({viewport:{width:1100,height:800}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",async route=>{
@@ -23,7 +23,7 @@ try{
   if(path==="/api/workspace-core")return reply({workspace:{id:p.workspace,kind:"firm"},matters:[{id:m,title:p.workspace===w?"תיק ראשי":"תיק נוסף"}],resources:[{id:doc,matter_id:m,kind:"document",title:"מסמך דמה",status:"open"}]});
   if(path==="/api/team-page")return reply({workspace:p.workspace,matter:null,items:[{user_id:actor,email:p.workspace===w?"first@example.invalid":"second@example.invalid",role:"owner",active:true}],next:null});
   if(path==="/api/matter-people-page")return reply({workspace:p.workspace,matter:p.matter,items:[{user_id:actor,email:"participant@example.invalid",role:"lawyer",can_share:false}],next:null});
-  if(path==="/api/calendar-list")return reply({items:[],truncated:false,coverage:"own_workspace_calendar_only"});
+  if(path==="/api/calendar-list"){dayQueries.push(p);return reply({items:[],truncated:false,coverage:"own_workspace_calendar_only"});}
   if(path==="/api/calendar-availability-grants")return reply({items:shared&&p.workspace===w?[{id:grantId,viewer_id:peer,expires_at:"2027-02-08T10:00:00Z"}]:[],truncated:false});
   if(path==="/api/calendar-grant-availability"){assert.equal(p.workspace,w);assert.equal(p.viewer,peer);assert.equal(p.days,7);assert.equal(p.confirmed,true);shared=true;return reply(grantId);}
   if(path==="/api/calendar-revoke-availability"){assert.equal(p.grant,grantId);assert.equal(p.confirmed,true);shared=false;return reply(true);}
@@ -64,6 +64,10 @@ try{
  // Availability uses the selected event window plus buffers. Unknown must stay unknown.
  const calendar=page.locator("#calendar");
  await calendar.getByText("יומן אישי במרחב — בדיקה מקומית",{exact:true}).click();
+ const date=calendar.getByLabel("יום לתצוגה (שעון ירושלים)");await date.fill("2027-03-26");
+ await calendar.getByRole("button",{name:"טען יומן ליום הנבחר"}).click();
+ await calendar.getByText("אין אירועים אישיים במרחב ביום זה.",{exact:true}).waitFor();
+ assert.ok(dayQueries.some(q=>q.start==="2027-03-25T22:00:00.000Z"&&q.end==="2027-03-26T21:00:00.000Z"));
  await calendar.getByLabel("התחלה — UTC").fill("2027-02-01T10:00");
  await calendar.getByLabel("סיום — UTC").fill("2027-02-01T11:00");
  await calendar.getByLabel("מרווח לפני (דקות)").fill("10");
