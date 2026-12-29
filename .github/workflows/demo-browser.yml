@@ -55,6 +55,7 @@ jobs:
           node apps/demo/schedule-split.browser.test.mjs
           node apps/demo/schedule-adjustment.browser.test.mjs
           node apps/connected/calendar-split.browser.test.mjs
+          node apps/connected/calendar-adjustment.browser.test.mjs
           node apps/motion-lab/gesture-labels.browser.test.mjs
           node apps/marketing/marketing.browser.test.mjs
           node apps/demo/focus-lab.browser.test.mjs
