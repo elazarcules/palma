@@ -6,13 +6,14 @@ import {createModel} from "./model.mjs";
 const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE).href);
 const browser=await chromium.launch();
 try{
- for(const [width,scheme] of [[390,"dark"],[768,"light"],[1024,"dark"],[1280,"light"],[1440,"light"]]){
+ for(const [width,scheme] of [320,390,768,1024,1280,1440].flatMap(width=>["light","dark"].map(scheme=>[width,scheme]))){
   const p=await browser.newPage({viewport:{width,height:900},colorScheme:scheme,reducedMotion:"reduce"}),errors=[],visited=[];
   p.on("pageerror",e=>errors.push(e.message));
   const origin="http://127.0.0.1:4173/";
   await p.goto(origin);await p.locator('html[data-boot="ready"]').waitFor();
   const audit=async route=>{
    assert.equal(await p.locator("#main").getAttribute("data-page"),route);
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+" "+width+" "+scheme+" horizontal overflow");
    const heading=p.locator("#content .palma-page-heading").first();
    const typography=await p.locator("#content .palma-page-heading h1").evaluateAll((nodes,route)=>nodes.map(n=>{
     const probe=document.createElement("span");probe.style.fontSize=route==="today"?"var(--palma-type-today)":"var(--palma-type-screen)";n.append(probe);
