@@ -39,6 +39,8 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-0000-0000-00000000
 do $$ declare w uuid:=(select v from fixture where k='w');s timestamptz:='2027-02-01 10:00+00';e timestamptz:='2027-02-01 11:00+00';begin
  if jsonb_array_length(public.palma_calendar_list(w,s,e)->'items')<>0 or public.palma_calendar_preview(w,s,e,0,0)->>'count'<>'0' then raise exception 'same workspace privacy leak';end if;
  begin perform public.palma_calendar_cancel(w,(select v from fixture where k='event'));raise exception 'other actor cancellation';exception when insufficient_privilege then null;end;
+ begin perform public.palma_calendar_adjust_preview(w,(select v from fixture where k='event'),'move',s+interval '1 hour',e+interval '1 hour');raise exception 'other actor adjustment';exception when insufficient_privilege then null;end;
+ begin perform 1 from palma_private.calendar_adjust_receipts;raise exception 'direct receipt read';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
 update public.memberships set active=false where workspace_id=(select v from fixture where k='w') and user_id='10000000-0000-0000-0000-000000000032';
