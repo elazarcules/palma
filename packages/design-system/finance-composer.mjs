@@ -2,6 +2,7 @@
 // @palma-gap finance.tax-allocation
 // @palma-gap finance.signature-delivery
 import {createActionSurface,mountExecuteFrame} from "./surface-controller.mjs";
+import {motionEnter,cancelEnter} from "./flow.mjs";
 import {FINANCE_INTENTS,DEMO_OUTCOMES,newFinanceDraft,financeDraft,parseDemoAgorot,formatDemoAgorot,draftImpact,financeActionGuide} from "./finance-draft.mjs";
 // Shared local synthetic composer; each mount owns its drafts, no cross-route persistence.
 export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idPrefix="pf-action",onReview=null}={}){
@@ -14,7 +15,7 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
  expand.type=close.type="button";expand.classList.add("palma-action-grip");tools.append(expand,close);
  const title=el("h2");title.id=idPrefix+"-title";title.tabIndex=-1;dialog.setAttribute("aria-labelledby",title.id);
  const {content,dock}=mountExecuteFrame(panel,tools,title);dialog.append(panel);root.append(dialog);
- const actionSurface=createActionSurface({dialog,panel,expand,close,family,allowed:()=>!disposed&&allowed()&&root.isConnected,onClose:()=>{activeKey=null;content.replaceChildren();dock.replaceChildren();title.textContent="";}});
+ const actionSurface=createActionSurface({dialog,panel,expand,close,family,allowed:()=>!disposed&&allowed()&&root.isConnected,onClose:()=>{cancelEnter(content);activeKey=null;content.replaceChildren();dock.replaceChildren();title.textContent="";}});
  function openDraft(intent,trigger,{key=intent,contextLabel=""}={}){
   if(!FINANCE_INTENTS.includes(intent)||!allowed()||disposed||dialog.open||typeof key!=="string")return false;
   const existing=drafts.get(key);if(existing&&existing.intent!==intent)return false;
@@ -22,7 +23,7 @@ export function mountFinanceComposer(root,{allowed=()=>true,family="finance",idP
   drawDraft();if(actionSurface.open(trigger)){title.focus({preventScroll:true});return true;}
   activeKey=null;content.replaceChildren();dock.replaceChildren();title.textContent="";return false;
  }
- function update(action,value){if(!activeKey||!allowed()||disposed)return;const previous=drafts.get(activeKey),next=financeDraft(previous,action,value);drafts.set(activeKey,next);drawDraft();title.focus({preventScroll:true});if(previous.stage==="draft"&&next.stage==="review")onReview?.(parseDemoAgorot(next.amount));}
+ function update(action,value){if(!activeKey||!allowed()||disposed)return;const previous=drafts.get(activeKey),next=financeDraft(previous,action,value);drafts.set(activeKey,next);cancelEnter(content);drawDraft();title.focus({preventScroll:true});if(previous.stage!==next.stage)motionEnter(content,next.stage==="result"?"result":"context");if(previous.stage==="draft"&&next.stage==="review")onReview?.(parseDemoAgorot(next.amount));}
  function drawDraft(){
   if(!activeKey)return;
   const state=drafts.get(activeKey);title.textContent="תצוגת אשף - "+({"הכנת חשבונית":"חשבונית מס","בקשת תשלום":"חשבון עסקה / דרישת תשלום"}[state.intent]??state.intent);content.replaceChildren();dock.replaceChildren();content.dataset.stage=state.stage;

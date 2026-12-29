@@ -2,6 +2,7 @@ import {pageHeading} from "./packages/design-system/surface-system.mjs";
 import {semanticLabel} from "./packages/design-system/semantic.mjs";
 import {translate} from "./packages/language/runtime.mjs";
 import {examplesFor} from "./sheilta-core.mjs";
+import {motionEnter,cancelEnter} from "./packages/design-system/flow.mjs";
 export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,chat,lang="he"}){
  const examples=examplesFor(data,matter),wrap=document.createElement("section");wrap.className="sheilta";
  const t=(k,p)=>translate(lang,"sheilta."+k,p).text;
@@ -11,23 +12,23 @@ export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,cha
  let selected=null,active=null;
  const content=el("div",undefined,"sheilta-body");
  pageHeading(wrap,t("title"),t("notice"),{route:"sheilta"});if(exit)wrap.append(btn(t("return"),exit,"quiet"));const chatHost=el("div",undefined,"sheilta-chat-host");wrap.append(chatHost,content);root.append(wrap);const disposeChat=chat?chat(chatHost):null;
- function render(){
-  if(!valid())return;content.replaceChildren();
+ function render({transition=false}={}){
+  if(!valid())return;cancelEnter(content);content.replaceChildren();
   const list=store.list(scope,matter);
   if(!active){
-   content.append(el("h2",t("subtitle")));
-   const start=btn(t("start"),()=>{if(!selected)return;const s=store.start(scope,matter,selected);if(!s){status.textContent=t("limit");return;}active=s;render();content.querySelector("h2")?.focus({preventScroll:true});},"primary sheilta-example-start");start.disabled=!selected;
+   const heading=el("h2",t("subtitle"));heading.tabIndex=-1;content.append(heading);
+   const start=btn(t("start"),()=>{if(!selected)return;const s=store.start(scope,matter,selected);if(!s){status.textContent=t("limit");return;}active=s;render({transition:true});content.querySelector("h2")?.focus({preventScroll:true});},"primary sheilta-example-start");start.disabled=!selected;
    const status=el("p");status.setAttribute("role","status");
    const options=el("div",undefined,"sheilta-example-options");options.setAttribute("role","group");options.setAttribute("aria-label",t("examples"));
    content.append(el("p",t("fixed"),"muted"),el("h3",t("examples")),options);
    for(const x of examples){const choice=btn(t(x.kind,{title:x.title}),()=>{selected=x;for(const b of options.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===choice));start.disabled=false;},"quiet");choice.setAttribute("aria-pressed",String(selected===x));options.append(choice);}
    content.append(start,status);
    if(!examples.length)content.append(el("p",t("empty"),"muted"));
-   if(list.length){content.append(el("h3",t("history")));for(const s of list)content.append(btn(s.title+" · "+t("revision",{number:s.revision}),()=>{active=s;render();},"quiet"));}
-   return;
+   if(list.length){content.append(el("h3",t("history")));for(const s of list)content.append(btn(s.title+" · "+t("revision",{number:s.revision}),()=>{active=s;render({transition:true});content.querySelector("h2")?.focus({preventScroll:true});},"quiet"));}
+   if(transition)motionEnter(content,"context");return;
   }
   const s=active,area=el("div",undefined,"sheilta-work"),editor=el("section",undefined,"panel"),source=el("section",undefined,"panel");
-  const artifactTitle=el("h2",s.title);artifactTitle.tabIndex=-1;content.append(btn(t("new"),()=>{active=null;selected=null;render();},"quiet"),artifactTitle,el("p",t("revision",{number:s.revision}),"muted"),area);
+  const artifactTitle=el("h2",s.title);artifactTitle.tabIndex=-1;content.append(btn(t("new"),()=>{active=null;selected=null;render({transition:true});content.querySelector("h2")?.focus({preventScroll:true});},"quiet"),artifactTitle,el("p",t("revision",{number:s.revision}),"muted"),area);
   editor.append(el("h3",t("artifact")));const field=el("textarea");field.value=s.text;field.rows=5;field.maxLength=4000;field.setAttribute("aria-label",t("artifact"));field.dir="auto";
   const status=el("p");status.setAttribute("role","status");
   const save=btn(t("save"),()=>{const updated=store.save(scope,matter,s.id,s.revision,field.value);if(updated){active=updated;render();}},"quiet");editor.append(field,save,status);
@@ -43,7 +44,7 @@ export function mountSheilta(root,{store,scope,matter=null,data,allowed,exit,cha
   }
   area.append(editor,source);content.append(el("h3",t("history")));
   for(const e of s.events)content.append(el("p",t(e.kind)+" · "+t("revision",{number:e.revision}),"muted"));
-  content.append(el("p",t("noapproval"),"muted"));
+  content.append(el("p",t("noapproval"),"muted"));if(transition)motionEnter(content,"context");
  }
- render();return ()=>{disposeChat?.();wrap.replaceChildren();};
+ render();return ()=>{cancelEnter(content);disposeChat?.();wrap.replaceChildren();};
 }
