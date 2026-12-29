@@ -98,10 +98,10 @@ function setProtection(action){
 const captureAudit=createCaptureAudit();
 let captureNotice=null;
 let captureDialog=null;
-function closeCaptureDialog(){if(captureDialog){captureDialog.close();captureDialog.remove();captureDialog=null;}}
+function closeCaptureDialog(){if(captureDialog){cancelEnter(captureDialog);captureDialog.close();captureDialog.remove();captureDialog=null;}}
 function captureModal(title,fill){
  closeCaptureDialog();const d=el("dialog",undefined,"panel");captureDialog=d;d.setAttribute("aria-label",title);
- d.append(el("h2",title));fill(d);d.addEventListener("close",()=>{if(captureDialog===d){d.remove();captureDialog=null;}});document.body.append(d);d.showModal();
+ d.append(el("h2",title));fill(d);d.addEventListener("close",()=>{cancelEnter(d);if(captureDialog===d){d.remove();captureDialog=null;}});document.body.append(d);d.showModal();motionEnter(d,"surface");
 }
 function captureSettings(panel){
  if(!safe())return;
@@ -975,12 +975,12 @@ function openRewindMenu(origin=$("rewind-quick")){
  if(!precisionAllowed()||document.querySelector("dialog[open]"))return;
  setOmni(false);closeShelf();const s=rewind.state(key);
  precisionOrigin=origin;precisionScope=key;$("rewind-menu-undo").disabled=!s.undo;$("rewind-menu-redo").disabled=!s.redo;
- const d=$("rewind-dialog");d.showModal();$("rewind-title").setAttribute("tabindex","-1");$("rewind-title").focus({preventScroll:true});motionEnter(d,"context");feedback();
+ const d=$("rewind-dialog");d.showModal();$("rewind-title").setAttribute("tabindex","-1");$("rewind-title").focus({preventScroll:true});motionEnter(d,"surface");feedback();
 }
 function openReload(origin=$("main")){
  if(!canPull())return;
  precisionOrigin=origin;precisionScope=key;
- const d=$("reload-dialog");d.showModal();$("reload-cancel").focus({preventScroll:true});motionEnter(d,"context");feedback();
+ const d=$("reload-dialog");d.showModal();$("reload-cancel").focus({preventScroll:true});motionEnter(d,"surface");feedback();
 }
 function validPrecision(id){return precisionAllowed()&&precisionScope===key&&$(id).open;}
 for(const dir of ["undo","redo"])$("rewind-menu-"+dir).addEventListener("click",()=>{if(!validPrecision("rewind-dialog")||!rewind.state(key)[dir])return;closePrecisionDialogs(false);recover(dir);const b=$("rewind-quick");(b.hidden?$("main"):b).focus({preventScroll:true});});
