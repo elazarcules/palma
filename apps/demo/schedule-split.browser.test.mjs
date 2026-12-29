@@ -8,7 +8,7 @@ try{
  await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();
  await p.evaluate(()=>sessionStorage.setItem("palma-preview-route-v1",JSON.stringify({key:"personal",page:"time",matter:null})));
  await p.reload();await p.locator('html[data-boot="ready"]').waitFor();
- const host=p.locator(".palma-schedule-split"),slider=host.getByRole("slider"),apply=host.getByRole("button",{name:"החלת שינוי"}),cancel=host.getByRole("button",{name:"ביטול",exact:true});
+ const host=p.locator(".palma-schedule-split:not(.palma-schedule-adjustment)"),slider=host.getByRole("slider"),apply=host.getByRole("button",{name:"החלת שינוי"}),cancel=host.getByRole("button",{name:"ביטול",exact:true});
  await slider.waitFor();assert.equal(await slider.inputValue(),"630");assert.equal(await apply.isDisabled(),true);
  assert.equal(await host.locator(".palma-split-delta").textContent(),"");assert.match(await host.locator(".palma-split-heading").innerText(),/יומן דמה/);
  const track=host.locator(".palma-split-track"),before=await track.boundingBox();
