@@ -51,7 +51,7 @@ jobs:
           node apps/demo/context-motion.browser.test.mjs
           node apps/demo/rapid-interaction.browser.test.mjs
           node packages/design-system/shared-components.browser.test.mjs
-          node --test packages/design-system/schedule-split.test.mjs packages/design-system/calendar-zone.test.mjs packages/design-system/schedule-adjustment.test.mjs
+          node --test packages/design-system/schedule-split.test.mjs packages/design-system/calendar-zone.test.mjs packages/design-system/schedule-adjustment.test.mjs packages/design-system/schedule-recurrence.test.mjs
           node apps/demo/schedule-split.browser.test.mjs
           node apps/demo/schedule-adjustment.browser.test.mjs
           node apps/connected/calendar-split.browser.test.mjs
