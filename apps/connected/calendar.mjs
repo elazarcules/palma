@@ -1,4 +1,4 @@
-import {jerusalemDay,jerusalemDayRange,jerusalemClock} from "/packages/design-system/calendar-zone.mjs";
+import {jerusalemDay,jerusalemDayRange,jerusalemClock,jerusalemWallCandidates} from "/packages/design-system/calendar-zone.mjs";
 import {semanticLabel} from "/packages/design-system/semantic.mjs";
 import {mountConnectedSplit} from "/calendar-split.mjs";
 // Local calendar, intentionally separate from binding deadlines and the public synthetic demo.
@@ -7,14 +7,38 @@ export function mountCalendar(host,{workspace,api,current}){
  const el=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
  const root=el("details"),summary=el("summary","יומן אישי במרחב — בדיקה מקומית");root.className="palma-disclosure";
  const panel=el("div"),form=el("form"),notice=el("p"),list=el("div"),review=el("div"),splitHost=el("div");
- notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. הזנה ב-UTC, תצוגה גם בשעון ירושלים. התנגשויות נבדקות ביומן האישי בלבד. זמינות עמיתים נבדקת בנפרד ובהסכמה. חגים ויומנים חיצוניים אינם נבדקים."),form,review,notice,splitHost,list);
+ notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. הזנה ותצוגה בשעון ירושלים. התנגשויות נבדקות ביומן האישי בלבד. זמינות עמיתים נבדקת בנפרד ובהסכמה. חגים ויומנים חיצוניים אינם נבדקים."),form,review,notice,splitHost,list);
  host.replaceChildren(root);
  let disposed=false,epoch=0,operation=0,listEpoch=0,controller=null,listController=null,working=false,pending=null,prepared=null,split=null;
  const valid=()=>!disposed&&current()&&root.isConnected&&root.open&&!doc.hidden;
  const button=(label,fn)=>{const b=el("button",label);b.type="button";b.addEventListener("click",fn);return b;};
  function field(label,type){const l=el("label",label),input=el("input");input.type=type;input.required=true;l.append(input);const row=el("p");row.append(l);form.append(row);return input;}
  const title=field("כותרת סינתטית","text");title.maxLength=240;title.autocomplete="off";
- const start=field("התחלה — UTC","datetime-local"),end=field("סיום — UTC","datetime-local");start.step=end.step="60";
+ const start=field("התחלה (שעון ירושלים)","datetime-local"),end=field("סיום (שעון ירושלים)","datetime-local");start.step=end.step="60";
+ for(const input of [start,end]){input.min="1900-01-02T00:00";input.max="2099-12-30T23:59";}
+ function wallField(input,key,label){
+  const row=el("p"),choiceLabel=el("label",label),choice=el("select"),message=el("p");
+  message.id="calendar-wall-"+key+"-message";message.setAttribute("aria-live","polite");message.className="muted";message.hidden=true;
+  input.setAttribute("aria-describedby",message.id);choice.setAttribute("aria-label",label);choice.setAttribute("aria-describedby",message.id);choiceLabel.append(choice);row.append(choiceLabel);row.hidden=true;choice.disabled=true;
+  input.closest("p").after(row,message);
+  let previous=null,candidates=[];
+  function sync(){
+   if(previous!==input.value){
+    previous=input.value;candidates=jerusalemWallCandidates(previous);choice.replaceChildren();
+    if(candidates.length>1){const prompt=el("option","בחרו את מופע השעה");prompt.value="";choice.append(prompt);
+     for(const [i,c] of candidates.entries()){const option=el("option",(i===0?"מופע ראשון":i===1?"מופע שני":"מופע "+(i+1))+" ("+c.offset+")");option.value=c.instant;choice.append(option);}
+    }
+   }
+   const ambiguous=candidates.length>1;row.hidden=!ambiguous;choice.required=ambiguous;choice.disabled=working||!ambiguous;
+   const selected=ambiguous?candidates.find(c=>c.instant===choice.value):candidates[0];
+   const error=!input.value?"":!candidates.length?"השעה אינה קיימת או שהתאריך אינו נתמך. יש לבחור מועד אחר.":ambiguous&&!selected?"השעה מופיעה פעמיים. בחרו את המופע הרצוי.":"";
+   input.setCustomValidity(error);message.textContent=error;message.hidden=!error;
+   if(error)input.setAttribute("aria-invalid","true");else input.removeAttribute("aria-invalid");
+   return selected?.instant??null;
+  }
+  return {sync,choice};
+ }
+ const startWall=wallField(start,"start","מופע שעת ההתחלה"),endWall=wallField(end,"end","מופע שעת הסיום");
  const before=field("מרווח לפני (דקות)","number"),after=field("מרווח אחרי (דקות)","number");
  for(const input of [before,after]){input.min="0";input.max="120";input.step="1";input.value="0";}
  const day=el("input");day.type="date";day.required=true;const dl=el("label","יום לתצוגה (שעון ירושלים)");dl.append(day);
@@ -23,12 +47,14 @@ export function mountCalendar(host,{workspace,api,current}){
  panel.insertBefore(dl,splitHost);const reload=button("טען יומן ליום הנבחר",()=>void refresh());panel.insertBefore(reload,splitHost);
  const localFmt=new Intl.DateTimeFormat("he-IL",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Jerusalem",hourCycle:"h23"});
  const localInstant=v=>localFmt.format(new Date(v))+" ("+jerusalemClock(v,{offset:true}).split(" ")[1]+")";
- function instant(v){if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v))return null;const d=new Date(v+":00.000Z");return Number.isFinite(+d)&&d.toISOString()===v+":00.000Z"?d.toISOString():null;}
- function payload(){if(!form.reportValidity())return null;const s=instant(start.value),e=instant(end.value),b=Number(before.value),a=Number(after.value),t=title.value.trim();
+ function resolveWindow(){return {s:startWall.sync(),e:endWall.sync()};}
+ function payload(){const {s,e}=resolveWindow();if(!form.reportValidity())return null;const b=Number(before.value),a=Number(after.value),t=title.value.trim();
  if(!s||!e||e<=s||!t||!Number.isInteger(b)||!Number.isInteger(a)||b<0||a<0||b>120||a>120)return null;return {workspace,title:t,start:s,end:e,before:b,after:a};}
  function invalidate(){epoch++;controller?.abort();controller=null;prepared=null;review.replaceChildren();notice.textContent="";}
- for(const input of [title,start,end,before,after])input.addEventListener("input",invalidate);
- function setWorking(v){working=v;check.disabled=v;for(const i of [title,start,end,before,after])i.disabled=v;}
+ for(const input of [title,start,end,before,after])input.addEventListener("input",()=>{invalidate();if(input===start||input===end)resolveWindow();});
+ for(const wall of [startWall,endWall])wall.choice.addEventListener("change",()=>{invalidate();resolveWindow();});
+ resolveWindow();
+ function setWorking(v){working=v;check.disabled=v;for(const i of [title,start,end,before,after])i.disabled=v;resolveWindow();}
  async function refresh(){
   if(!valid()||!day.value||split?.busy())return;split?.dispose();split=null;splitHost.replaceChildren();const requested=day.value,t=++listEpoch;splitHost.dataset.day=requested;listController?.abort();const c=new AbortController();listController=c;
   const range=jerusalemDayRange(requested);if(!range){list.replaceChildren(el("p","לא ניתן להציג יום זה בשעון ירושלים."));return;}const from=range.start,to=range.end;
@@ -70,11 +96,12 @@ export function mountCalendar(host,{workspace,api,current}){
   finally{if(valid()&&t===epoch)setWorking(false);}
  });
  const availability=mountAvailability(panel,{workspace,api,current:valid,localFmt,window:()=>{
-  const s=instant(start.value),e=instant(end.value),b=Number(before.value),a=Number(after.value);
+  const {s,e}=resolveWindow();const b=Number(before.value),a=Number(after.value);
   if(!s||!e||e<=s||!Number.isInteger(b)||!Number.isInteger(a)||b<0||a<0||b>120||a>120||Date.parse(e)-Date.parse(s)>86400000)return null;
   return {start:new Date(Date.parse(s)-b*60000).toISOString(),end:new Date(Date.parse(e)+a*60000).toISOString()};
  }});
  for(const input of [start,end,before,after])input.addEventListener("input",availability.clearQuery);
+ for(const wall of [startWall,endWall])wall.choice.addEventListener("change",availability.clearQuery);
  function hide(){if(!root.open||doc.hidden){availability.suspend();split?.dispose();split=null;invalidate();operation++;listEpoch++;listController?.abort();list.replaceChildren();setWorking(false);}else if(root.open&&!doc.hidden)void refresh();}
  root.addEventListener("toggle",()=>{if(root.open&&!doc.hidden)void refresh();else hide();});
  doc.addEventListener("visibilitychange",hide);
