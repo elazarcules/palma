@@ -17,7 +17,7 @@ try{
     }
     for(const n of host.querySelectorAll("button.quiet")){
      if(n.disabled||!n.getClientRects().length||!n.textContent.trim()||n.closest(".palma-time-dial")||n.matches(".nav-button,.palma-fluid-agenda-grab,.palma-icon-button,[aria-pressed],[data-action-kind]"))continue;
-     const s=getComputedStyle(n);if(!s.textDecorationLine.includes("underline")&&(parseFloat(s.borderTopWidth)===0||s.borderTopColor==="rgba(0, 0, 0, 0)"||s.borderTopStyle==="none"))bad.push("action:"+n.textContent);
+     const s=getComputedStyle(n);if(s.textDecorationLine.includes("underline")||parseFloat(s.borderTopWidth)===0||s.borderTopColor==="rgba(0, 0, 0, 0)"||s.borderTopStyle==="none")bad.push("action:"+n.textContent);
     }
     return bad;
    });assert.deepEqual(failures,[]);

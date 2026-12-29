@@ -193,13 +193,14 @@ button[aria-busy=true]{cursor:progress}
 @media(forced-colors:active){.palma-announcement{background:Canvas;color:CanvasText;border-color:CanvasText}.palma-announcement a{color:LinkText}}
 
 /* Interaction grammar: default for all work surfaces, including independently mounted modules.
-   Quiet is a text action, not an absence of affordance. Native controls retain semantics.
+   Quiet is an outlined secondary action, not an editorial link. Native controls retain semantics.
    Explicit icon, navigation and selection controls retain their own visual grammar. */
 button.quiet:not([data-action-kind]):not([aria-pressed]):not(:is(.nav-button,.palma-time-dial-entry,.palma-fluid-agenda-grab,.palma-icon-button)),
 button.quiet.palma-text-action:not([data-action-kind]){
- font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;min-block-size:var(--palma-target);
+ font-weight:600;text-decoration:none;border:1px solid var(--field);min-block-size:var(--palma-target);
 }
 button.quiet:disabled{text-decoration:none;}
+button.quiet:not([data-action-kind]):not([aria-pressed]):not(:is(.nav-button,.palma-time-dial-entry,.palma-fluid-agenda-grab,.palma-icon-button)):hover:not(:disabled){background:var(--soft)}
 button.quiet[aria-pressed]:not(.nav-button):not([data-action-kind]){border-color:var(--field);}
 button.quiet[aria-pressed=true]:not(.nav-button):not([data-action-kind]){border-color:var(--accent);background:var(--soft);}
 a[href]:not(:is(.brand,.skip,.palma-tile-action,.link,.palma-button,[data-action-kind])){text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;}
@@ -247,7 +248,7 @@ a[href]:not(:is(.brand,.skip,.palma-tile-action,.link,.palma-button,[data-action
 .palma-section-label{min-inline-size:0;display:grid;gap:var(--palma-space-1)}
 .palma-section-label p{margin:0;line-height:1.4;font-variant-numeric:tabular-nums}
 .palma-heading-label{min-inline-size:0;overflow-wrap:anywhere}
-button[data-action-kind],.palma-tile-action{display:inline-flex;align-items:center;justify-content:center;gap:var(--palma-space-2);min-block-size:var(--palma-target);min-inline-size:var(--palma-target);border-radius:var(--palma-radius);font-weight:550}
+button[data-action-kind],.palma-tile-action{display:inline-flex;text-decoration:none;align-items:center;justify-content:center;gap:var(--palma-space-2);min-block-size:var(--palma-target);min-inline-size:var(--palma-target);border-radius:var(--palma-radius);font-weight:550}
 button[data-action-kind=secondary],a.palma-tile-action{border:1px solid var(--field);color:var(--ink);background:var(--paper)}
 button[data-action-kind=tertiary]{border:1px solid var(--field);color:var(--ink);background:transparent}
 button[data-action-kind] svg{inline-size:var(--palma-icon-sm);block-size:var(--palma-icon-sm)}
@@ -258,3 +259,14 @@ button[data-action-kind]:disabled{opacity:.5}
 .palma-conversation-input{display:flex;align-items:end;gap:var(--palma-space-1);min-inline-size:0}
 .palma-conversation-input textarea{flex:1;min-inline-size:0;min-block-size:48px;max-block-size:128px;resize:none}
 .palma-conversation-input button{flex:none;inline-size:48px;block-size:48px;padding:0}
+
+/* Same intrinsic-height disclosure for Today and list details. ARIA/inert change
+   immediately; only visual visibility waits for the closing motion. */
+:is(.palma-card-disclosure,.palma-fluid-context){display:grid;grid-template-rows:0fr;min-inline-size:0;visibility:hidden;transition:grid-template-rows var(--palma-panel) var(--palma-motion-ease),visibility 0s linear var(--palma-panel)}
+[data-expanded=true]>:is(.palma-card-disclosure,.palma-fluid-context){grid-template-rows:1fr;visibility:visible;transition:grid-template-rows var(--palma-panel) var(--palma-motion-ease),visibility 0s}
+:is(.palma-card-disclosure-clip,.palma-fluid-context-clip){overflow:hidden;min-block-size:0;min-inline-size:0}
+.palma-disclosure-toggle{display:inline-flex;align-items:center;justify-content:center;gap:var(--palma-space-1);text-decoration:none}
+.palma-disclosure-toggle svg{inline-size:var(--palma-icon-sm);block-size:var(--palma-icon-sm);flex:none;fill:none;stroke:currentColor;stroke-width:1.7;transform:rotate(90deg);transition:transform var(--palma-control-motion) var(--palma-motion-ease)}
+.palma-disclosure-toggle[aria-expanded=true] svg{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:reduce){:is(.palma-card-disclosure,.palma-fluid-context),.palma-disclosure-toggle svg{transition:none!important}}
+:root[data-motion=reduce] :is(.palma-card-disclosure,.palma-fluid-context),:root[data-motion=reduce] .palma-disclosure-toggle svg{transition:none!important}

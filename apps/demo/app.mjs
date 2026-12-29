@@ -258,7 +258,7 @@ function openPage(p,m=null,c=null,{origin=null,target=".palma-page-heading",kind
  let destination=content.querySelector(target);
  if(restore&&safe()){
   const row=[...content.querySelectorAll("[data-continuity-key]")].find(e=>e.dataset.continuityKey===restore.key);
-  if(row){destination=row;const control=row.matches("button:not(:disabled)")?row:row.querySelector("[data-continuity-focus]:not(:disabled)")??row.querySelector("button:not(:disabled)");control?.focus({preventScroll:true});row.scrollIntoView({block:"nearest",behavior:"instant"});}
+  if(row){destination=row;const control=row.matches("button:not(:disabled)")?row:row.querySelector("[data-continuity-focus]:not(:disabled)")??row.querySelector("button:not(:disabled)");control?.focus({preventScroll:true});row.scrollIntoView({block:"nearest",behavior:"instant"});if(control?.classList.contains("palma-row-action"))destination=control;}
  }
  if(focusComposer&&safe()&&destination){destination.scrollIntoView({block:"nearest",behavior:"instant"});destination.querySelector("textarea")?.focus({preventScroll:true});}
  if(changed&&safe()){
@@ -367,7 +367,7 @@ function inlineList(panel,allowed,family){
  return ({title,subtitle,action,avatar,semantic,facts,index,continuityKey,detailContent})=>{
   const host=el("article",undefined,"palma-inline-card palma-"+family+"-card");panel.append(host);if(continuityKey){host.dataset.continuityKey=continuityKey;if(action)action.dataset.continuityFocus="true";}
   const actions=el("div",undefined,"palma-inline-card-actions");
-  const toggle=el("button","פרטים","quiet");toggle.type="button";toggle.setAttribute("aria-label","פרטים · "+title);
+  const toggle=el("button","פרטים","quiet palma-disclosure-toggle");toggle.type="button";toggle.setAttribute("aria-label","פרטים · "+title);toggle.append(icon("chevron"));
   actions.append(toggle);
   if(family==="matter"&&action){
    const r=el("div",undefined,"row-item palma-navigation-row"),body=el("span",undefined,"row-main");
@@ -376,7 +376,7 @@ function inlineList(panel,allowed,family){
    if(state){state.id=family+"-row-state-"+index;body.append(state);}
    action.classList.add("palma-row-action");action.dataset.actionKind="navigation";
    action.setAttribute("aria-label","פתיחה: "+title);action.setAttribute("aria-describedby",[meta.id,state?.id].filter(Boolean).join(" "));
-   const cue=el("span",undefined,"palma-row-open-cue");cue.append(el("span","פתיחה"),icon("chevron"));
+   const cue=el("span",undefined,"palma-row-open-cue");cue.append(icon("chevron"));
    action.replaceChildren(body,cue);r.append(action,actions);host.append(r);
   }else{
    if(action)actions.append(action);
@@ -402,7 +402,7 @@ function matterList(root,items){
  const scope=key,allowed=()=>safe()&&key===scope&&page==="matters"&&root.isConnected;
  const p=section(root,"תיקים פעילים",btn("תיק חדש",()=>{if(allowed())openPage("create");},"quiet"),items.length+" תיקים במרחב","list");if(!items.length)emptyWorkList(p,"אין תיקים במרחב זה.");
  p.classList.add("palma-matter-list");const add=inlineList(p,allowed,"matter");
- for(const [index,m] of items.entries()){const action=btn("פתיחה",()=>{if(allowed())openPage("matter",m.id,null,{origin:action.closest(".palma-inline-card"),returnKey:m.id});});add({index,continuityKey:m.id,title:m.title,subtitle:m.number+" · "+m.type,action,semantic:{role:m.status==="פעיל"||m.status==="בטיפול"?"info":"neutral",label:m.status},facts:[["איש קשר",m.person],["תחום",m.type],["מצב",m.status]]});}
+ for(const [index,m] of items.entries()){const action=btn("פתיחה",()=>{if(allowed())openPage("matter",m.id,null,{origin:action,returnKey:m.id});});add({index,continuityKey:m.id,title:m.title,subtitle:m.number+" · "+m.type,action,semantic:{role:m.status==="פעיל"||m.status==="בטיפול"?"info":"neutral",label:m.status},facts:[["איש קשר",m.person],["תחום",m.type],["מצב",m.status]]});}
 }
 function peopleList(root,data){
  const scope=key,allowed=()=>safe()&&key===scope&&page==="people"&&root.isConnected;
@@ -485,8 +485,7 @@ function renderContent(){
    inner.append(el("h3",matter?.title??"אין תיק משויך"));
    if(matter)inner.append(el("p",matter.type),btn("פתיחת התיק",()=>{if(allowed())openPage("matter",matter.id);},"quiet"));
    clip.append(inner);detail.append(clip);
-   const toggle=el("button","פרטי משימה","quiet");toggle.type="button";toggle.id="fluid-focus-toggle";toggle.append(icon("chevron"));
-   const chevron=toggle.querySelector("path");chevron.setAttribute("d","m6 9 6 6 6-6");
+   const toggle=el("button","פרטי משימה","quiet palma-disclosure-toggle");toggle.type="button";toggle.id="fluid-focus-toggle";toggle.append(icon("chevron"));
    actions.append(review,toggle);focus.append(actions,detail);
    const group=createInlineCardGroup({allowed});group.register({host:focus,toggle,detail});disposeInlineCards.push(()=>group.destroy());
   }else focus.append(btn("לכל המשימות",()=>{if(allowed())openPage("tasks");},"quiet"));
