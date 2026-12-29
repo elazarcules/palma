@@ -71,6 +71,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/original-export.sql
       - name: Run calendar core SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calendar-core.sql
+      - name: Run calendar series draft SQL assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calendar-series-drafts.sql
       - name: Run opt-in availability SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calendar-availability.sql
       - name: Run professional audit SQL assertions
