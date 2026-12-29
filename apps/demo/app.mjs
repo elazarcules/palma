@@ -258,7 +258,7 @@ function openPage(p,m=null,c=null,{origin=null,target=".palma-page-heading",kind
  let destination=content.querySelector(target);
  if(restore&&safe()){
   const row=[...content.querySelectorAll("[data-continuity-key]")].find(e=>e.dataset.continuityKey===restore.key);
-  if(row){destination=row;const control=row.matches("button:not(:disabled)")?row:row.querySelector("[data-continuity-focus]:not(:disabled)")??row.querySelector("button:not(:disabled)");control?.focus({preventScroll:true});row.scrollIntoView({block:"nearest",behavior:"instant"});}
+  if(row){destination=row;const control=row.matches("button:not(:disabled)")?row:row.querySelector("[data-continuity-focus]:not(:disabled)")??row.querySelector("button:not(:disabled)");control?.focus({preventScroll:true});row.scrollIntoView({block:"nearest",behavior:"instant"});if(control?.classList.contains("palma-row-action"))destination=control;}
  }
  if(focusComposer&&safe()&&destination){destination.scrollIntoView({block:"nearest",behavior:"instant"});destination.querySelector("textarea")?.focus({preventScroll:true});}
  if(changed&&safe()){
@@ -402,7 +402,7 @@ function matterList(root,items){
  const scope=key,allowed=()=>safe()&&key===scope&&page==="matters"&&root.isConnected;
  const p=section(root,"תיקים פעילים",btn("תיק חדש",()=>{if(allowed())openPage("create");},"quiet"),items.length+" תיקים במרחב","list");if(!items.length)emptyWorkList(p,"אין תיקים במרחב זה.");
  p.classList.add("palma-matter-list");const add=inlineList(p,allowed,"matter");
- for(const [index,m] of items.entries()){const action=btn("פתיחה",()=>{if(allowed())openPage("matter",m.id,null,{origin:action.closest(".palma-inline-card"),returnKey:m.id});});add({index,continuityKey:m.id,title:m.title,subtitle:m.number+" · "+m.type,action,semantic:{role:m.status==="פעיל"||m.status==="בטיפול"?"info":"neutral",label:m.status},facts:[["איש קשר",m.person],["תחום",m.type],["מצב",m.status]]});}
+ for(const [index,m] of items.entries()){const action=btn("פתיחה",()=>{if(allowed())openPage("matter",m.id,null,{origin:action,returnKey:m.id});});add({index,continuityKey:m.id,title:m.title,subtitle:m.number+" · "+m.type,action,semantic:{role:m.status==="פעיל"||m.status==="בטיפול"?"info":"neutral",label:m.status},facts:[["איש קשר",m.person],["תחום",m.type],["מצב",m.status]]});}
 }
 function peopleList(root,data){
  const scope=key,allowed=()=>safe()&&key===scope&&page==="people"&&root.isConnected;
@@ -485,8 +485,7 @@ function renderContent(){
    inner.append(el("h3",matter?.title??"אין תיק משויך"));
    if(matter)inner.append(el("p",matter.type),btn("פתיחת התיק",()=>{if(allowed())openPage("matter",matter.id);},"quiet"));
    clip.append(inner);detail.append(clip);
-   const toggle=el("button","פרטי משימה","quiet");toggle.type="button";toggle.id="fluid-focus-toggle";toggle.append(icon("chevron"));
-   const chevron=toggle.querySelector("path");chevron.setAttribute("d","m6 9 6 6 6-6");
+   const toggle=el("button","פרטי משימה","quiet palma-disclosure-toggle");toggle.type="button";toggle.id="fluid-focus-toggle";toggle.append(icon("chevron"));
    actions.append(review,toggle);focus.append(actions,detail);
    const group=createInlineCardGroup({allowed});group.register({host:focus,toggle,detail});disposeInlineCards.push(()=>group.destroy());
   }else focus.append(btn("לכל המשימות",()=>{if(allowed())openPage("tasks");},"quiet"));
