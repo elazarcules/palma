@@ -8,6 +8,7 @@ try{
  const p=await browser.newPage({viewport:{width,height:900},reducedMotion:"reduce"}),errors=[];p.on("pageerror",e=>errors.push(e.message));
  await p.route("**/split-fixture",r=>r.fulfill({contentType:"text/html",body:'<!doctype html><html dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/packages/design-system/schedule-split.css"><div id="host"></div></html>'}));
  await p.route("**/calendar-split.mjs",async r=>r.fulfill({contentType:"text/javascript",body:await readFile("apps/connected/calendar-split.mjs","utf8")}));
+ await p.route("**/calendar-adjustment-review.mjs",async r=>r.fulfill({contentType:"text/javascript",body:await readFile("apps/connected/calendar-adjustment-review.mjs","utf8")}));
  await p.goto("http://127.0.0.1:4173/split-fixture");
  await p.evaluate(async()=>{
  const {mountConnectedSplit,splitPairs}=await import("/calendar-split.mjs");
