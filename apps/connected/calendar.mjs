@@ -1,3 +1,4 @@
+import {jerusalemDay,jerusalemDayRange,jerusalemClock} from "/packages/design-system/calendar-zone.mjs";
 import {semanticLabel} from "/packages/design-system/semantic.mjs";
 import {mountConnectedSplit} from "/calendar-split.mjs";
 // Local calendar, intentionally separate from binding deadlines and the public synthetic demo.
@@ -16,11 +17,12 @@ export function mountCalendar(host,{workspace,api,current}){
  const start=field("התחלה — UTC","datetime-local"),end=field("סיום — UTC","datetime-local");start.step=end.step="60";
  const before=field("מרווח לפני (דקות)","number"),after=field("מרווח אחרי (דקות)","number");
  for(const input of [before,after]){input.min="0";input.max="120";input.step="1";input.value="0";}
- const day=el("input");day.type="date";day.required=true;const dl=el("label","יום לתצוגה (UTC)");dl.append(day);
- const now=new Date();day.value=now.toISOString().slice(0,10);const base=day.value;start.value=base+"T09:00";end.value=base+"T09:45";
+ const day=el("input");day.type="date";day.required=true;const dl=el("label","יום לתצוגה (שעון ירושלים)");dl.append(day);
+ const now=new Date();day.value=jerusalemDay(now);const base=day.value;start.value=base+"T09:00";end.value=base+"T09:45";
  const check=el("button","בדיקת התנגשויות");check.type="submit";check.className="primary";form.append(check);
  panel.insertBefore(dl,splitHost);const reload=button("טען יומן ליום הנבחר",()=>void refresh());panel.insertBefore(reload,splitHost);
  const localFmt=new Intl.DateTimeFormat("he-IL",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Jerusalem",hourCycle:"h23"});
+ const localInstant=v=>localFmt.format(new Date(v))+" ("+jerusalemClock(v,{offset:true}).split(" ")[1]+")";
  function instant(v){if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v))return null;const d=new Date(v+":00.000Z");return Number.isFinite(+d)&&d.toISOString()===v+":00.000Z"?d.toISOString():null;}
  function payload(){if(!form.reportValidity())return null;const s=instant(start.value),e=instant(end.value),b=Number(before.value),a=Number(after.value),t=title.value.trim();
  if(!s||!e||e<=s||!t||!Number.isInteger(b)||!Number.isInteger(a)||b<0||a<0||b>120||a>120)return null;return {workspace,title:t,start:s,end:e,before:b,after:a};}
@@ -29,12 +31,12 @@ export function mountCalendar(host,{workspace,api,current}){
  function setWorking(v){working=v;check.disabled=v;for(const i of [title,start,end,before,after])i.disabled=v;}
  async function refresh(){
   if(!valid()||!day.value||split?.busy())return;split?.dispose();split=null;splitHost.replaceChildren();const requested=day.value,t=++listEpoch;splitHost.dataset.day=requested;listController?.abort();const c=new AbortController();listController=c;
-  const from=instant(requested+"T00:00");if(!from)return;const to=new Date(Date.parse(from)+86400000).toISOString();
+  const range=jerusalemDayRange(requested);if(!range){list.replaceChildren(el("p","לא ניתן להציג יום זה בשעון ירושלים."));return;}const from=range.start,to=range.end;
   list.replaceChildren(el("p","טוען יומן"));
   try{const r=await api("/api/calendar-list",{workspace,start:from,end:to},c.signal);if(!valid()||t!==listEpoch||day.value!==requested)return;
    if(!Array.isArray(r?.items))throw Error();list.replaceChildren();
    if(!r.items.length)list.append(el("p","אין אירועים אישיים במרחב ביום זה."));
-   for(const event of r.items){const row=el("section");row.className="panel";row.append(semanticLabel(doc,"appointment",event.title,{tag:"p"}),el("p",localFmt.format(new Date(event.starts_at))+" – "+localFmt.format(new Date(event.ends_at))+" · שעון ירושלים"));
+   for(const event of r.items){const row=el("section");row.className="panel";row.append(semanticLabel(doc,"appointment",event.title,{tag:"p"}),el("p",localInstant(event.starts_at)+" - "+localInstant(event.ends_at)+" · שעון ירושלים"));
     const cancel=button("ביטול אירוע",()=>{if(!valid()||working||split?.busy())return;const actions=el("div");actions.append(el("p","לבטל את האירוע ביומן המקומי?"),button("אישור ביטול",async()=>{if(!valid()||working||split?.busy())return;const cancelEpoch=epoch,op=++operation;setWorking(true);try{await api("/api/calendar-cancel",{workspace,event:event.id,confirmed:true});if(valid()&&epoch===cancelEpoch){invalidate();notice.textContent="הביטול נבדק מחדש ביומן.";await refresh();}}catch{if(valid()&&epoch===cancelEpoch)notice.textContent="הביטול לא אומת.";}finally{if(valid()&&op===operation)setWorking(false);}}),button("חזרה",()=>{actions.remove();cancel.disabled=false;}));row.append(actions);cancel.disabled=true;});row.append(cancel);list.append(row);
    }
    if(r.truncated)list.append(el("p","מוצגים עד 50 אירועים; זו אינה רשימה מלאה."));
@@ -49,14 +51,14 @@ export function mountCalendar(host,{workspace,api,current}){
    if(!Number.isInteger(r?.count)||r.count<0||!/^([a-f0-9]{64})$/.test(r.revision))throw Error();
    const key=JSON.stringify(p);if(!pending||pending.key!==key)pending={key,request:crypto.randomUUID()};
    prepared={p,revision:r.revision,request:pending.request};const ticket=prepared;
-   review.append(el("p",localFmt.format(new Date(p.start))+" – "+localFmt.format(new Date(p.end))+" · שעון ירושלים"),el("p",r.count?"נמצאו "+r.count+" התנגשויות ביומן האישי במרחב, כולל מרווחים.":"לא נמצאו התנגשויות ביומן האישי במרחב. זמינות חיצונית לא נבדקה."));
+   review.append(el("p",localInstant(p.start)+" - "+localInstant(p.end)+" · שעון ירושלים"),el("p",r.count?"נמצאו "+r.count+" התנגשויות ביומן האישי במרחב, כולל מרווחים.":"לא נמצאו התנגשויות ביומן האישי במרחב. זמינות חיצונית לא נבדקה."));
    const ack=el("input");ack.type="checkbox";if(r.count){const l=el("label","אני מאשר חפיפה ביומן האישי");l.prepend(ack);review.append(l);}
    const commit=button("שמירת אירוע בדיקה",async()=>{
     if(!valid()||working||split?.busy()||prepared!==ticket||r.count&&!ack.checked)return;
     const op=++operation;setWorking(true);commit.disabled=true;
     try{const result=await api("/api/calendar-record",{...ticket.p,request:ticket.request,revision:ticket.revision,acceptOverlap:ack.checked});
      if(!valid()||prepared!==ticket)return;
-     if(result?.status==="created"||result?.status==="existing"){pending=null;invalidate();notice.textContent="האירוע נשמר ביומן המקומי.";day.value=p.start.slice(0,10);await refresh();}
+     if(result?.status==="created"||result?.status==="existing"){pending=null;invalidate();notice.textContent="האירוע נשמר ביומן המקומי.";day.value=jerusalemDay(p.start);await refresh();}
      else if(result?.status==="stale"||result?.status==="conflict"){invalidate();notice.textContent="הזמינות השתנתה או קיימת התנגשות. נדרשת בדיקה חדשה.";}
      else if(result?.status==="cancelled"){pending=null;invalidate();notice.textContent="הבקשה מתייחסת לאירוע שבוטל.";}
      else throw Error();

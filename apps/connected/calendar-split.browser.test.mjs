@@ -13,7 +13,8 @@ try{
  const {mountConnectedSplit,splitPairs}=await import("/calendar-split.mjs");
  const day="2027-02-03",first="11111111-1111-4111-8111-111111111111",second="22222222-2222-4222-8222-222222222222";
  const a={id:first,title:"אירוע א",starts_at:day+"T09:00:00Z",ends_at:day+"T09:30:00Z",before_minutes:5,after_minutes:0},z={id:second,title:"אירוע ב",starts_at:a.ends_at,ends_at:day+"T10:00:00Z",before_minutes:0,after_minutes:5};
- window.eligible=[splitPairs([a,z],day).length,splitPairs([a,{...z,before_minutes:1}],day).length,splitPairs([a,{...z,ends_at:day+"T14:00:00Z"}],day).length];
+ const autumn="2027-10-31",fallA={...a,starts_at:"2027-10-30T22:15:00Z",ends_at:"2027-10-30T22:45:00Z"},fallB={...z,starts_at:fallA.ends_at,ends_at:"2027-10-30T23:45:00Z"};
+ window.eligible=[splitPairs([a,z],day).length,splitPairs([a,{...z,before_minutes:1}],day).length,splitPairs([a,{...z,ends_at:day+"T14:00:00Z"}],day).length,splitPairs([fallA,fallB],autumn).map(x=>[x.start,x.boundary,x.end])];
  window.calls=[];window.reloads=[];let fail=true,conflict=true;
  window.control=mountConnectedSplit(document.querySelector("#host"),{workspace:"fixture",items:[a,z],day,current:()=>true,onReload:m=>window.reloads.push(m),api:async(path,p)=>{
  window.calls.push([path,structuredClone(p)]);
@@ -21,9 +22,12 @@ try{
  if(fail){fail=false;throw Error("lost response");}return {status:"applied",first,second,boundary:p.boundary,replayed:true};
  }});
  });
- assert.deepEqual(await p.evaluate(()=>window.eligible),[1,0,0]);
+ assert.deepEqual(await p.evaluate(()=>window.eligible),[1,0,0,[[0,30,90]]]);
  await p.getByRole("button",{name:"אירוע א / אירוע ב"}).click();
+ assert.equal(await p.locator(".palma-split-marker").textContent(),"11:30");
+ assert.match(await p.getByRole("slider").getAttribute("aria-valuetext"),/11:30 UTC\+02:00/);
  await p.getByRole("button",{name:"דחיית הגבול בחמש דקות"}).click();
+ assert.equal(await p.locator(".palma-split-marker").textContent(),"11:35");
  await p.getByRole("button",{name:"בדיקת השינוי"}).click();
  await p.getByText("נמצאה התנגשות. לא ניתן לשמור שינוי זה.",{exact:true}).waitFor();
  assert.equal(await p.getByRole("button",{name:"אישור שמירת שני האירועים"}).count(),0);

@@ -1,3 +1,4 @@
+import {jerusalemDay,jerusalemDayRange,jerusalemClock} from "/packages/design-system/calendar-zone.mjs";
 import {createScheduleSplit} from "/packages/design-system/schedule-split.mjs";
 import {mountScheduleSplit} from "/packages/design-system/schedule-split-view.mjs";
 const id=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -5,14 +6,16 @@ const minute=60000;
 const same=(a,b)=>Number.isFinite(Date.parse(a))&&Date.parse(a)===Date.parse(b);
 // The client only proposes a narrow subset of the server's eligible windows.
 export function splitPairs(items,day){
- if(!Array.isArray(items)||!/^\d{4}-\d{2}-\d{2}$/.test(day))return [];
- const origin=Date.parse(day+"T00:00:00.000Z");if(!Number.isFinite(origin))return [];
+ const range=jerusalemDayRange(day);if(!Array.isArray(items)||!range)return [];
+ const dayStart=Date.parse(range.start),dayEnd=Date.parse(range.end);
  const rows=[...items].sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
  const result=[];
  for(let i=0;i<rows.length-1;i++){
   const a=rows[i],z=rows[i+1];
   if(!id.test(a?.id)||!id.test(z?.id)||a.id===z.id||typeof a.title!=="string"||typeof z.title!=="string"||a.after_minutes!==0||z.before_minutes!==0||!same(a.ends_at,z.starts_at))continue;
-  const start=(Date.parse(a.starts_at)-origin)/minute,end=(Date.parse(z.ends_at)-origin)/minute,boundary=(Date.parse(a.ends_at)-origin)/minute;
+  const origin=Date.parse(a.starts_at),last=Date.parse(z.ends_at),middle=Date.parse(a.ends_at);
+  if(![origin,last,middle].every(v=>Number.isFinite(v)&&v%300000===0)||origin<dayStart||last>dayEnd)continue;
+  const start=0,end=(last-origin)/minute,boundary=(middle-origin)/minute;
   try{createScheduleSplit({start,end,boundary,editable:true});result.push({first:a.id,second:z.id,labels:[a.title,z.title],origin,start,end,boundary});}catch{}
  }
  return result;
@@ -30,7 +33,12 @@ export function mountConnectedSplit(host,{workspace,items,day,api,current,onRelo
  function select(pair){
   if(!valid()||busy)return;clear();disable(false);
   const model=createScheduleSplit({...pair,editable:true});
-  disposeView=mountScheduleSplit(instrument,{model,labels:pair.labels,allowed:valid,onApply:async s=>{
+  const at=m=>pair.origin+m*minute;
+  const clock=m=>jerusalemClock(at(m));
+  const detailClock=m=>jerusalemClock(at(m),{offset:true})+(jerusalemDay(at(m))!==day?" (למחרת)":"");
+  const shifts=jerusalemClock(at(0),{offset:true}).split(" ")[1]!==jerusalemClock(at(pair.end),{offset:true}).split(" ")[1];
+  const axisNote=shifts?"שעון ירושלים משתנה בחלון זה. הציר לפי דקות בפועל; הפרשי UTC מופיעים בפרטים.":"שעון ירושלים. ציר הזמן משמאל לימין, לפי דקות בפועל.";
+  disposeView=mountScheduleSplit(instrument,{model,labels:pair.labels,allowed:valid,clock,detailClock,axisNote,onApply:async s=>{
    if(!valid()||busy||!s.changed)return false;
    busy=true;disable(true);review.replaceChildren();status.textContent="בודק התנגשויות ביומן האישי.";
    const t=++epoch,base={workspace,first:pair.first,second:pair.second,boundary:new Date(pair.origin+s.boundary*minute).toISOString()};
