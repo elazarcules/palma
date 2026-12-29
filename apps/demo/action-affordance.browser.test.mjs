@@ -53,8 +53,9 @@ try{
     assert.ok(await rows.evaluateAll(nodes=>nodes.every(n=>{const s=getComputedStyle(n);return parseFloat(s.paddingBlockStart)<=8&&parseFloat(s.paddingBlockEnd)<=8&&n.getBoundingClientRect().height>=64;})));
     const opens=rows.locator(".palma-row-action");
     assert.equal(await opens.count(),await rows.count());
-    assert.ok(await opens.evaluateAll(nodes=>nodes.every(n=>{const s=getComputedStyle(n);return n.matches("button")&&n.getAttribute("aria-label").startsWith("פתיחה:")&&s.borderTopWidth==="1px"&&s.borderTopStyle==="solid"&&n.getBoundingClientRect().height>=48&&n.querySelector(".palma-row-title")&&n.querySelector(".palma-row-open-cue svg")&&!n.querySelector("button,a[href]");})));
+    assert.ok(await opens.evaluateAll(nodes=>nodes.every(n=>{const s=getComputedStyle(n);return n.matches("button")&&n.getAttribute("aria-label").startsWith("פתיחה:")&&s.borderTopWidth==="0px"&&!s.textDecorationLine.includes("underline")&&n.getBoundingClientRect().height>=64&&n.querySelector(".palma-row-title")&&n.querySelector(".palma-row-open-cue svg")&&!n.querySelector("button,a[href]");})));
     assert.equal(await rows.locator(".palma-inline-card-actions button[aria-expanded]").count(),await rows.count());
+    assert.ok(await rows.evaluateAll(nodes=>nodes.every(n=>{const card=getComputedStyle(n.parentElement),details=getComputedStyle(n.querySelector(".palma-inline-card-actions button"));return card.borderTopWidth==="1px"&&card.borderTopStyle==="solid"&&details.borderTopWidth==="1px"&&!details.textDecorationLine.includes("underline");})));
    }
    assert.equal(await p.locator("#omni-sheilta svg path").getAttribute("d"),SYMBOL_PATHS.sheilta);
    const violations=await p.locator("#content").evaluate(host=>{
@@ -65,7 +66,7 @@ try{
     for(const n of host.querySelectorAll("button.quiet")){
      if(n.disabled||!n.getClientRects().length||!n.textContent.trim()||n.closest(".palma-time-dial")||n.matches(".nav-button,.palma-fluid-agenda-grab,.palma-icon-button,[aria-pressed],[data-action-kind]"))continue;
      const s=getComputedStyle(n),border=parseFloat(s.borderTopWidth)>0&&s.borderTopColor!=="rgba(0, 0, 0, 0)"&&s.borderTopStyle!=="none";
-     if(!s.textDecorationLine.includes("underline")&&!border)result.push("action "+n.textContent);
+     if(s.textDecorationLine.includes("underline")||!border)result.push("action "+n.textContent);
     }
     return result;
    });assert.deepEqual(violations,[],route+" "+width);

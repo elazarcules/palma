@@ -367,7 +367,7 @@ function inlineList(panel,allowed,family){
  return ({title,subtitle,action,avatar,semantic,facts,index,continuityKey,detailContent})=>{
   const host=el("article",undefined,"palma-inline-card palma-"+family+"-card");panel.append(host);if(continuityKey){host.dataset.continuityKey=continuityKey;if(action)action.dataset.continuityFocus="true";}
   const actions=el("div",undefined,"palma-inline-card-actions");
-  const toggle=el("button","פרטים","quiet");toggle.type="button";toggle.setAttribute("aria-label","פרטים · "+title);
+  const toggle=el("button","פרטים","quiet palma-disclosure-toggle");toggle.type="button";toggle.setAttribute("aria-label","פרטים · "+title);toggle.append(icon("chevron"));
   actions.append(toggle);
   if(family==="matter"&&action){
    const r=el("div",undefined,"row-item palma-navigation-row"),body=el("span",undefined,"row-main");
@@ -376,7 +376,7 @@ function inlineList(panel,allowed,family){
    if(state){state.id=family+"-row-state-"+index;body.append(state);}
    action.classList.add("palma-row-action");action.dataset.actionKind="navigation";
    action.setAttribute("aria-label","פתיחה: "+title);action.setAttribute("aria-describedby",[meta.id,state?.id].filter(Boolean).join(" "));
-   const cue=el("span",undefined,"palma-row-open-cue");cue.append(el("span","פתיחה"),icon("chevron"));
+   const cue=el("span",undefined,"palma-row-open-cue");cue.append(icon("chevron"));
    action.replaceChildren(body,cue);r.append(action,actions);host.append(r);
   }else{
    if(action)actions.append(action);

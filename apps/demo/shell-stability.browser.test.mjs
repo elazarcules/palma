@@ -30,7 +30,7 @@ try{
   for(const theme of ["light","dark"]){
    await p.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
    const control=p.locator("#fluid-focus-toggle");
-   if(await control.count())assert.match(await control.evaluate(n=>getComputedStyle(n).textDecorationLine),/underline/);
+   if(await control.count()){const s=await control.evaluate(n=>{const s=getComputedStyle(n);return {decoration:s.textDecorationLine,border:s.borderTopWidth};});assert.equal(s.decoration,"none");assert.equal(s.border,"1px");}
    await p.locator('#mobile-nav [data-page="matters"]').click();
    const badge=p.locator("#content .palma-semantic.pill").first();
    await badge.waitFor();
