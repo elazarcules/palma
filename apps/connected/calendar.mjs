@@ -1,13 +1,14 @@
 import {semanticLabel} from "/packages/design-system/semantic.mjs";
+import {mountConnectedSplit} from "/calendar-split.mjs";
 // Local calendar, intentionally separate from binding deadlines and the public synthetic demo.
 export function mountCalendar(host,{workspace,api,current}){
  const doc=host.ownerDocument;
  const el=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
  const root=el("details"),summary=el("summary","יומן אישי במרחב — בדיקה מקומית");root.className="palma-disclosure";
- const panel=el("div"),form=el("form"),notice=el("p"),list=el("div"),review=el("div");
- notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. הזנה ב-UTC, תצוגה גם בשעון ירושלים. התנגשויות נבדקות ביומן האישי בלבד. זמינות עמיתים נבדקת בנפרד ובהסכמה. חגים ויומנים חיצוניים אינם נבדקים."),form,review,notice,list);
+ const panel=el("div"),form=el("form"),notice=el("p"),list=el("div"),review=el("div"),splitHost=el("div");
+ notice.setAttribute("role","status");root.append(summary,panel);panel.append(el("p","נתוני בדיקה בלבד. הזנה ב-UTC, תצוגה גם בשעון ירושלים. התנגשויות נבדקות ביומן האישי בלבד. זמינות עמיתים נבדקת בנפרד ובהסכמה. חגים ויומנים חיצוניים אינם נבדקים."),form,review,notice,splitHost,list);
  host.replaceChildren(root);
- let disposed=false,epoch=0,operation=0,listEpoch=0,controller=null,listController=null,working=false,pending=null,prepared=null;
+ let disposed=false,epoch=0,operation=0,listEpoch=0,controller=null,listController=null,working=false,pending=null,prepared=null,split=null;
  const valid=()=>!disposed&&current()&&root.isConnected&&root.open&&!doc.hidden;
  const button=(label,fn)=>{const b=el("button",label);b.type="button";b.addEventListener("click",fn);return b;};
  function field(label,type){const l=el("label",label),input=el("input");input.type=type;input.required=true;l.append(input);const row=el("p");row.append(l);form.append(row);return input;}
@@ -27,21 +28,22 @@ export function mountCalendar(host,{workspace,api,current}){
  for(const input of [title,start,end,before,after])input.addEventListener("input",invalidate);
  function setWorking(v){working=v;check.disabled=v;for(const i of [title,start,end,before,after])i.disabled=v;}
  async function refresh(){
-  if(!valid()||!day.value)return;const requested=day.value,t=++listEpoch;listController?.abort();const c=new AbortController();listController=c;
+  if(!valid()||!day.value||split?.busy())return;split?.dispose();split=null;splitHost.replaceChildren();const requested=day.value,t=++listEpoch;splitHost.dataset.day=requested;listController?.abort();const c=new AbortController();listController=c;
   const from=instant(requested+"T00:00");if(!from)return;const to=new Date(Date.parse(from)+86400000).toISOString();
   list.replaceChildren(el("p","טוען יומן"));
   try{const r=await api("/api/calendar-list",{workspace,start:from,end:to},c.signal);if(!valid()||t!==listEpoch||day.value!==requested)return;
    if(!Array.isArray(r?.items))throw Error();list.replaceChildren();
    if(!r.items.length)list.append(el("p","אין אירועים אישיים במרחב ביום זה."));
    for(const event of r.items){const row=el("section");row.className="panel";row.append(semanticLabel(doc,"appointment",event.title,{tag:"p"}),el("p",localFmt.format(new Date(event.starts_at))+" – "+localFmt.format(new Date(event.ends_at))+" · שעון ירושלים"));
-    const cancel=button("ביטול אירוע",()=>{if(!valid()||working)return;const actions=el("div");actions.append(el("p","לבטל את האירוע ביומן המקומי?"),button("אישור ביטול",async()=>{if(!valid()||working)return;const cancelEpoch=epoch,op=++operation;setWorking(true);try{await api("/api/calendar-cancel",{workspace,event:event.id,confirmed:true});if(valid()&&epoch===cancelEpoch){invalidate();notice.textContent="הביטול נבדק מחדש ביומן.";await refresh();}}catch{if(valid()&&epoch===cancelEpoch)notice.textContent="הביטול לא אומת.";}finally{if(valid()&&op===operation)setWorking(false);}}),button("חזרה",()=>{actions.remove();cancel.disabled=false;}));row.append(actions);cancel.disabled=true;});row.append(cancel);list.append(row);
+    const cancel=button("ביטול אירוע",()=>{if(!valid()||working||split?.busy())return;const actions=el("div");actions.append(el("p","לבטל את האירוע ביומן המקומי?"),button("אישור ביטול",async()=>{if(!valid()||working||split?.busy())return;const cancelEpoch=epoch,op=++operation;setWorking(true);try{await api("/api/calendar-cancel",{workspace,event:event.id,confirmed:true});if(valid()&&epoch===cancelEpoch){invalidate();notice.textContent="הביטול נבדק מחדש ביומן.";await refresh();}}catch{if(valid()&&epoch===cancelEpoch)notice.textContent="הביטול לא אומת.";}finally{if(valid()&&op===operation)setWorking(false);}}),button("חזרה",()=>{actions.remove();cancel.disabled=false;}));row.append(actions);cancel.disabled=true;});row.append(cancel);list.append(row);
    }
    if(r.truncated)list.append(el("p","מוצגים עד 50 אירועים; זו אינה רשימה מלאה."));
+   else if(r.coverage==="own_workspace_calendar_only"&&day.value===requested)split=mountConnectedSplit(splitHost,{workspace,items:r.items,day:requested,api,current:()=>valid()&&!working&&day.value===requested,onReload:message=>{notice.textContent=message;void refresh();}});
   }catch{if(valid()&&t===listEpoch&&day.value===requested)list.replaceChildren(el("p","לא ניתן לאמת את היומן."));}
  }
- day.addEventListener("change",()=>void refresh());
+ day.addEventListener("change",()=>{if(split?.busy()){day.value=splitHost.dataset.day;return;}void refresh();});
  form.addEventListener("submit",async e=>{
-  e.preventDefault();if(!valid()||working)return;const p=payload();if(!p){notice.textContent="יש לבדוק את פרטי המועד.";return;}
+  e.preventDefault();if(!valid()||working||split?.busy())return;const p=payload();if(!p){notice.textContent="יש לבדוק את פרטי המועד.";return;}
   invalidate();const t=epoch,c=new AbortController();controller=c;setWorking(true);
   try{const r=await api("/api/calendar-preview",p,c.signal);if(!valid()||t!==epoch||c.signal.aborted)return;
    if(!Number.isInteger(r?.count)||r.count<0||!/^([a-f0-9]{64})$/.test(r.revision))throw Error();
@@ -50,7 +52,7 @@ export function mountCalendar(host,{workspace,api,current}){
    review.append(el("p",localFmt.format(new Date(p.start))+" – "+localFmt.format(new Date(p.end))+" · שעון ירושלים"),el("p",r.count?"נמצאו "+r.count+" התנגשויות ביומן האישי במרחב, כולל מרווחים.":"לא נמצאו התנגשויות ביומן האישי במרחב. זמינות חיצונית לא נבדקה."));
    const ack=el("input");ack.type="checkbox";if(r.count){const l=el("label","אני מאשר חפיפה ביומן האישי");l.prepend(ack);review.append(l);}
    const commit=button("שמירת אירוע בדיקה",async()=>{
-    if(!valid()||working||prepared!==ticket||r.count&&!ack.checked)return;
+    if(!valid()||working||split?.busy()||prepared!==ticket||r.count&&!ack.checked)return;
     const op=++operation;setWorking(true);commit.disabled=true;
     try{const result=await api("/api/calendar-record",{...ticket.p,request:ticket.request,revision:ticket.revision,acceptOverlap:ack.checked});
      if(!valid()||prepared!==ticket)return;
@@ -71,10 +73,10 @@ export function mountCalendar(host,{workspace,api,current}){
   return {start:new Date(Date.parse(s)-b*60000).toISOString(),end:new Date(Date.parse(e)+a*60000).toISOString()};
  }});
  for(const input of [start,end,before,after])input.addEventListener("input",availability.clearQuery);
- function hide(){if(!root.open||doc.hidden){availability.suspend();invalidate();operation++;listEpoch++;listController?.abort();list.replaceChildren();setWorking(false);}else if(root.open&&!doc.hidden)void refresh();}
+ function hide(){if(!root.open||doc.hidden){availability.suspend();split?.dispose();split=null;invalidate();operation++;listEpoch++;listController?.abort();list.replaceChildren();setWorking(false);}else if(root.open&&!doc.hidden)void refresh();}
  root.addEventListener("toggle",()=>{if(root.open&&!doc.hidden)void refresh();else hide();});
  doc.addEventListener("visibilitychange",hide);
- return ()=>{disposed=true;availability.dispose();invalidate();listEpoch++;listController?.abort();doc.removeEventListener("visibilitychange",hide);host.replaceChildren();};
+ return ()=>{disposed=true;split?.dispose();split=null;availability.dispose();invalidate();listEpoch++;listController?.abort();doc.removeEventListener("visibilitychange",hide);host.replaceChildren();};
 }
 
 // Availability is a read-only planning hint, never a reservation of somebody else's calendar.

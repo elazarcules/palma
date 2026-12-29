@@ -1,13 +1,13 @@
 import {scheduleClock} from "./schedule-split.mjs";
 // Native range control provides touch, mouse, keyboard and assistive technology input.
 // The synthetic controller is deliberately not wired to any real calendar mutation.
-export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הסכם","פגישת לקוח"],allowed=()=>true}){
+export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הסכם","פגישת לקוח"],allowed=()=>true,onApply=null}){
  const doc=host.ownerDocument,win=doc.defaultView;
  const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const root=el("section",undefined,"palma-schedule-split"),header=el("div",undefined,"palma-split-heading"),status=el("p",undefined,"palma-split-status");
  const valid=()=>!disposed&&root.isConnected&&allowed()&&!doc.hidden;
- let disposed=false,gestureStart=null,pointer=null;
- header.append(el("h3","התאמת שני אירועים סמוכים"),el("p","יומן דמה. ציר הזמן משמאל לימין.","muted"));
+ let disposed=false,gestureStart=null,pointer=null,busy=false;
+ header.append(el("h3","התאמת שני אירועים סמוכים"),el("p",onApply?"יומן בדיקה, ציר זמן UTC משמאל לימין.":"יומן דמה. ציר הזמן משמאל לימין.","muted"));
  const stage=el("div",undefined,"palma-split-stage");stage.dir="ltr";
  const ruler=el("div",undefined,"palma-split-ruler"),track=el("div",undefined,"palma-split-track"),first=el("div",undefined,"palma-split-event palma-split-first"),second=el("div",undefined,"palma-split-event palma-split-second");
  const durationA=el("strong"),durationB=el("strong"),titleA=el("span",labels[0],"palma-split-name"),titleB=el("span",labels[1],"palma-split-name");
@@ -23,11 +23,17 @@ export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הס
  stage.append(ruler,track,marker,input);
  const details=el("div",undefined,"palma-split-details"),detailA=el("p"),detailB=el("p");details.append(detailA,detailB);
  const actions=el("div",undefined,"palma-split-actions"),delta=el("p",undefined,"palma-split-delta");
- const btn=(label,cls,fn)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",()=>{if(valid())fn()});return b;};
+ const btn=(label,cls,fn)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",()=>{if(valid()&&!busy)fn()});return b;};
  const minus=btn("−5 דקות","quiet",()=>{model.propose(model.snapshot().boundary-model.snapshot().step);paint();}),plus=btn("+5 דקות","quiet",()=>{model.propose(model.snapshot().boundary+model.snapshot().step);paint();});
  minus.setAttribute("aria-label","הקדמת הגבול בחמש דקות");plus.setAttribute("aria-label","דחיית הגבול בחמש דקות");
  const cancel=btn("ביטול","quiet",()=>{model.cancel();paint();status.textContent="השינויים בוטלו.";});
- const apply=btn("החלת שינוי","primary",()=>{model.apply();paint();status.textContent="חלוקת הזמן עודכנה בדמו בלבד.";});
+ const apply=btn(onApply?"בדיקת השינוי":"החלת שינוי","primary",async()=>{
+  if(!onApply){model.apply();paint();status.textContent="חלוקת הזמן עודכנה בדמו בלבד.";return;}
+  busy=true;gestureStart=null;pointer=null;paint();status.textContent="";
+  try{if(await onApply(model.snapshot())===true&&valid()){model.apply();status.textContent="פעולת השמירה אומתה. יש לטעון את היומן מחדש.";}}
+  catch{if(valid())status.textContent="לא ניתן לאמת את הפעולה.";}
+  finally{busy=false;if(!disposed)paint();}
+ });
  const adjustments=el("div",undefined,"palma-split-adjustments");adjustments.append(minus,plus);
  const confirmation=el("div",undefined,"palma-split-confirmation");confirmation.append(cancel,apply);
  actions.append(adjustments,delta,confirmation);status.setAttribute("role","status");
@@ -41,16 +47,16 @@ export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הס
   detailB.textContent=labels[1]+": "+scheduleClock(s.boundary)+" - "+scheduleClock(s.end)+" · "+s.second+" דקות";
   input.setAttribute("aria-valuetext",scheduleClock(s.boundary)+", "+labels[0]+" "+s.first+" דקות, "+labels[1]+" "+s.second+" דקות");
   delta.textContent=s.changed?Math.abs(s.delta)+" דקות הועברו ל"+(s.delta>0?labels[0]:labels[1]):"";
-  apply.disabled=cancel.disabled=!s.changed;
-  minus.disabled=s.boundary<=s.start+s.minimum;plus.disabled=s.boundary>=s.end-s.minimum;
+  input.disabled=busy;apply.disabled=cancel.disabled=busy||!s.changed;
+  minus.disabled=busy||s.boundary<=s.start+s.minimum;plus.disabled=busy||s.boundary>=s.end-s.minimum;
  }
  function abandonGesture(){if(gestureStart!==null){model.propose(gestureStart);gestureStart=null;pointer=null;paint();}}
- input.addEventListener("pointerdown",e=>{if(valid()&&e.isPrimary){gestureStart=model.snapshot().boundary;pointer=e.pointerId;}});
+ input.addEventListener("pointerdown",e=>{if(valid()&&!busy&&e.isPrimary){gestureStart=model.snapshot().boundary;pointer=e.pointerId;}});
  input.addEventListener("pointerup",e=>{if(pointer===e.pointerId){gestureStart=null;pointer=null;}});
  input.addEventListener("pointercancel",e=>{if(pointer===e.pointerId)abandonGesture();});
- input.addEventListener("input",()=>{if(!valid()){model.cancel();paint();return;}model.propose(Number(input.value));status.textContent="";paint();});
- input.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();model.cancel();paint();status.textContent="השינויים בוטלו.";}});
- function hide(){if(doc.hidden){model.cancel();gestureStart=null;pointer=null;paint();status.textContent="";}}
+ input.addEventListener("input",()=>{if(busy){paint();return;}if(!valid()){model.cancel();paint();return;}model.propose(Number(input.value));status.textContent="";paint();});
+ input.addEventListener("keydown",e=>{if(e.key==="Escape"&&!busy){e.preventDefault();e.stopPropagation();model.cancel();paint();status.textContent="השינויים בוטלו.";}});
+ function hide(){if(doc.hidden&&!busy){model.cancel();gestureStart=null;pointer=null;paint();status.textContent="";}}
  doc.addEventListener("visibilitychange",hide);win.addEventListener("blur",abandonGesture);
  paint();
  return ()=>{disposed=true;doc.removeEventListener("visibilitychange",hide);win.removeEventListener("blur",abandonGesture);model.cancel();root.remove();};
