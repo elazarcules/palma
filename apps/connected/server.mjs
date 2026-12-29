@@ -511,6 +511,14 @@ async function dispatch(req,res,p,d){
   if(d.confirmed!==true||typeof d.revision!=="string"||!/^[a-f0-9]{64}$/.test(d.revision))fail(400);
   return rpc(s,"palma_calendar_split_apply",{...args,p_request:uuid(d.request),p_revision:d.revision,p_confirmed:true});
  }
+ if(p==="/api/calendar-adjust-preview"||p==="/api/calendar-adjust-apply"){
+  const apply=p==="/api/calendar-adjust-apply",keys=["workspace","event","mode","start","end",...(apply?["request","revision","confirmed"]:[])];
+  if(Object.keys(d).length!==keys.length||!keys.every(k=>Object.hasOwn(d,k))||!["move","resize_start","resize_end"].includes(d.mode))fail(400);
+  const args={p_workspace:w,p_event:uuid(d.event),p_mode:d.mode,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end)};
+  if(!apply)return rpc(s,"palma_calendar_adjust_preview",args);
+  if(d.confirmed!==true||typeof d.revision!=="string"||!/^[a-f0-9]{64}$/.test(d.revision))fail(400);
+  return rpc(s,"palma_calendar_adjust_apply",{...args,p_request:uuid(d.request),p_revision:d.revision,p_confirmed:true});
+ }
  if(p==="/api/calendar-list")return rpc(s,"palma_calendar_list",{p_workspace:w,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end)});
  if(p==="/api/calendar-preview"||p==="/api/calendar-record"){
   const args={p_workspace:w,p_start:calendarInstant(d.start),p_end:calendarInstant(d.end),p_before:calendarBuffer(d.before),p_after:calendarBuffer(d.after)};
