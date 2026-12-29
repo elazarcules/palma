@@ -7,7 +7,8 @@ try{
   const p=await browser.newPage({viewport:{width:1440,height:900},colorScheme:"dark",reducedMotion});
   const errors=[];p.on("pageerror",e=>errors.push(e.message));
   await p.goto("http://127.0.0.1:4173/");await p.locator('html[data-boot="ready"]').waitFor();
-  const go=async route=>{await p.locator('#desktop-nav [data-page="'+route+'"]').click();await p.waitForFunction(()=>!document.querySelector("#content").getAnimations({subtree:true}).length);};
+  async function poll(fn){for(let i=0;i<100;i++){if(await fn())return;await p.waitForTimeout(20);}throw new Error("Motion did not settle");}
+  const go=async route=>{await p.locator('#desktop-nav [data-page="'+route+'"]').click();await poll(()=>p.evaluate(()=>!document.querySelector("#content").getAnimations({subtree:true}).length));};
   async function entry(trigger){
    await trigger.scrollIntoViewIfNeeded();
    const result=await trigger.evaluate(button=>{
@@ -20,12 +21,12 @@ try{
    if(reducedMotion==="reduce"){assert.equal(result.frame,null);return;}
    assert.equal(result.duration,280);assert.ok(result.frame);
    for(const k of Object.keys(result.expected))assert.ok(Math.abs(result.expected[k]-result.frame[k])<1,k+" entry origin");
-   await p.waitForFunction(()=>!document.querySelector(".palma-continuity-cue"));
+   await poll(()=>p.evaluate(()=>!document.querySelector(".palma-continuity-cue")));
   }
   await go("matters");await entry(p.locator(".palma-row-action").first());
   await p.getByRole("button",{name:"כל התיקים",exact:true}).click();
   assert.equal(await p.evaluate(()=>document.activeElement?.classList.contains("palma-row-action")),true);
-  await go("today");await p.locator("#fluid-focus-toggle").click();await p.waitForFunction(()=>!document.querySelector(".palma-fluid-context").getAnimations().length);
+  await go("today");await p.locator("#fluid-focus-toggle").click();await poll(()=>p.evaluate(()=>!document.querySelector(".palma-fluid-context").getAnimations().length));
   await entry(p.getByRole("button",{name:"פתיחת התיק",exact:true}));
   await go("people");const related=p.getByRole("button",{name:"תיק קשור",exact:true}).first();assert.ok(await related.count());await entry(related);
   assert.deepEqual(errors,[]);await p.close();
