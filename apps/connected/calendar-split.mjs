@@ -45,23 +45,23 @@ export function mountConnectedSplit(host,{workspace,items,day,api,current,onRelo
      const back=btn("חזרה לעריכה",()=>{if(attempt)return;review.replaceChildren();status.textContent="";finish=null;resolve(false);});
      const confirm=btn("אישור שמירת שני האירועים",async()=>{
       if(!valid()||t!==epoch||confirm.disabled)return;
-      confirm.disabled=true;back.disabled=true;attempt=payload;status.textContent="שומר את שני האירועים.";
+      confirm.disabled=true;back.disabled=true;const reload=review.querySelector("[data-reload]");if(reload)reload.disabled=true;attempt=payload;status.textContent="שומר את שני האירועים.";
       try{
        const out=await api("/api/calendar-split-apply",payload);
        if(!valid()||t!==epoch)return;
        if(out?.status==="applied"&&out.first===base.first&&out.second===base.second&&same(out.boundary,base.boundary)){
-        finish=null;attempt=null;resolve(true);busy=false;review.replaceChildren();onReload("פעולת השינוי אומתה. היומן נטען מחדש.");return;
+        finish=null;attempt=null;resolve(true);busy=false;review.replaceChildren();onReload("פעולת השינוי אומתה. טוען את היומן מחדש.");return;
        }
        if(["stale","conflict","unchanged"].includes(out?.status)){
-        finish=null;attempt=null;resolve(false);busy=false;review.replaceChildren();onReload("לא הוחל שינוי בבקשה זו. היומן נטען מחדש.");return;
+        finish=null;attempt=null;resolve(false);busy=false;review.replaceChildren();onReload("לא הוחל שינוי בבקשה זו. טוען את היומן מחדש.");return;
        }
        throw Error("Invalid receipt");
       }catch{
        if(!valid()||t!==epoch)return;
        status.textContent="השמירה לא אומתה. אפשר לבדוק שוב את אותה הפעולה או לטעון מחדש את היומן.";
-       confirm.textContent="בדיקת אותה שמירה מחדש";confirm.disabled=false;
+       confirm.textContent="בדיקת אותה שמירה מחדש";confirm.disabled=false;if(reload)reload.disabled=false;
        if(!review.querySelector("[data-reload]")){
-        const refresh=btn("טעינת יומן מחדש",()=>{finish=null;resolve(false);busy=false;onReload("תוצאת הפעולה לא אומתה. מוצג מצב היומן העדכני.");});refresh.dataset.reload="true";review.append(refresh);
+        const refresh=btn("טעינת יומן מחדש",()=>{if(!valid()||t!==epoch||confirm.disabled)return;finish=null;resolve(false);busy=false;onReload("תוצאת הפעולה לא אומתה. טוען את מצב היומן.");});refresh.dataset.reload="true";review.append(refresh);
        }
       }
      },"primary");

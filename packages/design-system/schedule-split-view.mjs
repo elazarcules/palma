@@ -1,6 +1,6 @@
 import {scheduleClock} from "./schedule-split.mjs";
 // Native range control provides touch, mouse, keyboard and assistive technology input.
-// The synthetic controller is deliberately not wired to any real calendar mutation.
+// Default remains synthetic; connected callers must supply an explicit asynchronous apply adapter.
 export function mountScheduleSplit(host,{model,labels=["הכנת טיוטת הסכם","פגישת לקוח"],allowed=()=>true,onApply=null}){
  const doc=host.ownerDocument,win=doc.defaultView;
  const el=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};

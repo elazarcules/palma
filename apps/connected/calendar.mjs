@@ -19,7 +19,7 @@ export function mountCalendar(host,{workspace,api,current}){
  const day=el("input");day.type="date";day.required=true;const dl=el("label","יום לתצוגה (UTC)");dl.append(day);
  const now=new Date();day.value=now.toISOString().slice(0,10);const base=day.value;start.value=base+"T09:00";end.value=base+"T09:45";
  const check=el("button","בדיקת התנגשויות");check.type="submit";check.className="primary";form.append(check);
- panel.insertBefore(dl,list);const reload=button("טען יומן ליום הנבחר",()=>void refresh());panel.insertBefore(reload,list);
+ panel.insertBefore(dl,splitHost);const reload=button("טען יומן ליום הנבחר",()=>void refresh());panel.insertBefore(reload,splitHost);
  const localFmt=new Intl.DateTimeFormat("he-IL",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Jerusalem",hourCycle:"h23"});
  function instant(v){if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v))return null;const d=new Date(v+":00.000Z");return Number.isFinite(+d)&&d.toISOString()===v+":00.000Z"?d.toISOString():null;}
  function payload(){if(!form.reportValidity())return null;const s=instant(start.value),e=instant(end.value),b=Number(before.value),a=Number(after.value),t=title.value.trim();
