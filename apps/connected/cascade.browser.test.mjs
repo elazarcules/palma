@@ -8,7 +8,7 @@ const browser=await chromium.launch({headless:true});
 const w="10000000-0000-0000-0000-000000000001",other="10000000-0000-0000-0000-000000000002",actor="10000000-0000-0000-0000-000000000003",m="20000000-0000-0000-0000-000000000001",doc="30000000-0000-0000-0000-000000000001",v="40000000-0000-0000-0000-000000000001";
 let release;const gate=new Promise(r=>release=r);let requests=0,workspaceReads=0,readerReads=0;
 const peer="10000000-0000-0000-0000-000000000004",grantId="10000000-0000-0000-0000-000000000005";
-let shared=false,availabilityCalls=0;const dayQueries=[];
+let shared=false,availabilityCalls=0;const dayQueries=[],previewQueries=[],recordQueries=[];
 try{
  const page=await browser.newPage({viewport:{width:1100,height:800}}),errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",async route=>{
@@ -23,6 +23,8 @@ try{
   if(path==="/api/workspace-core")return reply({workspace:{id:p.workspace,kind:"firm"},matters:[{id:m,title:p.workspace===w?"תיק ראשי":"תיק נוסף"}],resources:[{id:doc,matter_id:m,kind:"document",title:"מסמך דמה",status:"open"}]});
   if(path==="/api/team-page")return reply({workspace:p.workspace,matter:null,items:[{user_id:actor,email:p.workspace===w?"first@example.invalid":"second@example.invalid",role:"owner",active:true}],next:null});
   if(path==="/api/matter-people-page")return reply({workspace:p.workspace,matter:p.matter,items:[{user_id:actor,email:"participant@example.invalid",role:"lawyer",can_share:false}],next:null});
+  if(path==="/api/calendar-preview"){previewQueries.push(p);return reply({count:0,revision:"a".repeat(64)});}
+  if(path==="/api/calendar-record"){recordQueries.push(p);return reply({status:"created"});}
   if(path==="/api/calendar-list"){dayQueries.push(p);return reply({items:[],truncated:false,coverage:"own_workspace_calendar_only"});}
   if(path==="/api/calendar-availability-grants")return reply({items:shared&&p.workspace===w?[{id:grantId,viewer_id:peer,expires_at:"2027-02-08T10:00:00Z"}]:[],truncated:false});
   if(path==="/api/calendar-grant-availability"){assert.equal(p.workspace,w);assert.equal(p.viewer,peer);assert.equal(p.days,7);assert.equal(p.confirmed,true);shared=true;return reply(grantId);}
@@ -68,8 +70,25 @@ try{
  await calendar.getByRole("button",{name:"טען יומן ליום הנבחר"}).click();
  await calendar.getByText("אין אירועים אישיים במרחב ביום זה.",{exact:true}).waitFor();
  assert.ok(dayQueries.some(q=>q.start==="2027-03-25T22:00:00.000Z"&&q.end==="2027-03-26T21:00:00.000Z"));
- await calendar.getByLabel("התחלה — UTC").fill("2027-02-01T10:00");
- await calendar.getByLabel("סיום — UTC").fill("2027-02-01T11:00");
+ const start=calendar.getByLabel("התחלה (שעון ירושלים)",{exact:true}),end=calendar.getByLabel("סיום (שעון ירושלים)",{exact:true});
+ const check=calendar.getByRole("button",{name:"בדיקת התנגשויות",exact:true});
+ await calendar.getByLabel("כותרת סינתטית").fill("מועד בדיקה");
+ await start.fill("2027-03-26T02:30");await end.fill("2027-03-26T04:00");
+ assert.equal(await start.evaluate(n=>n.validity.valid),false);
+ await check.click();assert.equal(previewQueries.length,0);
+ await start.fill("2027-10-31T01:30");await end.fill("2027-10-31T01:30");
+ const first=calendar.getByLabel("מופע שעת ההתחלה",{exact:true}),last=calendar.getByLabel("מופע שעת הסיום",{exact:true});
+ await first.waitFor();await last.waitFor();assert.equal(await first.inputValue(),"");assert.equal(await last.inputValue(),"");
+ await check.click();assert.equal(previewQueries.length,0);
+ await first.selectOption("2027-10-30T22:30:00.000Z");await last.selectOption("2027-10-30T23:30:00.000Z");
+ await check.click();const save=calendar.getByRole("button",{name:"שמירת אירוע בדיקה",exact:true});await save.waitFor();
+ assert.equal(previewQueries.length,1);assert.equal(previewQueries[0].start,"2027-10-30T22:30:00.000Z");assert.equal(previewQueries[0].end,"2027-10-30T23:30:00.000Z");
+ await first.selectOption("2027-10-30T23:30:00.000Z");assert.equal(await save.count(),0);
+ await first.selectOption("2027-10-30T22:30:00.000Z");await check.click();await save.click();
+ await calendar.getByText("האירוע נשמר ביומן המקומי.",{exact:true}).waitFor();
+ assert.equal(recordQueries.length,1);assert.equal(recordQueries[0].start,previewQueries[0].start);assert.equal(recordQueries[0].end,previewQueries[0].end);
+ await start.fill("2027-02-01T12:00");await end.fill("2027-02-01T13:00");
+ assert.equal(await first.isVisible(),false);assert.equal(await last.isVisible(),false);
  await calendar.getByLabel("מרווח לפני (דקות)").fill("10");
  await calendar.getByLabel("מרווח אחרי (דקות)").fill("15");
  await calendar.getByText("זמינות משותפת והרשאות — בדיקה מקומית",{exact:true}).click();
