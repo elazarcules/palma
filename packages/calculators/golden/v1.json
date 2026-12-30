@@ -1,0 +1,27 @@
+{
+ "version": 1,
+ "note": "Synthetic cases. Money is in agorot. Expected values come from an independent reference, not from this engine.",
+ "allocation": [
+  {"name": "100 shekels between three equal heirs", "input": {"total": 10000, "mode": "parts", "people": [{"id": "a", "weight": 1}, {"id": "b", "weight": 1}, {"id": "c", "weight": 1}]}, "expected": {"amounts": {"a": 3334, "b": 3333, "c": 3333}, "extraTo": ["a"]}},
+  {"name": "two agorot left over follow the listed order", "input": {"total": 20000, "mode": "parts", "people": [{"id": "a", "weight": 1}, {"id": "b", "weight": 1}, {"id": "c", "weight": 1}]}, "expected": {"amounts": {"a": 6667, "b": 6667, "c": 6666}, "extraTo": ["a", "b"]}},
+  {"name": "listed order decides who receives the extra agora", "input": {"total": 10000, "mode": "parts", "people": [{"id": "c", "weight": 1}, {"id": "a", "weight": 1}, {"id": "b", "weight": 1}]}, "expected": {"amounts": {"c": 3334, "a": 3333, "b": 3333}, "extraTo": ["c"]}},
+  {"name": "exact split has no extra agora", "input": {"total": 300000000, "mode": "percent", "people": [{"id": "a", "weight": 5000}, {"id": "b", "weight": 2500}, {"id": "c", "weight": 2500}]}, "expected": {"amounts": {"a": 150000000, "b": 75000000, "c": 75000000}, "extraTo": []}},
+  {"name": "percentages with two decimals", "input": {"total": 123457, "mode": "percent", "people": [{"id": "a", "weight": 3333}, {"id": "b", "weight": 3333}, {"id": "c", "weight": 3334}]}, "expected": {"amounts": {"a": 41149, "b": 41148, "c": 41160}, "extraTo": ["a"]}},
+  {"name": "fixed amount leaves first", "input": {"total": 1000001, "mode": "parts", "people": [{"id": "lawyer", "fixed": 250000}, {"id": "a", "weight": 2}, {"id": "b", "weight": 1}]}, "expected": {"amounts": {"lawyer": 250000, "a": 500001, "b": 250000}, "extraTo": ["a"]}},
+  {"name": "zero share never receives the extra agora", "input": {"total": 10001, "mode": "parts", "people": [{"id": "z", "weight": 0}, {"id": "a", "weight": 1}, {"id": "b", "weight": 1}]}, "expected": {"amounts": {"z": 0, "a": 5001, "b": 5000}, "extraTo": ["a"]}},
+  {"name": "zero amount", "input": {"total": 0, "mode": "parts", "people": [{"id": "a", "weight": 1}, {"id": "b", "weight": 2}]}, "expected": {"amounts": {"a": 0, "b": 0}, "extraTo": []}},
+  {"name": "one agora between two", "input": {"total": 1, "mode": "parts", "people": [{"id": "a", "weight": 1}, {"id": "b", "weight": 1}]}, "expected": {"amounts": {"a": 1, "b": 0}, "extraTo": ["a"]}},
+  {"name": "large amount stays exact", "input": {"total": 99999999999999, "mode": "parts", "people": [{"id": "a", "weight": 7}, {"id": "b", "weight": 11}, {"id": "c", "weight": 13}]}, "expected": {"amounts": {"a": 22580645161291, "b": 35483870967741, "c": 41935483870967}, "extraTo": ["a"]}}
+ ],
+ "days": [
+  {"name": "last day counts, first does not", "input": {"from": "2026-12-01", "to": "2026-12-31", "countFirst": false, "countLast": true}, "expected": {"elapsed": 30, "counted": 30, "skipped": []}},
+  {"name": "both ends count", "input": {"from": "2026-12-01", "to": "2026-12-31", "countFirst": true, "countLast": true}, "expected": {"elapsed": 30, "counted": 31, "skipped": []}},
+  {"name": "neither end counts", "input": {"from": "2026-12-01", "to": "2026-12-31", "countFirst": false, "countLast": false}, "expected": {"elapsed": 30, "counted": 29, "skipped": []}},
+  {"name": "same day counts once", "input": {"from": "2026-12-30", "to": "2026-12-30", "countFirst": true, "countLast": true}, "expected": {"elapsed": 0, "counted": 1, "skipped": []}},
+  {"name": "leap day is counted", "input": {"from": "2028-02-28", "to": "2028-03-01", "countFirst": false, "countLast": true}, "expected": {"elapsed": 2, "counted": 2, "skipped": []}},
+  {"name": "spring clock change does not lose a day", "input": {"from": "2027-03-20", "to": "2027-04-05", "countFirst": false, "countLast": true}, "expected": {"elapsed": 16, "counted": 16, "skipped": []}},
+  {"name": "Friday and Saturday skipped", "input": {"from": "2026-12-27", "to": "2027-01-09", "countFirst": true, "countLast": true, "skip": {"weekdays": [5, 6]}}, "expected": {"elapsed": 13, "counted": 10, "skipped": ["2027-01-01", "2027-01-02", "2027-01-08", "2027-01-09"]}},
+  {"name": "overlapping range and weekday are skipped once", "input": {"from": "2026-07-18", "to": "2026-09-08", "countFirst": false, "countLast": true, "skip": {"weekdays": [6], "ranges": [{"from": "2026-07-21", "to": "2026-09-05", "reason": "synthetic range"}]}}, "expected": {"elapsed": 52, "counted": 5, "skipped": ["2026-07-21", "2026-07-22", "2026-07-23", "2026-07-24", "2026-07-25", "2026-07-26", "2026-07-27", "2026-07-28", "2026-07-29", "2026-07-30", "2026-07-31", "2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07", "2026-08-08", "2026-08-09", "2026-08-10", "2026-08-11", "2026-08-12", "2026-08-13", "2026-08-14", "2026-08-15", "2026-08-16", "2026-08-17", "2026-08-18", "2026-08-19", "2026-08-20", "2026-08-21", "2026-08-22", "2026-08-23", "2026-08-24", "2026-08-25", "2026-08-26", "2026-08-27", "2026-08-28", "2026-08-29", "2026-08-30", "2026-08-31", "2026-09-01", "2026-09-02", "2026-09-03", "2026-09-04", "2026-09-05"]}},
+  {"name": "dates before 1970", "input": {"from": "1968-02-25", "to": "1968-03-05", "countFirst": true, "countLast": false, "skip": {"weekdays": [6]}}, "expected": {"elapsed": 9, "counted": 8, "skipped": ["1968-03-02"]}}
+ ]
+}
