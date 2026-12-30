@@ -13,18 +13,16 @@ jobs:
       - name: Try the documented gazette search
         run: |
           sudo apt-get install -y -q poppler-utils >/dev/null 2>&1
-          python3 workers/rates/history/gazette.py
           cat > q.py <<'P'
-          import sys,re;sys.path.insert(0,"workers/rates/history");import gazette as g
-          S={}
-          for q in ["ריבית והצמדה","שיעורי ריבית","שיעור הריבית","שיעורי הריבית","פסיקת ריבית והצמדה","ריבית"]:
-              n=0
-              for d in g.search(q):
-                  n+=1;t=g.clean(re.sub(r"<[^>]+>"," | ",(d.get("DocSummary") or {}).get("DescriptionHtmlString") or ""))
-                  if "פסיקת ריבית" in t: continue
-                  for p in t.split("|"):
-                      if "ריבית" in p:S[(d["PublishDate"][:10],d["BookletNum"])]=p.strip()[:110]
-              print("COUNT",q,n)
-          for k in sorted(S):print("OTHER",*k,S[k])
+          import sys,re,subprocess,json;sys.path.insert(0,"workers/rates/history");import gazette as g
+          want={"6197","6682","8087","10556","12290"}
+          for d in g.search("פסיקת ריבית"):
+              if d["BookletNum"] in want:
+                  open("a.pdf","wb").write(g.call(d["Document"][0]["FileName"]))
+                  for mode in ([],["-raw"]):
+                      t=g.clean(subprocess.run(["pdftotext",*mode,"a.pdf","-"],capture_output=True).stdout.decode("utf8","replace"))
+                      i=[m.start() for m in re.finditer("יעמוד על",t)]
+                      print("SEG",d["BookletNum"],mode,t[max(0,i[0]-700):i[-1]+260][:5200])
+          for d in g.search("תיקון שיעור ריבית במטבע"):print("X",d["BookletNum"])
           P
           python3 q.py
