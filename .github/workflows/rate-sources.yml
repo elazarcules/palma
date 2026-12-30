@@ -1,0 +1,21 @@
+name: Palma rate sources probe
+on:
+  push:
+    branches: [feature/calculator-rate-fetch]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Read public sources
+        run: |
+          get(){ echo "=== $1"; curl -sSL -m 40 -A 'palma-rate-probe (+https://github.com/elazarcules/palma)' -o body -w 'HTTP %{http_code} %{content_type} %{size_download} %{url_effective}\n' "$1" || true; head -c "${2:-1500}" body; echo; }
+          B=https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/BOI.STATISTICS
+          get "$B/EXR/1.0/RER_USD_ILS?startPeriod=2026-12-20&format=csv"
+          get "$B/BIR/1.0/MNT_RIB_BOI_D?startPeriod=2026-12-20&format=csv"
+          get "$B/BR/1.0/MNT_RIB_BOI_D?startPeriod=2026-12-20&format=csv"
+          get "https://api.cbs.gov.il/index/data/price?id=120010&format=json&download=false&last=3&lang=en" 3000
+          get "https://data.gov.il/api/3/action/datastore_search?resource_id=d1cdadd7-f6b6-40a2-aab9-73230d5fe294&limit=50" 9000
+          get "https://data.gov.il/api/3/action/package_show?id=2db3210b-1803-4854-84e9-e77e8a1bbe50" 5000
