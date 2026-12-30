@@ -21,3 +21,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test packages/calculators/*.test.mjs
+      - name: Compare the interest engine with an independent reference
+        run: |
+          python3 packages/calculators/golden/interest_reference.py "$RUNNER_TEMP/interest.json"
+          node packages/calculators/golden/compare.mjs "$RUNNER_TEMP/interest.json"

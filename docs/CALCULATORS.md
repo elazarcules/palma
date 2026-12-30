@@ -1,6 +1,6 @@
 # Legal calculators: engine and rate log
 
-Status: third increment, 2026-12-30. Reference engine, rate log, local rate intake and official rate history. No screen, public API, saved calculation, document or hosted fetch is included. Not approved for real legal use.
+Status: fourth increment, 2026-12-30. Reference engine with shekel interest, rate log, local rate intake and official rate history. No screen, public API, saved calculation, document or hosted fetch is included. Not approved for real legal use.
 
 Requirement IDs are provisional until they are reconciled with the private register.
 
@@ -18,6 +18,8 @@ Requirement IDs are provisional until they are reconciled with the private regis
 | CALC-16 | If every fetch attempt fails, then the system shall record the failure and the last successful fetch. The alert to a manager is open. | `palma_calc_rates_health`, `tests/rates-http.mjs` |
 | CALC-36 | When a result uses a rate from a publication with a registered fault, the system shall provide the fault, the decision and the source with the result. | `calc_source_notes`, `tests/calculator-source-issues.sql` |
 | CALC-37 | If a publication has a registered fault and no decision to use it, then the system shall not use its values. | `calc_source_issues`, `calc_source_decisions`, `tests/calculator-source-issues.sql` |
+| CALC-01, CALC-33, CALC-34 | The system shall calculate shekel interest and late fees from 1 January 2025, and shall show each accrual, join, late fee and payment. The old law period and linkage are open. | `packages/calculators/interest.mjs`, `interest.test.mjs` |
+| CALC-38 | If the law leaves a choice open and the user did not choose, then the system shall refuse the calculation and name the choice. | `interest.test.mjs` |
 
 These rows cover the data and calculation part only. Every user-facing part, such as messages, alerts and buttons, remains open.
 
@@ -83,6 +85,22 @@ Feature: Calculator engine and rate log
     Given a registered fault without a decision to use it
     When a value from that publication is added as active
     Then the value is refused
+
+  Scenario: CALC-33 old debt that was already late
+    Given a debt with a due date of 1 June 2023 that was not paid by 1 January 2025
+    When the calculation has no amount for the old law period
+    Then the calculation is refused and names the missing amount
+
+  Scenario: CALC-34 partial payment
+    Given a debt of 100,000 shekels that is late from 1 January 2026
+    When a payment of 30,000 shekels on 15 August 2026 is applied to late fees, interest and then principal
+    Then the parts of the payment add up to 30,000 shekels
+    And the debt on 1 January 2027 is 78,525.80 shekels at the synthetic rates of the golden case
+
+  Scenario: CALC-38 choice that the law leaves open
+    Given a debt with a partial payment
+    When the user did not choose the order of allocation
+    Then the calculation is refused and names the choice
 ```
 
 ## Decisions in the code
@@ -92,6 +110,36 @@ Feature: Calculator engine and rate log
 - **The log answers "what was known then".** Reads take a point in time, so an old calculation can be explained after a correction.
 - **A quarter starts at midnight in Israel**, not in UTC.
 - **The overdue alert starts after ten days.** This is an operating choice, not a legal rule.
+
+## Interest under the law from 2025
+
+Sources: [amendment 9, Book of Laws 3117](https://fs.knesset.gov.il/25/law/25_lsr_3568695.pdf), and the [consolidated law on the Bank of Israel website](https://www.boi.org.il/media/cdeg25cb/184a.pdf). Read through a text extraction. A lawyer must compare this table with the signed text.
+
+| Rule | In the law | In the engine |
+|---|---|---|
+| Daily interest | Section 4a(a) | Principal times the annual rate, divided by 365. A leap year has 366 such days |
+| Joining to the principal | Section 4a(b) | Every 12 months, and on the due date |
+| Late fee | Section 5a(a), (b) | After each full three months: the principal at the last join, times a quarter of the annual rate |
+| Late fee never joins | Section 5a(d) | Kept as a separate balance |
+| Old debt, due after commencement | Section 117(b)(1) | The amount under the old law joins the principal on 1 January 2025 |
+| Old debt, already late | Section 117(b)(2) | Three-month periods start on 1 January 2025. The user states the old amount and whether it joins |
+
+**Readings that need a lawyer.** The engine uses these, and none of them is approved:
+
+1. Twelve months are counted again from the due date, not from the first day of interest.
+2. A day uses the rate of its own quarter. The first day counts and the day of payment does not.
+3. A late fee uses the rate on the last day of its three months.
+4. When a late fee and a join fall on the same day, the late fee comes first.
+5. Amounts are rounded half up to an agora only when they are posted. The law states no rounding rule.
+
+**Choices that the user must make.** The engine has no default:
+
+1. Whether late fees apply. The court may refuse them.
+2. The order of a partial payment. Contracts Law (General Part), section 49, puts costs first, then interest, then the debt. It does not mention late fees. In an enforcement file, section 75 of the Enforcement Law divides a payment between late fees and the other parts by their share. It names interest and principal together, without an order between them.
+3. Whether a payment lowers the base of later late fees before the next join.
+4. Whether old interest joins the principal on 1 January 2025 when the debt was already late. Section 117(b)(1) says so for its case. Section 117(b)(2) does not.
+
+**Not included:** linkage and linked interest, the calculation of the old law period, costs and legal fees as part of the same debt, foreign currency, contract interest and enforcement benefits. Costs are a separate debt with their own start date.
 
 ## Rate sources
 
@@ -150,7 +198,7 @@ To add a fault, add it to `issues` in `quarterly.json` before the first release 
 
 ## Open before use
 
-1. Legal review of every rule and rate, with an expert who signs the test cases.
+1. Legal review of every rule and rate, including the five readings above, with an expert who signs the test cases.
 2. A hosted schedule for the intake, an alert to a manager, a review screen, and the missing quarters in the rate history.
 3. Saved calculations with server recalculation, permissions and versions.
 4. Accessible screens in three languages, and documents on office stationery.

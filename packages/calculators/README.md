@@ -4,6 +4,8 @@ One calculation engine for the web product and any other Palma runtime. Pure fun
 
 - `allocation.mjs`: splits an amount by parts, percentages or fixed amounts. The parts always add up to the source.
 - `days.mjs`: counts days between two dates. It does not compute a legal deadline.
+- `interest.mjs`: shekel interest, late fees and partial payments under the law in force from 1 January 2025. Not approved for real legal use.
+- `golden/interest-v1.json`: shared interest cases. `golden/interest_reference.py` is a separate day-by-day calculation that produced them.
 - `golden/v1.json`: shared cases with expected values. Another engine, such as palma-rust, must give the same results.
 
 Rules for this package:
