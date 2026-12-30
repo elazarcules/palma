@@ -1,0 +1,18 @@
+name: Palma rate history probe
+on:
+  push:
+    branches: [feature/calculator-rate-history]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Read public pages
+        run: |
+          get(){ echo "=== $1"; curl -sSL --compressed -m 40 -A 'palma-rate-probe (+https://github.com/elazarcules/palma)' -o body -w 'HTTP %{http_code} %{content_type} %{size_download} %{url_effective}\n' "$1" || true; head -c "${2:-3000}" body; echo; grep -oE '(src|href)="[^"]+\.(js|xlsx?|csv|pdf)[^"]*"' body | sort -u | head -30; echo; }
+          get "https://ga.mof.gov.il/"
+          get "https://ga.mof.gov.il/robots.txt"
+          get "https://ga.mof.gov.il/interest"
+          get "https://data.gov.il/api/3/action/package_search?q=%D7%A8%D7%99%D7%91%D7%99%D7%AA&rows=20&fl=name,title" 6000
