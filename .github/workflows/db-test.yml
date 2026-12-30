@@ -83,9 +83,13 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/claim-evidence-review.sql
       - name: Run calculator rate log SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calculator-rate-log.sql
+      - name: Run calculator rate intake SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calculator-rate-ingest.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run rate intake HTTP smoke
+        run: node tests/rates-http.mjs
       - name: Run connected HTTP smoke (local Auth and business RPCs)
         run: node tests/connected-http.mjs
       - name: Run client intake HTTP smoke
