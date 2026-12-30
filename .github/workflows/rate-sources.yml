@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'workers/rates/**'
+      - 'supabase/migrations/20261230000300_calculator_rate_history.sql'
       - '.github/workflows/rate-sources.yml'
   schedule:
     # Daily, after the Bank of Israel publishes. Reads and checks only; stores nothing.
@@ -20,6 +21,11 @@ jobs:
         with:
           node-version: '22'
       - run: node --test workers/rates/*.test.mjs
+      - name: Check the official history and its generated migration
+        working-directory: workers/rates/history
+        run: |
+          python3 -m unittest -v test_history
+          python3 build.py --check
   live-sources:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
