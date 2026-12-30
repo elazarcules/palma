@@ -20,7 +20,7 @@ def parse(text):
     """Split the text at each stated period and return what each notice says."""
     text = clean(text)
     marks = []
-    for m in re.finditer(r"לתקופה\s*,?\s*שמיום", text):
+    for m in re.finditer(r"שמיום", text):
         d = re.search(r"\b1\s*ב(ינואר|אפריל|יולי|אוקטובר)\s*[()\s,]*(\d{4})", text[m.end():m.end() + 90])
         if d:
             marks.append((m.start(), f"{d.group(2)}-{MONTHS[d.group(1)]:02d}-01"))
@@ -30,6 +30,8 @@ def parse(text):
         n = {"period": start}
         for key, name in NAMES.items():
             n[key] = re.findall(r'"\s*' + name + r'\s*"\s*יעמוד\s*על\s*(?:%\s*)?(\d{1,2}(?:\.\d{1,5})?)', part)
+        if not any(n[key] for key in NAMES):
+            continue  # another notice that happens to start on the same day
         n["problems"] = judge(n)
         notices.append(n)
     return notices
