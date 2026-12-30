@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>מחשבון ריבית | Palma</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./interest-lab.css"></head>
+<body>
+<aside class="interest-notice">סביבת התנסות. השיעורים לדוגמה, החישוב טרם אושר משפטית ודבר אינו נשמר.</aside>
+<main class="interest-lab">
+<div class="interest-heading"><div><a href="./index.html">חזרה לדמו</a><h1>מחשבון ריבית</h1></div><label class="interest-theme">מראה<select id="theme"><option value="light">בהיר</option><option value="dark">כהה</option></select></label></div>
+<div class="interest-examples" role="group" aria-label="מילוי דוגמה"><span class="muted">מילוי דוגמה:</span><button type="button" data-example="simple">חוב בפיגור</button><button type="button" data-example="payment">תשלום חלקי</button><button type="button" data-example="old">חוב ישן</button><button type="button" class="quiet" id="clear">ניקוי</button></div>
+<div class="interest-grid">
+<form id="form" class="interest-form" novalidate>
+<section class="panel" aria-labelledby="debt-title"><h2 id="debt-title">החוב</h2>
+<div class="interest-field"><label for="principal">סכום החוב (₪)</label><input id="principal" name="principal" inputmode="decimal" autocomplete="off" dir="ltr" aria-describedby="principal-error"><p class="interest-error" id="principal-error" hidden></p></div>
+<div class="interest-dates">
+<div class="interest-field"><label for="interestFrom">תחילת הריבית</label><input id="interestFrom" name="interestFrom" type="date" aria-describedby="interestFrom-error"><p class="interest-error" id="interestFrom-error" hidden></p></div>
+<div class="interest-field"><label for="dueDate">מועד הפירעון</label><input id="dueDate" name="dueDate" type="date" aria-describedby="dueDate-help dueDate-error"><p class="interest-error" id="dueDate-error" hidden></p></div>
+<div class="interest-field"><label for="until">חישוב עד</label><input id="until" name="until" type="date" aria-describedby="until-error"><p class="interest-error" id="until-error" hidden></p></div>
+</div>
+<p class="muted" id="dueDate-help">אם ההחלטה לא קבעה מועד פירעון, החוק קובע 30 יום מיום ההחלטה.</p></section>
+<section class="panel" id="old" aria-labelledby="old-title" hidden><h2 id="old-title">התקופה שלפני 2025</h2><p class="muted">המחשבון עוד לא מחשב לפי החוק הישן. צריך להזין מה הצטבר עד 31.12.2024.</p>
+<div class="interest-field"><label for="oldAmount">ריבית והצמדה עד סוף 2024 (₪)</label><input id="oldAmount" name="oldAmount" inputmode="decimal" autocomplete="off" dir="ltr" aria-describedby="oldAmount-error"><p class="interest-error" id="oldAmount-error" hidden></p></div>
+<fieldset id="joins" tabindex="-1" aria-describedby="joins-help"><legend>האם הסכום הזה מצטרף לקרן ב־1.1.2025?</legend><p class="muted" id="joins-help">שאלה משפטית פתוחה: בחוב שכבר היה בפיגור, החוק לא אומר זאת במפורש.</p><label class="interest-choice"><input type="radio" name="joins" value="no">לא, נשאר בנפרד</label><label class="interest-choice"><input type="radio" name="joins" value="yes">כן, מצטרף לקרן</label></fieldset>
+<p id="joins-law" hidden>מועד הפירעון חל אחרי תחילת החוק החדש, ולכן הסכום מצטרף לקרן ב־1.1.2025 לפי החוק.</p></section>
+<section class="panel" aria-labelledby="late-title"><fieldset id="lateFees" tabindex="-1"><legend><h2 id="late-title">דמי פיגורים</h2></legend><label class="interest-choice"><input type="radio" name="lateFees" value="yes">לחשב לפי החוק</label><label class="interest-choice"><input type="radio" name="lateFees" value="no">לא לחשב: בית המשפט פטר, או שחוק או הסכם קובעים אחרת</label></fieldset></section>
+<section class="panel" aria-labelledby="pay-title"><h2 id="pay-title">תשלומים שהתקבלו</h2><div id="payments"></div><button type="button" id="add">הוספת תשלום</button>
+<fieldset id="allocation" tabindex="-1" aria-describedby="allocation-help" hidden><legend>איך מתחלק התשלום?</legend><p class="muted" id="allocation-help">חוק החוזים קובע ריבית לפני קרן, ולא מזכיר דמי פיגורים. בהוצאה לפועל דמי הפיגורים מקבלים חלק יחסי.</p><div id="allocation-options"></div></fieldset>
+<fieldset id="base" tabindex="-1" aria-describedby="base-help" hidden><legend>מתי התשלום מקטין את הבסיס לדמי פיגורים?</legend><p class="muted" id="base-help">שאלה משפטית פתוחה.</p><div id="base-options"></div></fieldset></section>
+</form>
+<section class="interest-result" id="result" tabindex="-1" aria-labelledby="result-title"><div class="panel"><h2 id="result-title">סך החוב</h2>
+<div id="waiting"><p id="waiting-text"></p><ul id="missing"></ul></div>
+<div id="answer" hidden><p class="interest-total"><bdi id="total"></bdi></p><p id="provisional" class="interest-flag" hidden></p><p id="overpaid" class="interest-flag" hidden></p><dl id="balance"></dl><p id="daily" class="muted"></p><button type="button" id="copy">העתקת הסיכום</button><p id="copied" role="status"></p></div></div>
+<section class="panel" id="choices" aria-labelledby="choices-title" hidden><h2 id="choices-title">כמה הבחירות משנות</h2><p class="muted">הסך הכולל לפי כל אפשרות, כשהיתר נשאר כמו שבחרת.</p><div id="choice-list"></div></section>
+<details class="panel" id="detail" hidden><summary>פירוט החישוב</summary><ol id="steps"></ol><p class="muted">סכומי הריבית היומית מעוגלים כאן לתצוגה. במחשבון הם מעוגלים רק בצירוף לקרן, בתשלום ובסיום.</p></details></section>
+</div></main>
+<a class="interest-bar" id="bar" href="#result"><span id="bar-label"></span><bdi id="bar-total"></bdi></a>
+<p class="interest-sr" id="live" role="status" aria-live="polite"></p>
+<script type="module" src="./interest-lab.mjs"></script></body></html>

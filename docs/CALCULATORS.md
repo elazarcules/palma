@@ -141,6 +141,18 @@ Sources: [amendment 9, Book of Laws 3117](https://fs.knesset.gov.il/25/law/25_ls
 
 **Not included:** linkage and linked interest, the calculation of the old law period, costs and legal fees as part of the same debt, foreign currency, contract interest and enforcement benefits. Costs are a separate debt with their own start date.
 
+## Interest screen in the synthetic demo
+
+`interest-lab.html` in the demo build uses the same engine. The rates are samples from `apps/demo/interest-lab-model.mjs`, not from the rate log. The page saves nothing and sends nothing. It is a standalone page: no card in the tools screen opens it yet.
+
+- An open choice has no default. The page lists what is missing, and each item moves the focus to its control (CALC-38).
+- The total disappears when an input is missing or wrong. A result always matches the form.
+- "How much the choices change" shows the total for each legal option, with all other choices the same.
+- A quarter without a published rate shows a provisional result and its first provisional day (CALC-17).
+- Add `?example=simple`, `payment` or `old` to the address to open an example.
+
+Not done: English and Arabic, the matter context, saving, a PDF, and tests with a screen reader or a physical phone.
+
 ## Rate sources
 
 | Feed | Official source | Values | Checked live |
