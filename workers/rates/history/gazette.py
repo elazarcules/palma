@@ -17,33 +17,49 @@ def clean(text):
 
 
 def parse(text):
-    """Return every period and value found, in reading order, without deciding anything."""
+    """Split the text at each stated period and return what each notice says."""
     text = clean(text)
-    starts = []
+    marks = []
     for m in re.finditer(r"לתקופה\s*,?\s*שמיום", text):
         d = re.search(r"\b1\s*ב(ינואר|אפריל|יולי|אוקטובר)\s*[()\s,]*(\d{4})", text[m.end():m.end() + 90])
         if d:
-            starts.append(f"{d.group(2)}-{MONTHS[d.group(1)]:02d}-01")
-    values = {}
-    for key, name in NAMES.items():
-        found = re.findall(r'"\s*' + name + r'\s*"\s*יעמוד\s*על\s*(?:%\s*)?(\d{1,2}(?:\.\d{1,5})?)', text)
-        values[key] = found
-    return {"periods": starts, **values}
+            marks.append((m.start(), f"{d.group(2)}-{MONTHS[d.group(1)]:02d}-01"))
+    notices = []
+    for k, (at, start) in enumerate(marks):
+        part = text[at:marks[k + 1][0] if k + 1 < len(marks) else at + 6000]
+        n = {"period": start}
+        for key, name in NAMES.items():
+            n[key] = re.findall(r'"\s*' + name + r'\s*"\s*יעמוד\s*על\s*(?:%\s*)?(\d{1,2}(?:\.\d{1,5})?)', part)
+        n["problems"] = judge(n)
+        notices.append(n)
+    return notices
 
 
-def judge(p, published):
-    """A notice is clean only when it has one period, one value of each kind and the arrears identity."""
-    problems = []
-    if len(p["periods"]) != 1: problems.append("periods-" + str(len(p["periods"])))
-    if len(p["linked"]) != 1 or len(p["shekel"]) != 1: problems.append("values")
-    if p["periods"] and len(p["periods"]) == 1:
-        start = p["periods"][0]
-        if start < "2025-01-01":
-            if len(p["arrears"]) != 1: problems.append("arrears-count")
-            # 2003 regulations, regulation 5: arrears are 6.5 points above the linked rate.
-            elif len(p["linked"]) == 1 and round(float(p["linked"][0]) + 6.5, 4) != float(p["arrears"][0]): problems.append("arrears-identity")
-        elif p["arrears"]: problems.append("arrears-after-repeal")
+def judge(n):
+    """Clean means one value of each kind, and before 2025 the arrears identity."""
+    problems = [f"{k}-count" for k in ("linked", "shekel") if len(n[k]) != 1]
+    if n["period"] < "2025-01-01":
+        if len(n["arrears"]) != 1:
+            problems.append("arrears-count")
+        # 2003 regulations, regulation 5: arrears are 6.5 points above the linked rate.
+        elif len(n["linked"]) == 1 and round(float(n["linked"][0]) + 6.5, 4) != float(n["arrears"][0]):
+            problems.append("arrears-identity")
+    elif n["arrears"]:
+        problems.append("arrears-after-repeal")
     return problems
+
+
+def texts(path):
+    """Two readings of a two-column page: right column then left, and the default order."""
+    run = lambda *a: subprocess.run(["pdftotext", *a, path, "-"], capture_output=True, timeout=120).stdout.decode("utf8", "replace")
+    info = subprocess.run(["pdfinfo", path], capture_output=True, timeout=60).stdout.decode("utf8", "replace")
+    pages = int(re.search(r"Pages:\s+(\d+)", info).group(1))
+    w, h = (float(x) for x in re.search(r"Page size:\s+([\d.]+) x ([\d.]+)", info).groups())
+    half, columns = int(w / 2), []
+    for page in range(1, pages + 1):
+        for x in (half, 0):
+            columns.append(run("-f", str(page), "-l", str(page), "-x", str(x), "-y", "0", "-W", str(half), "-H", str(int(h))))
+    return " ".join(columns), run()
 
 
 def call(url, body=None):
@@ -80,15 +96,10 @@ def main(queries):
             row["sha256"] = hashlib.sha256(pdf).hexdigest()
             with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
                 f.write(pdf); f.flush()
-                best = None
-                for mode in ([], ["-layout"], ["-raw"]):
-                    p = parse(subprocess.run(["pdftotext", *mode, f.name, "-"], capture_output=True, timeout=120).stdout.decode("utf8", "replace"))
-                    problems = judge(p, published)
-                    if best is None or len(problems) < len(best[1]): best = (p, problems)
-                    if not problems: break
-            row.update(best[0]); row["problems"] = best[1]
+                readings = [parse(t) for t in texts(f.name)]
+            row["notices"] = min(readings, key=lambda r: (not r, sum(bool(n["problems"]) for n in r)))
         except (OSError, ValueError, subprocess.SubprocessError) as e:
-            row["problems"] = ["unreadable-" + type(e).__name__]
+            row["error"] = type(e).__name__
         print("NOTICE " + json.dumps(row, ensure_ascii=False), flush=True)
         time.sleep(0.4)
 
