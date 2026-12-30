@@ -29,7 +29,7 @@ def parse(text):
         part = text[at:marks[k + 1][0] if k + 1 < len(marks) else at + 6000]
         n = {"period": start}
         for key, name in NAMES.items():
-            n[key] = re.findall(r'"\s*' + name + r'\s*"\s*יעמוד\s*על\s*(?:%\s*)?(\d{1,2}(?:\.\d{1,5})?)', part)
+            n[key] = re.findall(r'"\s*' + name + r'\s*"\s*יעמוד?\s*על\s*(?:%\s*)?(\d{1,2}(?:\.\d{1,5})?)', part)
         if not any(n[key] for key in NAMES):
             continue  # another notice that happens to start on the same day
         n["problems"] = judge(n)

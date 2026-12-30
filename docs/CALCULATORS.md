@@ -1,6 +1,6 @@
 # Legal calculators: engine and rate log
 
-Status: second increment, 2026-12-30. Reference engine, rate log and local rate intake. No screen, public API, saved calculation, document or hosted fetch is included. Not approved for real legal use.
+Status: third increment, 2026-12-30. Reference engine, rate log, local rate intake and official rate history. No screen, public API, saved calculation, document or hosted fetch is included. Not approved for real legal use.
 
 Requirement IDs are provisional until they are reconciled with the private register.
 
@@ -92,14 +92,34 @@ Feature: Calculator engine and rate log
 
 - Each parser accepts one exact shape. A changed source stops that feed only.
 - The index base year is part of the series name. When the Bureau moves to a new base, the feed stops until a person registers the new series and its link coefficient.
-- The Accountant General dataset holds current values only. **Earlier quarters need a separate one-time load** from an official history source.
+- The Accountant General dataset holds current values only. Earlier quarters come from the rate history below.
 - The limits in `calc_series` are operating checks chosen for this increment. They are not legal limits.
 - `rate-sources.yml` reads the live sources every day and stores nothing. A failed run means that a source changed or did not answer.
 - `node workers/rates/run.mjs` stores to the disposable local stack only. The service key never leaves the loopback address.
 
+## Rate history
+
+Each quarter the Accountant General publishes a notice in Yalkut HaPirsumim, the official gazette. The Ministry of Justice serves the booklets through a public API. `workers/rates/history/quarterly.json` holds what 53 notices say, with the booklet number, publication date, address and SHA-256 of each file.
+
+| Period | State |
+|---|---|
+| October 2005 to December 2024, 51 quarters | Loaded as active: shekel interest, linked interest and arrears interest under the 2003 regulations |
+| April to September 2025, 2 quarters | Loaded as active: shekel and linked interest. These notices do not state the late fee |
+| April to June 2024 | **Not loaded.** Booklet 12290 prints the wrong period. A person must decide |
+| January to March 2025, and October 2025 to September 2026 | **Not loaded.** Two private websites agree, but no official copy was read |
+| 25 more quarters before 2025, mostly 2014 to 2017 | **Missing.** The gazette search did not return a notice |
+
+- A missing quarter blocks a final result (CALC-05). The system never fills it.
+- The two laws use separate series. `ag.2003.*` ends on 31 December 2024 (CALC-33).
+- Each notice before 2025 was checked against regulation 5 of the 2003 regulations: arrears equal the linked rate plus 6.5 points. The arrears rates were also compared with a private table, and all agreed.
+- The shekel rate has no such internal check. It comes from the text layer of the official file.
+- `python3 gazette.py` reads the archive again. `python3 build.py` writes the migration. Neither changes a database.
+
+The Accountant General website holds the full list, but it refuses automated access. Do not work around that. A person can open it and copy the missing quarters.
+
 ## Open before use
 
 1. Legal review of every rule and rate, with an expert who signs the test cases.
-2. A hosted schedule for the intake, an alert to a manager, a review screen, and the history before the current quarter.
+2. A hosted schedule for the intake, an alert to a manager, a review screen, and the missing quarters in the rate history.
 3. Saved calculations with server recalculation, permissions and versions.
 4. Accessible screens in three languages, and documents on office stationery.
