@@ -81,6 +81,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/native-audit-intake.sql
       - name: Run claim evidence review SQL assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/claim-evidence-review.sql
+      - name: Run calculator rate log SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calculator-rate-log.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
