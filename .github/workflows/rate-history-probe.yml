@@ -11,7 +11,41 @@ jobs:
     steps:
       - name: Try the documented gazette search
         run: |
-          UA='palma-rate-probe (+https://github.com/elazarcules/palma)'
-          B=https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi
-          post(){ echo "=== http $2"; curl -sS --compressed -m 90 -A "$UA" -o body -w 'HTTP %{http_code} %{content_type} %{size_download}\n' -H 'Content-Type: application/json' -X POST -d "$2" "$B/Reshumot/$1" || true; head -c ${3:-1300} body; echo; sleep 1; }
-          for t in 1 2 3 4 5 6; do post Search "{\"FolderType\":\"$t\",\"skip\":0,\"limit\":\"2\",\"SearchText\":\"שיעורי פסיקת ריבית\"}" 1500; done
+          sudo apt-get install -y -q poppler-utils >/dev/null 2>&1
+          cat > g.py <<'P'
+          import json,urllib.request,subprocess,re,time,hashlib,unicodedata
+          B="https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi"
+          UA={"User-Agent":"palma-rate-probe (+https://github.com/elazarcules/palma)","Content-Type":"application/json"}
+          def call(u,d=None):
+              for n in range(4):
+                  try:return urllib.request.urlopen(urllib.request.Request(u,data=d,headers=UA),timeout=120).read()
+                  except Exception as e:
+                      err=repr(e)[:80];time.sleep(4*(n+1))
+              raise RuntimeError(err)
+          seen={}
+          for q in ["שיעורי פסיקת ריבית","פסיקת ריבית והצמדה (קביעת","שיעורי ריבית לפי חוק פסיקת ריבית","פסיקת ריבית"]:
+              skip=0
+              while True:
+                  r=json.loads(call(B+"/Reshumot/Search",json.dumps({"FolderType":"2","skip":skip,"limit":"50","SearchText":q}).encode()))
+                  for x in r["Results"]:
+                      d=x["Data"];seen.setdefault(d["BookletNum"],d)
+                  got=len(r["Results"]);skip+=got
+                  if not got or skip>=r["TotalResults"]:break
+                  time.sleep(.5)
+              print("=== http query",q,r["TotalResults"],"unique so far",len(seen))
+          for k,d in sorted(seen.items(),key=lambda t:t[1]["PublishDate"]):
+              desc=re.sub(r"<[^>]+>"," ",(d.get("DocSummary") or {}).get("DescriptionHtmlString") or "")
+              hit="פסיקת ריבית" in desc
+              out={"n":k,"pub":d["PublishDate"][:10],"hit":hit}
+              if hit:
+                  try:
+                      u=d["Document"][0]["FileName"];pdf=call(u);out["sha"]=hashlib.sha256(pdf).hexdigest()[:12];open("x.pdf","wb").write(pdf)
+                      t=subprocess.run(["pdftotext","x.pdf","-"],capture_output=True).stdout.decode("utf8","replace")
+                      t="".join(c for c in t if unicodedata.category(c)!="Cf");t=re.sub(r"\s+"," ",t)
+                      s=[m.start() for m in re.finditer("יעמוד על",t)]
+                      out["t"]=t[max(0,s[0]-420):s[-1]+60] if s else "NO:"+str(len(t))
+                  except Exception as e:out["err"]=repr(e)[:100]
+                  time.sleep(.4)
+              print("ROW "+json.dumps(out,ensure_ascii=False)[:1500])
+          P
+          python3 g.py
