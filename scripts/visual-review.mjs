@@ -14,7 +14,9 @@ const {chromium}=await import(pathToFileURL(process.env.PALMA_PLAYWRIGHT_MODULE)
 const SCREENS=[["today","היום"],["inbox","תיבת קליטה"],["matters","תיקים"],["matter","תיק"],["docs","מסמכים"],["comparison","השוואת מסמכים"],["tasks","משימות"],["people","אנשים"],["time","זמן ומועדים"],["worktime","שעות עבודה"],["finance","כספים"],["tools","כלים"],["sheilta","שאילתא"],["history","היסטוריה"],["help","עזרה"],["create","יצירה"],["settings","הגדרות"]];
 if(JSON.stringify(SCREENS.map(([id])=>id).sort())!==JSON.stringify(Object.keys(ROUTE_COVERAGE).sort()))throw Error("Visual review must cover every work route");
 const VIEWS=acceptance?[390,768,1024,1280,1440].flatMap(width=>["light","dark"].map(theme=>["w"+width+"-"+theme,width+"px "+theme,width,width===390?844:900,theme])):[["mobile","נייד",390,844,"light"],["mobile-dark","נייד כהה",390,844,"dark"],["desktop","מחשב",1440,900,"light"]];
-const PAGES=[["welcome.html","welcome","כניסה"],["marketing/","marketing","אתר שיווקי"],["marketing/en/","marketing-en","English website"],["sign-lab.html","sign-lab","עורך שדות חתימה"],["interest-lab.html","interest-lab","מחשבון ריבית"],["interest-lab.html?example=payment","interest-lab-payment","מחשבון ריבית, תשלום חלקי"]];
+const PAGES=[["welcome.html","welcome","כניסה"],["marketing/","marketing","אתר שיווקי"],["marketing/en/","marketing-en","English website"],["sign-lab.html","sign-lab","עורך שדות חתימה"],
+ // Newer than the fixed acceptance baseline, so only the pull request comparison can show them.
+ ...(acceptance?[]:[["interest-lab.html","interest-lab","מחשבון ריבית"],["interest-lab.html?example=payment","interest-lab-payment","מחשבון ריבית, תשלום חלקי"]])];
 // First synthetic personal matter in apps/demo/model.mjs.
 const MATTER="21000000-0000-0000-0000-000000000001";
 // Text antialiasing can differ by a few pixels between two runs of the same build.
