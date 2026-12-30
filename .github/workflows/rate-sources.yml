@@ -1,0 +1,32 @@
+name: Palma rate sources
+on:
+  pull_request:
+    paths:
+      - 'workers/rates/**'
+      - '.github/workflows/rate-sources.yml'
+  schedule:
+    # Daily, after the Bank of Israel publishes. Reads and checks only; stores nothing.
+    - cron: '17 15 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test workers/rates/*.test.mjs
+  live-sources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read the live public sources without storing
+        run: node workers/rates/run.mjs --check
