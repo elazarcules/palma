@@ -57,8 +57,54 @@
   {"period": "2025-04-01", "linked": "3.86", "shekel": "6.49", "booklet": "13523", "published": "2025-06-10", "sha256": "a6d529776e873e52bd20afb7846ea5e9e4af7945bb09ad7c678af5395fcacb10", "url": "https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi/Documents/djmxtEeXvIDQMN6D~kULnDL6tUuNQvWDk7E+ezf7L~4="},
   {"period": "2025-07-01", "linked": "4.14", "shekel": "6.46", "booklet": "13638", "published": "2025-07-10", "sha256": "a935e1158ad1a70c064ed059f9d7b8b0d72a5a402de49ba921237c8acb624841", "url": "https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi/Documents/8pje07hHOgpp4k95oEhf94TO3z103y5XnXKKYzUDMSE="}
  ],
+ "enforcementTable": {
+  "publisher": "Enforcement and Collection Authority",
+  "title": "Interest rate table 13.06.2018",
+  "published": "2018-06-13",
+  "sha256": "7838d1c7c61f9e5586ae96ee72f4bb88c606bfd2a14b4b945d2c3f36e30346d4",
+  "url": "https://www.gov.il/BlobFolder/generalpage/list_forms_enforcement4/he/Interest%20rate%20table%2013.06.2018.pdf",
+  "tables": {
+   "shekel": "202",
+   "linked": "196",
+   "arrears": "197"
+  },
+  "note": "Copy provided by the product owner. Used only for quarters without a gazette notice. Before 2009 the table starts a rate up to 15 days after the quarter; the quarter start is used here, as in the gazette notices.",
+  "disagreement": "January to March 2011, shekel interest: the gazette prints 4.4 and this table shows 4.2. The gazette is used.",
+  "rates": [
+   {"period": "2003-07-01", "shekel": "8.90", "linked": "5.50", "arrears": "12.00", "tableFrom": "2003-07-01"},
+   {"period": "2003-10-01", "shekel": "8.10", "linked": "5.20", "arrears": "11.70", "tableFrom": "2003-10-09"},
+   {"period": "2004-01-01", "shekel": "6.80", "linked": "5.10", "arrears": "11.60", "tableFrom": "2004-01-07"},
+   {"period": "2004-04-01", "shekel": "6.50", "linked": "4.60", "arrears": "11.10", "tableFrom": "2004-04-04"},
+   {"period": "2004-07-01", "shekel": "6.60", "linked": "4.50", "arrears": "11.00", "tableFrom": "2004-07-11"},
+   {"period": "2004-10-01", "shekel": "6.50", "linked": "4.20", "arrears": "10.70", "tableFrom": "2004-10-11"},
+   {"period": "2005-01-01", "shekel": "6.00", "linked": "4.00", "arrears": "10.50", "tableFrom": "2005-01-10"},
+   {"period": "2005-04-01", "shekel": "5.80", "linked": "3.10", "arrears": "9.60", "tableFrom": "2005-04-10"},
+   {"period": "2005-07-01", "shekel": "5.90", "linked": "3.20", "arrears": "9.70", "tableFrom": "2005-07-10"},
+   {"period": "2006-04-01", "shekel": "7.60", "linked": "4.50", "arrears": "11.00", "tableFrom": "2006-04-06"},
+   {"period": "2010-01-01", "shekel": "3.60", "linked": "1.70", "arrears": "8.20", "tableFrom": "2010-01-01"},
+   {"period": "2011-07-01", "shekel": "5.40", "linked": "2.30", "arrears": "8.80", "tableFrom": "2011-07-01"},
+   {"period": "2013-10-01", "shekel": "3.20", "linked": "1.20", "arrears": "7.70", "tableFrom": "2013-10-01"},
+   {"period": "2014-01-01", "shekel": "2.90", "linked": "1.00", "arrears": "7.50", "tableFrom": "2014-01-01"},
+   {"period": "2014-04-01", "shekel": "2.70", "linked": "1.00", "arrears": "7.50", "tableFrom": "2014-04-01"},
+   {"period": "2014-07-01", "shekel": "2.70", "linked": "1.00", "arrears": "7.50", "tableFrom": "2014-07-01"},
+   {"period": "2014-10-01", "shekel": "2.20", "linked": "1.00", "arrears": "7.50", "tableFrom": "2014-10-01"},
+   {"period": "2015-01-01", "shekel": "2.20", "linked": "1.00", "arrears": "7.50", "tableFrom": "2015-01-01"},
+   {"period": "2015-04-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2015-04-01"},
+   {"period": "2015-07-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2015-07-01"},
+   {"period": "2015-10-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2015-10-01"},
+   {"period": "2016-01-01", "shekel": "2.10", "linked": "1.10", "arrears": "7.60", "tableFrom": "2016-01-01"},
+   {"period": "2016-04-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2016-04-01"},
+   {"period": "2016-07-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2016-07-01"},
+   {"period": "2016-10-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2016-10-01"},
+   {"period": "2017-01-01", "shekel": "2.20", "linked": "1.00", "arrears": "7.50", "tableFrom": "2017-01-01"},
+   {"period": "2017-04-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2017-04-01"},
+   {"period": "2017-07-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2017-07-01"},
+   {"period": "2017-10-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2017-10-01"},
+   {"period": "2018-01-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2018-01-01"}
+  ]
+ },
  "conflicts": [
-  {"period": "2024-01-01", "linked": "2.20", "shekel": "6.21", "arrears": "8.70", "booklet": "12290", "published": "2024-04-08", "sha256": "2d428d5110afa82d58cac3d4c9263a6f3e289efccd70512233d5fed84423ed47", "url": "https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi/Documents/fLEqoPVrf2c875qL4uSzQqDwAfDFeBrEeQos8MvCals=", "reason": "The notice prints the period January to March 2024, but it was signed on 4 April 2024 and booklet 12006 already set other rates for that period. A private table lists its arrears rate for April to June 2024. Not loaded until a person decides."}
+  {"period": "2024-01-01", "linked": "2.20", "shekel": "6.21", "arrears": "8.70", "booklet": "12290", "published": "2024-04-08", "sha256": "2d428d5110afa82d58cac3d4c9263a6f3e289efccd70512233d5fed84423ed47", "url": "https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi/Documents/fLEqoPVrf2c875qL4uSzQqDwAfDFeBrEeQos8MvCals=", "reason": "The notice prints the period January to March 2024, but it was signed on 2 April 2024, after that period, and booklet 12006 already set other rates for it. Private tables list its linked and arrears rates for April to June 2024. No correction notice was found in booklets published from April to July 2024. Not loaded until a person decides."}
  ],
  "unconfirmed": {
   "note": "Two private websites agree and name the Accountant General as their source. No official copy was read. Not loaded.",
@@ -74,5 +120,5 @@
    {"period": "2026-07-01", "shekel": "5.74", "linked": "4.14", "lateFee": "4.87"}
   ]
  },
- "missing": ["2006-04-01", "2010-01-01", "2011-07-01", "2013-10-01", "2014-01-01", "2014-04-01", "2014-07-01", "2014-10-01", "2015-01-01", "2015-04-01", "2015-07-01", "2015-10-01", "2016-01-01", "2016-04-01", "2016-07-01", "2016-10-01", "2017-01-01", "2017-04-01", "2017-07-01", "2017-10-01", "2018-01-01", "2021-01-01", "2022-10-01", "2023-04-01", "2023-10-01", "2024-04-01", "2025-01-01", "2025-10-01", "2026-01-01", "2026-04-01", "2026-07-01", "2026-10-01"]
+ "missing": ["2021-01-01", "2022-10-01", "2023-04-01", "2023-10-01", "2024-04-01", "2025-01-01", "2025-10-01", "2026-01-01", "2026-04-01", "2026-07-01", "2026-10-01"]
 }

@@ -23,8 +23,8 @@ class History(unittest.TestCase):
         self.assertEqual(gazette.parse("תוקף ההודעה שמיום 1 בינואר 2019 עד יום"), [])
 
     def test_every_quarter_is_loaded_or_named_as_missing(self):
-        loaded, missing = [n["period"] for n in DATA["notices"]], DATA["missing"]
-        self.assertEqual(sorted(loaded + missing), [f"{y}-{m:02d}-01" for y in range(2005, 2027) for m in (1, 4, 7, 10) if (y, m) >= (2005, 10)])
+        loaded, missing = [n["period"] for n in DATA["notices"] + DATA["enforcementTable"]["rates"]], DATA["missing"]
+        self.assertEqual(sorted(loaded + missing), [f"{y}-{m:02d}-01" for y in range(2003, 2027) for m in (1, 4, 7, 10) if (y, m) >= (2003, 7)])
 
     def test_unconfirmed_and_conflicting_rates_are_not_loaded(self):
         sql = build.build()
@@ -39,6 +39,12 @@ class History(unittest.TestCase):
             bad = copy.deepcopy(DATA); bad["notices"][0][key] = value
             with self.assertRaises(ValueError): list(build.rows(bad))
         with self.assertRaises(ValueError): list(build.rows({"notices": [DATA["notices"][0]] * 2}))
+
+    def test_table_never_replaces_a_notice_and_keeps_its_checks(self):
+        self.assertEqual(len(list(build.table_rows(DATA))), 90)
+        for key, value in (("arrears", "1"), ("shekel", ""), ("period", DATA["notices"][0]["period"]), ("period", "2018-07-01"), ("tableFrom", "2004-06-01")):
+            bad = copy.deepcopy(DATA); bad["enforcementTable"]["rates"][0][key] = value
+            with self.assertRaises(ValueError): list(build.table_rows(bad))
 
 
 if __name__ == "__main__":

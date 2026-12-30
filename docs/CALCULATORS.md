@@ -103,16 +103,19 @@ Each quarter the Accountant General publishes a notice in Yalkut HaPirsumim, the
 
 | Period | State |
 |---|---|
-| October 2005 to December 2024, 51 quarters | Loaded as active: shekel interest, linked interest and arrears interest under the 2003 regulations |
+| October 2005 to December 2024, 51 quarters | Loaded as active from gazette notices: shekel, linked and arrears interest under the 2003 regulations |
+| July 2003 to September 2005, and 21 later quarters up to March 2018 | Loaded as active from the Enforcement and Collection Authority table of 13 June 2018 |
 | April to September 2025, 2 quarters | Loaded as active: shekel and linked interest. These notices do not state the late fee |
 | April to June 2024 | **Not loaded.** Booklet 12290 prints the wrong period. A person must decide |
-| January to March 2025, and October 2025 to September 2026 | **Not loaded.** Two private websites agree, but no official copy was read |
-| 25 more quarters before 2025, mostly 2014 to 2017 | **Missing.** The gazette search did not return a notice |
+| January to March 2021, October to December 2022, April to June 2023, October to December 2023 | **Missing.** No notice was found in the gazette |
+| January to March 2025, and October 2025 to September 2026 | **Not loaded.** Private websites agree, but no official copy was read |
 
+- The two official sources agree in 89 of 90 shared values. For January to March 2011 the gazette prints a shekel rate of 4.4 and the table shows 4.2. The gazette is used, because it is the publication that the regulations require.
+- Before 2009 the table starts each rate up to 15 days after the quarter. The quarter start is used, as the gazette notices state.
 - A missing quarter blocks a final result (CALC-05). The system never fills it.
 - The two laws use separate series. `ag.2003.*` ends on 31 December 2024 (CALC-33).
 - Each notice before 2025 was checked against regulation 5 of the 2003 regulations: arrears equal the linked rate plus 6.5 points. The arrears rates were also compared with a private table, and all agreed.
-- The shekel rate has no such internal check. It comes from the text layer of the official file.
+- The shekel rate has no such internal check. Up to April 2018 it was compared with the second official source. After that it comes from one official file.
 - `python3 gazette.py` reads the archive again. `python3 build.py` writes the migration. Neither changes a database.
 
 The Accountant General website holds the full list, but it refuses automated access. Do not work around that. A person can open it and copy the missing quarters.
