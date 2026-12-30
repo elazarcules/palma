@@ -7,12 +7,14 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
-      - name: Read public pages
+      - name: Read the official gazette service
         run: |
-          get(){ echo "=== $1"; curl -sSL --compressed -m 40 -A 'palma-rate-probe (+https://github.com/elazarcules/palma)' -o body -w 'HTTP %{http_code} %{content_type} %{size_download} %{url_effective}\n' "$1" || true; head -c "${2:-3000}" body; echo; grep -oE '(src|href)="[^"]+\.(js|xlsx?|csv|pdf)[^"]*"' body | sort -u | head -30; echo; }
-          get "https://ga.mof.gov.il/"
-          get "https://ga.mof.gov.il/robots.txt"
-          get "https://ga.mof.gov.il/interest"
-          get "https://data.gov.il/api/3/action/package_search?q=%D7%A8%D7%99%D7%91%D7%99%D7%AA&rows=20&fl=name,title" 6000
+          UA='palma-rate-probe (+https://github.com/elazarcules/palma)'
+          get(){ echo "=== $1"; curl -sSL --compressed -m 60 -A "$UA" -o body -w 'HTTP %{http_code} %{content_type} %{size_download} %{url_effective}\n' "$1" || true; }
+          H=https://free-justice.openapi.gov.il
+          B=$H/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi
+          get "$B/Documents/e3yB9iefQ7xsLyzJE70tUJzQ9OCo7S2+IfbLZrVCpxQ="; file body
+          sudo apt-get install -y -q poppler-utils >/dev/null 2>&1; pdftotext -layout body - | grep -n -A25 'פסיקת ריבית' | head -60
+          for p in "$H/robots.txt" "$B" "$B/swagger.json" "$H/free/moj/portal/rest/searchpredefinedapi/v1/swagger" "$B/YalkutPirsumim" "$B/Reshumot" "https://www.gov.il/he/departments/dynamiccollectors/publications_official" "https://www.gov.il/he/departments/legalInfo/reshumot" "https://www.justice.gov.il/robots.txt"; do get "$p"; head -c 700 body; echo; done
