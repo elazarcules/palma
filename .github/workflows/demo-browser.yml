@@ -61,6 +61,8 @@ jobs:
           node apps/demo/focus-lab.browser.test.mjs
           node --test apps/demo/sign-layout.test.mjs
           node apps/demo/sign-lab.browser.test.mjs
+          node --test apps/demo/interest-lab.test.mjs
+          node apps/demo/interest-lab.browser.test.mjs
           node --test apps/connected/sign-draft-session.test.mjs
           node apps/connected/sign-drafts.browser.test.mjs
           node apps/demo/shell-stability.browser.test.mjs
