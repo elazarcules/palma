@@ -79,8 +79,10 @@ begin
    and x.status in ('review','rejected') and x.supersedes is not distinct from cur.id)
   or exists(select 1 from palma_private.calc_rate_log x join palma_private.calc_rate_log y on y.id=x.supersedes
    where x.series=r.series and x.valid_from=d and x.status in ('rejected','withdrawn') and y.value=v) then u:=u+1;continue;end if;
+  -- Compare with a neighbouring period only. After a gap in the log an old value proves nothing.
   select p.value into prev from palma_private.calc_rate_log p
    where p.series=r.series and p.valid_from<d and p.status='active'
+   and p.valid_from>=d-(case s.cadence when 'quarterly' then 92 when 'monthly' then 31 else 14 end)
    and not exists(select 1 from palma_private.calc_rate_log x where x.supersedes=p.id and x.status in ('active','withdrawn'))
    order by p.valid_from desc,p.fetched_at desc,p.id desc limit 1;
   why:=case when v<s.min_value or v>s.max_value then 'outside-range'

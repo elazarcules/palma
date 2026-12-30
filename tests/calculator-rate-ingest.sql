@@ -32,6 +32,8 @@ do $$declare q uuid:=gen_random_uuid();b jsonb;begin
  perform pg_temp.same('after correction',pg_temp.put('boi-usd',pg_temp.one('boi.usd-ils','2026-01-06','3.53')),'0/0/1');
  perform pg_temp.same('large correction',pg_temp.put('boi-usd',pg_temp.one('boi.usd-ils','2026-01-05','3.80')),'0/1/0');
  perform pg_temp.same('quarter',pg_temp.put('accountant-general',pg_temp.one('ag.shekel-interest','2026-01-01','6')),'1/0/0');
+ perform pg_temp.same('next quarter jump',pg_temp.put('accountant-general',pg_temp.one('ag.shekel-interest','2026-04-01','4.5')),'0/1/0');
+ perform pg_temp.same('after a missing quarter',pg_temp.put('accountant-general',pg_temp.one('ag.shekel-interest','2026-07-01','4.5')),'1/0/0');
  -- Whole batches fail closed.
  foreach b in array array[pg_temp.one('cbs.cpi.base-2026','2026-01-01','100'),pg_temp.one('ag.late-fee','2026-01-01','4'),
   pg_temp.one('cbs.cpi.base-2024','2026-01-02','100'),pg_temp.one('cbs.cpi.base-2024','2026-01-01','-1'),pg_temp.one('cbs.cpi.base-2024','2026-01-01','1e2'),
