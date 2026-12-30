@@ -16,6 +16,8 @@ Requirement IDs are provisional until they are reconciled with the private regis
 | CALC-13 | When a fetch returns a new value that passes the checks, the system shall add it to the log as active. | `palma_calc_rates_ingest`, `workers/rates/`, `tests/calculator-rate-ingest.sql`, `tests/rates-http.mjs` |
 | CALC-14 | If a new value is outside its range or changes too much, then the system shall keep it for review and shall not use it. | `calc_series`, `tests/calculator-rate-ingest.sql` |
 | CALC-16 | If every fetch attempt fails, then the system shall record the failure and the last successful fetch. The alert to a manager is open. | `palma_calc_rates_health`, `tests/rates-http.mjs` |
+| CALC-36 | When a result uses a rate from a publication with a registered fault, the system shall provide the fault, the decision and the source with the result. | `calc_source_notes`, `tests/calculator-source-issues.sql` |
+| CALC-37 | If a publication has a registered fault and no decision to use it, then the system shall not use its values. | `calc_source_issues`, `calc_source_decisions`, `tests/calculator-source-issues.sql` |
 
 These rows cover the data and calculation part only. Every user-facing part, such as messages, alerts and buttons, remains open.
 
@@ -71,6 +73,16 @@ Feature: Calculator engine and rate log
     Given a rule whose last day is 10 February 2027
     When the rule for 11 February 2027 is read
     Then no rule is returned
+
+  Scenario: CALC-36 note with the result
+    Given a notice that prints the wrong period and a decision that names the correct quarter
+    When a result uses a rate from that notice
+    Then the result includes the printed period, the decided quarter and the address of the notice
+
+  Scenario: CALC-37 fault without a decision
+    Given a registered fault without a decision to use it
+    When a value from that publication is added as active
+    Then the value is refused
 ```
 
 ## Decisions in the code
@@ -106,11 +118,11 @@ Each quarter the Accountant General publishes a notice in Yalkut HaPirsumim, the
 | October 2005 to December 2024, 51 quarters | Loaded as active from gazette notices: shekel, linked and arrears interest under the 2003 regulations |
 | July 2003 to September 2005, and 21 later quarters up to March 2018 | Loaded as active from the Enforcement and Collection Authority table of 13 June 2018 |
 | April to September 2025, 2 quarters | Loaded as active: shekel and linked interest. These notices do not state the late fee |
-| April to June 2024 | **Not loaded.** Booklet 12290 prints the wrong period. A person must decide |
+| April to June 2024 | Loaded as active by a recorded decision. Booklet 12290 prints the wrong period |
 | January to March 2021, October to December 2022, April to June 2023, October to December 2023 | **Missing.** No notice was found in the gazette |
 | January to March 2025, and October 2025 to September 2026 | **Not loaded.** Private websites agree, but no official copy was read |
 
-- The two official sources agree in 89 of 90 shared values. For January to March 2011 the gazette prints a shekel rate of 4.4 and the table shows 4.2. The gazette is used, because it is the publication that the regulations require.
+- The two official sources agree in 89 of 90 shared values. The register below holds the one difference.
 - Before 2009 the table starts each rate up to 15 days after the quarter. The quarter start is used, as the gazette notices state.
 - A missing quarter blocks a final result (CALC-05). The system never fills it.
 - The two laws use separate series. `ag.2003.*` ends on 31 December 2024 (CALC-33).
@@ -119,6 +131,22 @@ Each quarter the Accountant General publishes a notice in Yalkut HaPirsumim, the
 - `python3 gazette.py` reads the archive again. `python3 build.py` writes the migration. Neither changes a database.
 
 The Accountant General website holds the full list, but it refuses automated access. Do not work around that. A person can open it and copy the missing quarters.
+
+## Faults in official publications
+
+`palma_private.calc_source_issues` is the permanent place for a fault in an official publication, such as a wrong period or two official sources that disagree. `palma_private.calc_source_decisions` holds what was decided, by whom or by which rule, and why. Both are append-only.
+
+- While an issue has no decision to use it, its values cannot be active (CALC-37). Registering a fault also withdraws values that are already in use.
+- A decision names the quarter that the values apply to. The printed period stays in the record.
+- A new decision replaces the earlier one. If it no longer allows a value, the value is withdrawn, and earlier results can still be explained.
+- `calc_source_notes` returns the note for each rate that a result used (CALC-36). No screen shows it yet.
+
+| Issue | Fault | Decision |
+|---|---|---|
+| `gazette-12290-period` | The notice signed on 2 April 2024 prints January to March 2024 | Use for April to June 2024. Decided by the product owner on 30 December 2026. No second source was found for its shekel rate |
+| `gazette-6197-shekel-2011` | The gazette prints 4.4 percent and the Enforcement Authority table shows 4.2 percent | Use the gazette, by the standing rule that the gazette comes first |
+
+To add a fault, add it to `issues` in `quarterly.json` before the first release of the history migration, and to a new migration after that.
 
 ## Open before use
 

@@ -69,7 +69,6 @@
    "arrears": "197"
   },
   "note": "Copy provided by the product owner. Used only for quarters without a gazette notice. Before 2009 the table starts a rate up to 15 days after the quarter; the quarter start is used here, as in the gazette notices.",
-  "disagreement": "January to March 2011, shekel interest: the gazette prints 4.4 and this table shows 4.2. The gazette is used.",
   "rates": [
    {"period": "2003-07-01", "shekel": "8.90", "linked": "5.50", "arrears": "12.00", "tableFrom": "2003-07-01"},
    {"period": "2003-10-01", "shekel": "8.10", "linked": "5.20", "arrears": "11.70", "tableFrom": "2003-10-09"},
@@ -103,15 +102,61 @@
    {"period": "2018-01-01", "shekel": "2.10", "linked": "1.00", "arrears": "7.50", "tableFrom": "2018-01-01"}
   ]
  },
- "conflicts": [
-  {"period": "2024-01-01", "linked": "2.20", "shekel": "6.21", "arrears": "8.70", "booklet": "12290", "published": "2024-04-08", "sha256": "2d428d5110afa82d58cac3d4c9263a6f3e289efccd70512233d5fed84423ed47", "url": "https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi/Documents/fLEqoPVrf2c875qL4uSzQqDwAfDFeBrEeQos8MvCals=", "reason": "The notice prints the period January to March 2024, but it was signed on 2 April 2024, after that period, and booklet 12006 already set other rates for it. Private tables list its linked and arrears rates for April to June 2024. No correction notice was found in booklets published from April to July 2024. Not loaded until a person decides."}
+ "issues": [
+  {
+   "key": "gazette-12290-period",
+   "kind": "printed-period",
+   "booklet": "12290",
+   "published": "2024-04-08",
+   "sha256": "2d428d5110afa82d58cac3d4c9263a6f3e289efccd70512233d5fed84423ed47",
+   "url": "https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi/Documents/fLEqoPVrf2c875qL4uSzQqDwAfDFeBrEeQos8MvCals=",
+   "series": ["shekel", "linked", "arrears"],
+   "printedFrom": "2024-01-01",
+   "details": {
+    "printedTo": "2024-03-31",
+    "signed": "2024-04-02",
+    "otherBooklet": "12006"
+   },
+   "finding": "The notice prints the period January to March 2024. It was signed on 2 April 2024, after that period, and booklet 12006 already set other rates for the same period. A private table lists its linked and arrears rates for April to June 2024. No second source was found for its shekel rate. No correction notice was found in booklets published from April to July 2024.",
+   "decision": {
+    "decision": "use",
+    "effectiveFrom": "2024-04-01",
+    "authority": "person",
+    "authorityNote": "Product owner, 30 December 2026",
+    "reason": "Use the printed rates for April to June 2024. The signature date and the earlier notice for the printed period show that the period is a misprint."
+   },
+   "rates": {
+    "shekel": "6.21",
+    "linked": "2.20",
+    "arrears": "8.70"
+   }
+  },
+  {
+   "key": "gazette-6197-shekel-2011",
+   "kind": "sources-disagree",
+   "booklet": "6197",
+   "published": "2011-02-09",
+   "sha256": "6f957e33d01d762cb181e58d83a0bf67d321bab5c0cf05c67e6e66ffbcbe5304",
+   "url": "https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi/Documents/xlve2EvlxmREtI99UHmAaIgt1+6~TKyXXbsZ2SaCE8g=",
+   "series": ["shekel"],
+   "printedFrom": "2011-01-01",
+   "details": {
+    "gazette": "4.4",
+    "enforcement": "4.2"
+   },
+   "finding": "For January to March 2011 the gazette prints a shekel rate of 4.4 percent. The Enforcement Authority table of 13 June 2018 shows 4.2 percent for the same quarter.",
+   "decision": {
+    "decision": "use",
+    "effectiveFrom": "2011-01-01",
+    "authority": "rule",
+    "authorityNote": "The gazette comes before every other source",
+    "reason": "Use the gazette value. The 2003 regulations require publication of these rates in the official gazette."
+   }
+  }
  ],
  "unconfirmed": {
   "note": "Two private websites agree and name the Accountant General as their source. No official copy was read. Not loaded.",
-  "websites": [
-   "romlevi-adv.co.il",
-   "jus-tice.co.il"
-  ],
+  "websites": ["romlevi-adv.co.il", "jus-tice.co.il"],
   "rates": [
    {"period": "2025-01-01", "shekel": "6.50", "linked": "3.64", "lateFee": "5.25"},
    {"period": "2025-10-01", "shekel": "6.41", "linked": "4.37", "lateFee": "5.21"},
@@ -120,5 +165,5 @@
    {"period": "2026-07-01", "shekel": "5.74", "linked": "4.14", "lateFee": "4.87"}
   ]
  },
- "missing": ["2021-01-01", "2022-10-01", "2023-04-01", "2023-10-01", "2024-04-01", "2025-01-01", "2025-10-01", "2026-01-01", "2026-04-01", "2026-07-01", "2026-10-01"]
+ "missing": ["2021-01-01", "2022-10-01", "2023-04-01", "2023-10-01", "2025-01-01", "2025-10-01", "2026-01-01", "2026-04-01", "2026-07-01", "2026-10-01"]
 }

@@ -87,6 +87,8 @@ jobs:
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calculator-rate-ingest.sql
       - name: Run calculator rate history SQL assertions (fail closed)
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calculator-rate-history.sql
+      - name: Run calculator source issue SQL assertions (fail closed)
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f tests/calculator-source-issues.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
