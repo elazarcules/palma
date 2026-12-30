@@ -9,12 +9,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Read API descriptions
+      - name: Try the documented gazette search
         run: |
           UA='palma-rate-probe (+https://github.com/elazarcules/palma)'
-          get(){ echo "=== $1"; curl -sSL --compressed -m 60 -A "$UA" -o body -w 'HTTP %{http_code} %{content_type} %{size_download} %{url_effective}\n' "$1" || true; }
-          get "https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi/swagger.json"; jq -r '.paths|keys[]' body
-          P=https://pub-justice.openapi.gov.il/pub/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi
-          get "$P/swagger.json"; jq -r '.paths|keys[]' body || head -c 500 body
-          jq -c '.paths|to_entries[]|select(.key|test("gazette|reshum|yalkut|official|publish";"i"))' body | head -c 6000
-          jq -c '.components.schemas|to_entries[]|select(.key|test("gazette|reshum|yalkut|official|publish";"i"))' body | head -c 6000
+          B=https://free-justice.openapi.gov.il/free/moj/portal/rest/searchpredefinedapi/v1/SearchPredefinedApi
+          curl -sSL --compressed -m 60 -A "$UA" -o s "$B/swagger.json"
+          echo "=== http schema"; jq -c '.paths|to_entries[]|select(.key|test("Reshumot"))|{k:.key,m:(.value|to_entries|map({m:.key,s:.value.summary,p:.value.parameters,b:.value.requestBody}))}' s | cut -c1-2500
+          jq -c '.components.schemas|to_entries[]|select(.key|test("Resh|Filter|Base|Search";"i"))|{(.key):.value}' s | grep -iE 'resh' | cut -c1-3000 | head -12
+          post(){ echo "=== http $1 $2"; curl -sS --compressed -m 90 -A "$UA" -o body -w 'HTTP %{http_code} %{content_type} %{size_download}\n' -H 'Content-Type: application/json' -X POST -d "$2" "$B/Reshumot/$1" || true; head -c 1800 body; echo; }
+          post Search '{"skip":0,"FreeText":"שיעורי פסיקת ריבית"}'
+          post Search '{"skip":0}'
