@@ -14,15 +14,18 @@ jobs:
         run: |
           sudo apt-get install -y -q poppler-utils >/dev/null 2>&1
           cat > q.py <<'P'
-          import sys,re,subprocess,json;sys.path.insert(0,"workers/rates/history");import gazette as g
-          want={"6197","6682","8087","10556","12290"}
+          import sys,re,subprocess;sys.path.insert(0,"workers/rates/history");import gazette as g
           for d in g.search("פסיקת ריבית"):
-              if d["BookletNum"] in want:
+              b=d["BookletNum"]
+              if b in {"6197","6682","8087","10556"}:
                   open("a.pdf","wb").write(g.call(d["Document"][0]["FileName"]))
-                  for mode in ([],["-raw"]):
-                      t=g.clean(subprocess.run(["pdftotext",*mode,"a.pdf","-"],capture_output=True).stdout.decode("utf8","replace"))
-                      i=[m.start() for m in re.finditer("יעמוד על",t)]
-                      print("SEG",d["BookletNum"],mode,t[max(0,i[0]-700):i[-1]+260][:5200])
-          for d in g.search("תיקון שיעור ריבית במטבע"):print("X",d["BookletNum"])
+                  t=g.clean(subprocess.run(["pdftotext","a.pdf","-"],capture_output=True).stdout.decode("utf8","replace"))
+                  i=[m.start() for m in re.finditer("יעמוד על",t)]
+                  print("SEG",b,t[max(0,i[0]-900):i[-1]+260][:6500] if i else "none")
+                  if b in {"8087","10556"}:
+                      L=subprocess.run(["pdftotext","-layout","a.pdf","-"],capture_output=True).stdout.decode("utf8","replace")
+                      for l in L.splitlines():
+                          l="".join(c for c in l if g.unicodedata.category(c)!="Cf")
+                          if re.search("ריבית (צמודה|שקלית|פיגורים)|לתקופה|יעמוד|יעמדו|20(18|19|22)",l): print("LAY",b,re.sub(r" {3,}","   |   ",l)[:230])
           P
           python3 q.py
